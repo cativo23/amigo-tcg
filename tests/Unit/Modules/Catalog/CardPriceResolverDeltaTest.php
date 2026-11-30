@@ -310,3 +310,21 @@ test('a reloaded relation gets a fresh week move, never the memo of the earlier 
     expect($second)->not->toBe($first)
         ->and($second->deltaMinor)->toBe($first->deltaMinor);
 });
+
+test('a week move asked for before the row\'s baseline is attached does not stick once it is', function () {
+    $card = deltaCard();
+    foreach ([0 => 1240, 7 => 1000] as $days => $minor) {
+        weekPrice($card, $days, $minor);
+    }
+    app(WeekBaselines::class)->refreshCards([$card->id]);
+    // The plain window, as the card page reads it: no baseline columns on the rows.
+    $plain = Card::with('priceSnapshots')->findOrFail($card->id);
+    $resolver = new CardPriceResolver;
+    $pick = $resolver->resolve($plain);
+
+    expect($resolver->weekDeltaFor($plain, $pick))->toBeNull();
+
+    app(WeekBaselines::class)->attach($pick);
+
+    expect($resolver->weekDeltaFor($plain, $pick)?->deltaMinor)->toBe(240);
+});

@@ -27,7 +27,7 @@ use WeakMap;
  * must not cast or mutate any of them.
  *
  * A week move (weekDeltaFor()) is memoized on the same entry, by the stored
- * row's id.
+ * row's id and the baseline attached to it.
  *
  * The index is keyed on the collection object itself, so a reload or
  * setRelation() gets a fresh one. Changing a loaded relation in place
@@ -35,7 +35,7 @@ use WeakMap;
  * after a pick was made is not supported: the old pick would be served.
  *
  * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: mixed, 6: bool, 7: int, 8: CardPriceSnapshot}
- * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<int, PriceDelta|null>}
+ * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
  */
 final class CardPriceResolver
 {
@@ -722,23 +722,27 @@ final class CardPriceResolver
      */
     public function weekDeltaFor(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
     {
-        $id = $latest?->getAttributes()['id'] ?? null;
+        $attributes = $latest?->getAttributes() ?? [];
+        $id = $attributes['id'] ?? null;
 
         if (! is_int($id)) {
             return $this->buildWeekDelta($card, $latest);
         }
 
-        // Built once per loaded relation and stored row: a page asks for the same
-        // card's move from its movers, its shelf and its grid.
+        // Built once per loaded relation, stored row and attached baseline: a page
+        // asks for the same card's move from its movers, its shelf and its grid, and
+        // a baseline attached to the row afterwards (WeekBaselines::attach()) is a
+        // different question from one asked before it.
+        $key = $id.'|'.($attributes['week_anchor_on'] ?? '').'|'.($attributes['week_baseline_minor'] ?? '');
         $snapshots = $card->priceSnapshots;
         $index = $this->indexOf($snapshots);
 
-        if (! array_key_exists($id, $index['weeks'])) {
-            $index['weeks'][$id] = $this->buildWeekDelta($card, $latest);
+        if (! array_key_exists($key, $index['weeks'])) {
+            $index['weeks'][$key] = $this->buildWeekDelta($card, $latest);
             $this->indexes[$snapshots] = $index;
         }
 
-        return $index['weeks'][$id];
+        return $index['weeks'][$key];
     }
 
     private function buildWeekDelta(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
