@@ -64,15 +64,9 @@ in the `pokemon-platform` workspace (outside this repo). It runs ahead of the
 phases below (the redesign comes first, decision D8); it is lettered J because
 the letters were taken. The rename to AMIGO TCG shipped as v1.12.0; the
 `design.md` amendment, the tokens (drop colour, glyphs, figure and masthead
-sizes) and the cover shipped together as v1.13.0 (R1).
+sizes) and the cover shipped together as v1.13.0 (R1); Activity, the card
+page, Sets, the set page and the navigation flag shipped as v1.14.0 (R2).
 
-2. **Activity, card page, Sets, set page and navigation.** `L` — Activity
-   leads with value and groups bulk additions per day; the card page's market
-   value block with moves and collection share; Sets ranked by value with a
-   compact table for the tail; the set page header; wordmark-led navigation
-   (Decks only when its first page exists); visual QA of all six pages at
-   1440, 1024, 390 and 360 px in both themes. 🚀 **Minor** (release R2; no
-   migration, not host-changing).
 3. **Public collection page speed** (#226). `M` — release R1 made the warm
    `GET /{u}` about 30 % slower on production (1.669 s to 2.176 s, target at
    most +10 %; `/{u}/activity` is within it). The page was already about
