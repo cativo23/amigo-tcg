@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-11-30
+
 ### Changed
 
 - The public collection page does less work per view, with nothing on it
