@@ -85,32 +85,32 @@ page, Sets, the set page and the navigation flag shipped as v1.14.0 (R2).
 
 ## Phase K — Decks (the Decklist unification)
 
-`L · med` · specs: written in part 1 (`phase-20-decks.md`, replacing
-`phase-14-deck-lists.md`); direction and decisions in the `pokemon-platform`
-workspace (`04`, `07` D1, D2, D4 to D10, D17). Runs right after Phase J part 3.
-Decks work with no collection (D4); a deck card **can later be linked to a
-collection card** (D17), which needs the Decklist-index to catalogue mapping
-and is not in this phase.
+`L · med` · spec: `phase-20-decks.md` (replaces `phase-14-deck-lists.md`);
+direction and decisions in the `pokemon-platform` workspace (`04`, `07` D1, D2,
+D4 to D10, D17 to D23). Runs right after Phase J part 3. Decks work with no
+collection (D4); a deck card **can later be linked to a collection card**
+(D17), which needs the Decklist-index to catalogue mapping and is not in this
+phase (the deck tables reserve nothing for it).
 
-1. **The deck spec.** `S · no code` — settle D2 (port `legality.ts` to PHP,
-   recommended), whether the deck tables reserve a nullable link to a
-   collection card now (D17) or add it later, whether the deck pages need
-   Phase G's `x-ui.*` primitives first (the old deck spec put the owner side on
-   the legacy design), and the browser-to-account sync rule at login (D9).
-   Rewrite the old deck spec without its owned/missing overlay. ✋ Carlos
-   supplies a real PTCGL export sample.
-2. **Deck rules and tables.** `M` — port `validate`, `tcglive` and `legality`
-   with Decklist's parity vectors (100 % pass in Pest); deck tables, private by
-   default, no print data on the server (D5). 🚀 **Patch** (migration, run by
-   hand).
-3. **The deck builder.** `L` — Livewire page plus a JS island; edits a 60-card
-   deck smoothly, stored in the browser without an account (D9), on Vault's
-   tokens (D7). The `features.decks` flag and a route named `gallery.decks`
-   are already wired in the nav.
-4. **Sync and PTCGL text.** `M–L` — decks sync with an account; PTCGL import
-   and export with no silent losses, tested on the real sample. 🚀 **Minor**
-   (parts 3 and 4 ship together).
-5. **Retire Decklist.** `S` — ✋ take `decklist.cativo.dev` down (D6); declare
+2. **Deck rules, tables and the index.** `M–L` — port `validate`, `tcglive`,
+   `legality` (and the `deck` and `fold` they depend on) to PHP, plus an Artisan
+   command that rebuilds Decklist's Standard index from tcgdex (D2); the
+   Decklist cases become JSON parity vectors, 100 % pass in Pest; deck tables,
+   private by default, no print or personal data on the server (D5); `decks`
+   becomes a reserved username. 🚀 **Patch** (migration, run by hand).
+3. **The deck builder.** `L` — Livewire pages `/decks` and `/decks/{id}` plus a
+   JS island that holds the same rules; edits a 60-card deck smoothly, stored in
+   the browser without an account (D9), on Vault's tokens (D7), with the shared
+   `x-ui.*` primitives decks need (D18). Replaces the `gallery.decks` wiring of
+   the `features.decks` flag (D22).
+4. **Sync and PTCGL text.** `M–L` — decks sync with an account (ask once at
+   login, union, no silent loss, D19); PTCGL import and export with no silent
+   losses. ✋ Carlos supplies one fresh native PTCGL export before this part
+   starts (D21).
+5. **Print sheet and deck order.** `M` — `/decks/{id}/print` with player fields
+   kept in the browser (D5), and Decklist's deck order (D23). 🚀 **Minor**
+   (parts 3, 4 and 5 ship together).
+6. **Retire Decklist.** `S` — ✋ take `decklist.cativo.dev` down (D6); declare
    that `/deck/[id]` links stop working and local decks need export/import.
 
 ---
