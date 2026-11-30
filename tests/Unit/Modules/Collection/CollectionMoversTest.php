@@ -219,3 +219,34 @@ test('a mover prints its percent whole from 10 percent up and with one decimal b
     [25.0, '+25%'],
     [9.94, '+9.9%'],
 ]);
+
+test('it ranks identically from the headlines the page already computed', function () {
+    $f = new MoverFixtures;
+    $f->card(900, 1000, name: 'Small drop');
+    $f->card(5000, 10000, name: 'Big drop');
+    $f->card(2000, 1000, name: 'Up 100');
+    $cards = $f->load();
+    $valuation = new Valuation($resolver = new CardPriceResolver);
+    $headlines = $cards->keyBy('id')->map(fn (Card $card) => $valuation->headlineSnapshot($card));
+
+    $own = (new CollectionMovers($valuation, $resolver))->rank($cards, 'USD');
+    $supplied = (new CollectionMovers($valuation, $resolver))->rank($cards, 'USD', $headlines);
+
+    expect(array_map(fn (Mover $m) => $m->card->id, $supplied['drops']))->toBe(array_map(fn (Mover $m) => $m->card->id, $own['drops']))
+        ->and(array_map(fn (Mover $m) => $m->card->id, $supplied['rises']))->toBe(array_map(fn (Mover $m) => $m->card->id, $own['rises']))
+        ->and($supplied['omitted'])->toBe($own['omitted']);
+});
+
+test('it takes each card\'s headline from the supplied map and never asks the valuation for it', function () {
+    $f = new MoverFixtures;
+    $f->card(5000, 10000, name: 'Big drop');
+    $f->card(900, 1000, name: 'Small drop');
+    $cards = $f->load();
+    $valuation = new Valuation($resolver = new CardPriceResolver);
+    // The map says the big drop has no headline: a valuation lookup would still rank it.
+    $headlines = $cards->keyBy('id')->map(fn (Card $card) => $card->name === 'Big drop' ? null : $valuation->headlineSnapshot($card));
+
+    $result = (new CollectionMovers($valuation, $resolver))->rank($cards, 'USD', $headlines);
+
+    expect(array_map(fn (Mover $m) => $m->card->name, $result['drops']))->toBe(['Small drop']);
+});

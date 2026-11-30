@@ -126,7 +126,7 @@ final class Index extends Component
         $sets = $public->setsQuery()->orderByDesc('released_on')->get()->sortByDesc('owned_card_count')->values();
 
         $totals = $cover->totals;
-        $movers = (new CollectionMovers($valuation, $resolver))->rank($cover->cards, $cover->currency);
+        $movers = (new CollectionMovers($valuation, $resolver))->rank($cover->cards, $cover->currency, $headlines);
         $chart = $cover->currency === null ? null : ValueChart::of($cover->series, $cover->currency);
 
         // The priciest cards in the page's currency, at their single-copy price: the price each tile shows. A card
