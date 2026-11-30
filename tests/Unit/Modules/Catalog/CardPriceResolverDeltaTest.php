@@ -10,6 +10,7 @@ use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Services\WeekBaselines;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 function deltaCard(): Card
 {
@@ -327,4 +328,25 @@ test('a week move asked for before the row\'s baseline is attached does not stic
     app(WeekBaselines::class)->attach($pick);
 
     expect($resolver->weekDeltaFor($plain, $pick)?->deltaMinor)->toBe(240);
+});
+
+test('a week move builds its baseline row without the per-row model construction and retrieved event', function () {
+    $card = deltaCard();
+    foreach ([0 => 1240, 7 => 1000] as $days => $minor) {
+        weekPrice($card, $days, $minor);
+    }
+    $loaded = weekLoaded($card);
+    $resolver = new CardPriceResolver;
+    $pick = $resolver->resolve($loaded);
+    $retrieved = 0;
+    Event::listen('eloquent.retrieved: '.CardPriceSnapshot::class, function () use (&$retrieved): void {
+        $retrieved++;
+    });
+
+    $week = $resolver->weekDeltaFor($loaded, $pick);
+
+    expect($week?->previous->market_minor)->toBe(1000)
+        ->and($week->previous->exists)->toBeTrue()
+        ->and($week->previous->isDirty())->toBeFalse()
+        ->and($retrieved)->toBe(0);
 });

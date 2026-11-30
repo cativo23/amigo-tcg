@@ -35,7 +35,7 @@ use WeakMap;
  * after a pick was made is not supported: the old pick would be served.
  *
  * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: mixed, 6: bool, 7: int, 8: CardPriceSnapshot}
- * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
+ * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, current: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
  */
 final class CardPriceResolver
 {
@@ -73,6 +73,9 @@ final class CardPriceResolver
 
     /** @var WeakMap<Collection<int, CardPriceSnapshot>, Index> */
     private WeakMap $indexes;
+
+    /** A stored-row model with no attributes, cloned for each baseline row a week move builds. */
+    private ?CardPriceSnapshot $rowPrototype = null;
 
     public function __construct()
     {
@@ -273,7 +276,7 @@ final class CardPriceResolver
                 }
             }
 
-            $this->indexes[$snapshots] = ['rows' => $rows, 'synced' => $synced, 'card' => [], 'variants' => [], 'weeks' => []];
+            $this->indexes[$snapshots] = ['rows' => $rows, 'synced' => $synced, 'current' => $this->currentFrom($synced), 'card' => [], 'variants' => [], 'weeks' => []];
         }
 
         return $this->indexes[$snapshots];
@@ -477,7 +480,7 @@ final class CardPriceResolver
     public function hasCurrentMarketPrice(Card $card, string $variant): bool
     {
         $index = $this->indexOf($card->priceSnapshots);
-        $cutoff = $this->currentFrom($index['synced']);
+        $cutoff = $index['current'];
         [$tcgplayer, $market] = $this->stepPicks($index['rows'], $variant, null);
 
         foreach ([$tcgplayer, $market] as $pick) {
@@ -745,13 +748,22 @@ final class CardPriceResolver
         return $index['weeks'][$key];
     }
 
+    /** What newFromBuilder() returns, minus its per-row constructor and event. */
+    private function newRowPrototype(): CardPriceSnapshot
+    {
+        $prototype = CardPriceSnapshot::query()->newModelInstance();
+        $prototype->exists = true;
+
+        return $prototype;
+    }
+
     private function buildWeekDelta(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
     {
         if ($latest === null || $latest->market_minor === null || $latest->source === 'manual') {
             return null;
         }
 
-        $current = $this->currentFrom($this->indexOf($card->priceSnapshots)['synced']);
+        $current = $this->indexOf($card->priceSnapshots)['current'];
         $latestKey = $latest->capturedOnKey();
 
         if ($current === null || $latestKey < $current) {
@@ -766,7 +778,8 @@ final class CardPriceResolver
             return null;
         }
 
-        $previous = (new CardPriceSnapshot)->newFromBuilder([
+        $previous = clone ($this->rowPrototype ??= $this->newRowPrototype());
+        $previous->setRawAttributes([
             'id' => $attributes['week_baseline_id'] ?? null,
             'card_id' => $attributes['card_id'] ?? null,
             'source' => $attributes['source'] ?? null,
@@ -775,7 +788,7 @@ final class CardPriceResolver
             'captured_on' => $attributes['week_baseline_on'] ?? null,
             'currency' => $attributes['currency'] ?? null,
             'market_minor' => $minor,
-        ]);
+        ], true);
 
         return new PriceDelta($latest, $previous, $latest->market_minor - (int) $minor);
     }
