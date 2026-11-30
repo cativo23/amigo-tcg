@@ -67,7 +67,7 @@ the letters were taken. The rename to AMIGO TCG shipped as v1.12.0; the
 sizes) and the cover shipped together as v1.13.0 (R1); Activity, the card
 page, Sets, the set page and the navigation flag shipped as v1.14.0 (R2).
 
-3. **Public collection page speed** (#226). `M` — release R1 made the warm
+3. **Public collection page speed** (#226). `M` — *spec: write it first, in this part (`phase-19-collection-page-speed.md`).* release R1 made the warm
    `GET /{u}` about 30 % slower on production (1.669 s to 2.176 s, target at
    most +10 %; `/{u}/activity` is within it). The page was already about
    1.6 s before R1, mostly the card and deciding-price-row load. First the
@@ -80,6 +80,38 @@ page, Sets, the set page and the navigation flag shipped as v1.14.0 (R2).
    cover. The `PriceRowReads` guards and the legacy parity test stay green;
    time `/{u}` and `/{u}/activity` on production before and after. 🚀
    **Patch** (performance only).
+
+---
+
+## Phase K — Decks (the Decklist unification)
+
+`L · med` · specs: written in part 1 (`phase-20-decks.md`, replacing
+`phase-14-deck-lists.md`); direction and decisions in the `pokemon-platform`
+workspace (`04`, `07` D1, D2, D4 to D10, D17). Runs right after Phase J part 3.
+Decks work with no collection (D4); a deck card **can later be linked to a
+collection card** (D17), which needs the Decklist-index to catalogue mapping
+and is not in this phase.
+
+1. **The deck spec.** `S · no code` — settle D2 (port `legality.ts` to PHP,
+   recommended), whether the deck tables reserve a nullable link to a
+   collection card now (D17) or add it later, whether the deck pages need
+   Phase G's `x-ui.*` primitives first (the old deck spec put the owner side on
+   the legacy design), and the browser-to-account sync rule at login (D9).
+   Rewrite the old deck spec without its owned/missing overlay. ✋ Carlos
+   supplies a real PTCGL export sample.
+2. **Deck rules and tables.** `M` — port `validate`, `tcglive` and `legality`
+   with Decklist's parity vectors (100 % pass in Pest); deck tables, private by
+   default, no print data on the server (D5). 🚀 **Patch** (migration, run by
+   hand).
+3. **The deck builder.** `L` — Livewire page plus a JS island; edits a 60-card
+   deck smoothly, stored in the browser without an account (D9), on Vault's
+   tokens (D7). The `features.decks` flag and a route named `gallery.decks`
+   are already wired in the nav.
+4. **Sync and PTCGL text.** `M–L` — decks sync with an account; PTCGL import
+   and export with no silent losses, tested on the real sample. 🚀 **Minor**
+   (parts 3 and 4 ship together).
+5. **Retire Decklist.** `S` — ✋ take `decklist.cativo.dev` down (D6); declare
+   that `/deck/[id]` links stop working and local decks need export/import.
 
 ---
 
@@ -270,10 +302,8 @@ each part starts.
 2. **Multiple collections, the pages.** `L` — a switcher in `/admin`, a
    destination in Add and Import, public collection pages, a `collection`
    CSV column. After Phase G. 🚀 **Minor**.
-3. **Deck lists, the rules.** `M` — the deck validator, deck tables
-   (migration), owned vs needed per line.
-4. **Deck lists, the pages.** `M–L` — the owner's deck pages, PTCGL text
-   import and export (needs a real export sample first). 🚀 **Minor**.
+3. *(moved to Phase K, deck rules and tables.)*
+4. *(moved to Phase K, deck builder and sync.)*
 5. **Sales and trades log.** `L` — "Sold or traded" next to Remove, an
    append-only log, its page and CSV; privacy copy. 🚀 **Minor**.
 6. **Owner stats.** `S–M` — signups, cards added per day, public
