@@ -26,13 +26,16 @@ use WeakMap;
  * getAttributes() and compares them as raw values, so CardPriceSnapshot
  * must not cast or mutate any of them.
  *
+ * A week move (weekDeltaFor()) is memoized on the same entry, by the stored
+ * row's id and the baseline attached to it.
+ *
  * The index is keyed on the collection object itself, so a reload or
  * setRelation() gets a fresh one. Changing a loaded relation in place
  * (push()/put()/forget() on it, or editing one of its models' attributes)
  * after a pick was made is not supported: the old pick would be served.
  *
  * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: mixed, 6: bool, 7: int, 8: CardPriceSnapshot}
- * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>}
+ * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
  */
 final class CardPriceResolver
 {
@@ -270,7 +273,7 @@ final class CardPriceResolver
                 }
             }
 
-            $this->indexes[$snapshots] = ['rows' => $rows, 'synced' => $synced, 'card' => [], 'variants' => []];
+            $this->indexes[$snapshots] = ['rows' => $rows, 'synced' => $synced, 'card' => [], 'variants' => [], 'weeks' => []];
         }
 
         return $this->indexes[$snapshots];
@@ -484,6 +487,17 @@ final class CardPriceResolver
         }
 
         return false;
+    }
+
+    /**
+     * The newest day on which a marketplace priced this card ('Y-m-d'), or
+     * null when none did: the day the staleness checks measure against, read
+     * from the index this resolver already built for the card. A manual
+     * price is typed in, not synced, so it never dates a sync.
+     */
+    public function syncedDay(Card $card): ?string
+    {
+        return $this->indexOf($card->priceSnapshots)['synced'];
     }
 
     /** The earliest capture day still current against $syncedOn, or null when nothing is dated. */
@@ -707,6 +721,31 @@ final class CardPriceResolver
      * query.
      */
     public function weekDeltaFor(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
+    {
+        $attributes = $latest?->getAttributes() ?? [];
+        $id = $attributes['id'] ?? null;
+
+        if (! is_int($id)) {
+            return $this->buildWeekDelta($card, $latest);
+        }
+
+        // Built once per loaded relation, stored row and attached baseline: a page
+        // asks for the same card's move from its movers, its shelf and its grid, and
+        // a baseline attached to the row afterwards (WeekBaselines::attach()) is a
+        // different question from one asked before it.
+        $key = $id.'|'.($attributes['week_anchor_on'] ?? '').'|'.($attributes['week_baseline_minor'] ?? '');
+        $snapshots = $card->priceSnapshots;
+        $index = $this->indexOf($snapshots);
+
+        if (! array_key_exists($key, $index['weeks'])) {
+            $index['weeks'][$key] = $this->buildWeekDelta($card, $latest);
+            $this->indexes[$snapshots] = $index;
+        }
+
+        return $index['weeks'][$key];
+    }
+
+    private function buildWeekDelta(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
     {
         if ($latest === null || $latest->market_minor === null || $latest->source === 'manual') {
             return null;

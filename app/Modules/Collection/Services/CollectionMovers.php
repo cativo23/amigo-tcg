@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Collection\Services;
 
 use App\Modules\Catalog\Models\Card;
+use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 
 /**
  * The biggest 7-day price drops and rises across a collection's cards.
@@ -42,9 +44,10 @@ final class CollectionMovers
     /**
      * @param  EloquentCollection<int, Card>  $cards  owned cards with copies and deciding price rows loaded
      * @param  ?string  $currency  the page's primary currency, null when nothing is priced
+     * @param  ?Collection<int, ?CardPriceSnapshot>  $headlines  each card's headline by card id, when the caller already computed them; a card missing from it is looked up
      * @return array{drops: list<Mover>, rises: list<Mover>, omitted: int, currency: ?string} omitted counts the cards priced in another currency
      */
-    public function rank(EloquentCollection $cards, ?string $currency): array
+    public function rank(EloquentCollection $cards, ?string $currency, ?Collection $headlines = null): array
     {
         if ($currency === null) {
             return ['drops' => [], 'rises' => [], 'omitted' => 0, 'currency' => null];
@@ -55,7 +58,7 @@ final class CollectionMovers
         $omitted = 0;
 
         foreach ($cards as $card) {
-            $snapshot = $this->valuation->headlineSnapshot($card);
+            $snapshot = $headlines?->has($card->id) ? $headlines->get($card->id) : $this->valuation->headlineSnapshot($card);
 
             if ($snapshot === null || $snapshot->market_minor === null) {
                 continue;

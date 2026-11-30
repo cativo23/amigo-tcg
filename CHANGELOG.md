@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The public collection page does less work per view, with nothing on it
+  changing: the cover is dated from the price index the page already built,
+  the movers reuse the page's headline prices, each card's 7-day move is built
+  once instead of for the movers, the shelf and the grid separately, and the
+  grid no longer re-counts and re-selects the cards the cover has already
+  loaded when no search or filter is set.
+
 ## [1.14.0] - 2026-11-30
 
 ### Added

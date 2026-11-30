@@ -922,16 +922,102 @@ test('an owned print with no price of its own shows No price and sorts after the
         ->assertDontSee('$1.77');
 });
 
-test('the value sort takes its candidates in card id order, so a tie keeps one order', function () {
+test('a filtered value sort takes its candidates in card id order, so a tie keeps one order', function () {
     seedCollection();
     $statements = [];
     DB::listen(function (QueryExecuted $query) use (&$statements) {
         $statements[] = $query->sql;
     });
 
-    Livewire::withQueryParams(['sort' => 'value'])->test(Index::class, ['username' => 'carlos']);
+    // Unfiltered, the grid reuses the stat band's cards (same id order, same cap) and reads no ids of its own.
+    Livewire::withQueryParams(['sort' => 'value'])->test(Index::class, ['username' => 'carlos'])->set('setFilter', 'me05');
 
     // The grid's own read picks ids only; the stat band's read selects every column.
     expect(collect($statements)->first(fn (string $sql) => str_starts_with($sql, 'select "cards"."id" from "cards"')))
         ->toContain('order by "cards"."id" asc limit 600');
+});
+
+/**
+ * The SQL the grid runs on cards while $run executes: its count, and its id selection.
+ *
+ * @return array{counts: list<string>, ids: list<string>}
+ */
+function gridQueriesDuring(Closure $run): array
+{
+    $seen = ['counts' => [], 'ids' => []];
+    $listening = true;
+
+    DB::listen(function (QueryExecuted $query) use (&$seen, &$listening): void {
+        if (! $listening) {
+            return;
+        }
+
+        if (preg_match('/^select count\(\*\) as "?aggregate"? from "cards"/', $query->sql)) {
+            $seen['counts'][] = $query->sql;
+        } elseif (preg_match('/^select "cards"\."id" from "cards"/', $query->sql)) {
+            $seen['ids'][] = $query->sql;
+        }
+    });
+
+    try {
+        $run();
+    } finally {
+        $listening = false;
+    }
+
+    return $seen;
+}
+
+test('the default view runs no grid count or id query, because the cover already holds both', function () {
+    seedCollection();
+
+    $queries = gridQueriesDuring(fn () => $this->get('/carlos')->assertOk()->assertSee('Showing <b>2</b> of <b>2</b>', false));
+
+    expect($queries)->toBe(['counts' => [], 'ids' => []]);
+});
+
+test('a search, a set or a rarity still counts and selects the cards it matches', function (string $property, string $value) {
+    seedCollection();
+
+    $queries = gridQueriesDuring(fn () => Livewire::test(Index::class, ['username' => 'carlos'])->set($property, $value));
+
+    expect($queries['counts'])->not->toBe([])
+        ->and($queries['ids'])->not->toBe([]);
+})->with([
+    'search' => ['search', 'Pika'],
+    'set' => ['setFilter', 'me05'],
+    'rarity' => ['rarityFilter', 'Promo'],
+]);
+
+test('an unfiltered sort other than value skips only the count', function () {
+    seedCollection();
+
+    $queries = gridQueriesDuring(fn () => Livewire::test(Index::class, ['username' => 'carlos'])->call('sortBy', 'name'));
+
+    expect($queries['counts'])->toBe([])
+        ->and($queries['ids'])->not->toBe([]);
+});
+
+test('a collection past the cap keeps its true total and the same first cards without the grid queries', function () {
+    $user = User::factory()->create(['username' => 'big']);
+    $collection = Collection::factory()->for($user)->create(['is_public' => true, 'slug' => 'main']);
+    $set = Set::create(['tcgdex_id' => 'cap1', 'name' => 'Cap', 'card_count' => 700]);
+    $now = now();
+    $rows = [];
+    foreach (range(1, 601) as $n) {
+        $rows[] = ['tcgdex_id' => "cap1-{$n}", 'set_id' => $set->id, 'local_id' => (string) $n, 'name' => "Capped {$n}", 'created_at' => $now, 'updated_at' => $now];
+    }
+    foreach (array_chunk($rows, 200) as $chunk) {
+        DB::table('cards')->insert($chunk);
+    }
+    DB::table('collection_items')->insert(Card::where('set_id', $set->id)->get()->map(fn (Card $card) => [
+        'collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id,
+        'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1, 'created_at' => $now, 'updated_at' => $now,
+    ])->all());
+
+    $queries = gridQueriesDuring(fn () => $this->get('/big')->assertOk()->assertSee('of <b>601</b>', false));
+
+    // The one count left is the page's own, for the collection total past the cap.
+    expect($queries['counts'])->toHaveCount(1)
+        ->and($queries['ids'])->toBe([]);
 });

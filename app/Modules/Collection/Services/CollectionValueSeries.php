@@ -73,6 +73,17 @@ final class CollectionValueSeries
     private array $earliest = [];
 
     /**
+     * The newest marketplace price day among the cards: Valuation::latestSyncedDay(),
+     * through the resolver whose indexes the series already built.
+     *
+     * @param  iterable<int, Card>  $cards
+     */
+    public function latestSyncedDay(iterable $cards): ?CarbonImmutable
+    {
+        return $this->valuation->latestSyncedDay($cards);
+    }
+
+    /**
      * What an anonymous visitor to the Activity page gets for a user: the
      * public collection's cards (capped at PublicCollection::MAX_CARDS) with
      * the price rows that decide their current prices (see DecidingPriceRows),
