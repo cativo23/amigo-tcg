@@ -175,7 +175,9 @@ final class Index extends Component
             $gridQuery->where('cards.rarity', $this->rarityFilter);
         }
 
-        $totalEntries = (clone $gridQuery)->count();
+        // Unfiltered, the grid holds the whole collection: the cover's cards (or its count past the cap) already say how many.
+        $isFiltered = $this->search !== '' || $this->setFilter !== '' || $this->rarityFilter !== '';
+        $totalEntries = $isFiltered ? (clone $gridQuery)->count() : $collectionTotal;
         match ($this->sort) {
             'newest' => $gridQuery
                 ->withMax(['collectionItems as added_at' => fn ($q) => $public->scopeItems($q)], 'created_at')
@@ -195,9 +197,14 @@ final class Index extends Component
 
         // toBase()->get(), not pluck(): pluck() swaps the select list for
         // its one column, which would drop the 'newest' sort's added_at.
-        $gridIds = $gridQuery
-            ->take($this->sort === 'value' ? PublicCollection::MAX_CARDS : $this->take)
-            ->toBase()->get()->map(fn (object $row) => $row->id);
+        //
+        // Unfiltered and sorted by value, the candidates are the first MAX_CARDS
+        // cards in id order, which is exactly what the cover loaded.
+        $gridIds = ! $isFiltered && $this->sort === 'value'
+            ? $allCards->keys()
+            : $gridQuery
+                ->take($this->sort === 'value' ? PublicCollection::MAX_CARDS : $this->take)
+                ->toBase()->get()->map(fn (object $row) => $row->id);
 
         // Only a collection past the cap can match cards the stat band
         // did not load.
@@ -239,7 +246,7 @@ final class Index extends Component
             'shelf' => $shelf,
             'topEntry' => $topEntry,
             'rarities' => $rarities,
-            'isFiltered' => $this->search !== '' || $this->setFilter !== '' || $this->rarityFilter !== '',
+            'isFiltered' => $isFiltered,
             // Deliberately NOT $totalEntries === 0 — that reflects the
             // current search/set/rarity filter, so a search matching
             // nothing collapsed into the exact same "this collection has
