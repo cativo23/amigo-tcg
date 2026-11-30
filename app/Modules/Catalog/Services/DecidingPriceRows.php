@@ -51,7 +51,7 @@ use Illuminate\Support\Facades\DB;
  * table's primary key. CardPriceResolver::weekDeltaFor() reads them.
  *
  * The rows are cached per set of cards (see cacheKey()), as plain values,
- * compressed, hydrated on every read, for up to a day. An entry is used only while the
+ * compressed, turned into models on every read, for up to a day. An entry is used only while the
  * price-data version (PriceDataVersion) and the window's first day are the
  * ones it was read under, and only for exactly the card ids it was read
  * for, so a price written since, a window that moved at midnight, or a
@@ -109,10 +109,17 @@ class DecidingPriceRows
             ], self::TTL_SECONDS);
         }
 
+        // One prototype, cloned per row: what newFromBuilder() returns, without
+        // its per-row constructor and event, which cost far more than the rows
+        // themselves on a page with thousands of them.
+        $prototype = CardPriceSnapshot::query()->newModelInstance();
+        $prototype->exists = true;
+        $columns = self::columns();
         $byCard = [];
-        $attributes = array_map(fn (array $row): array => array_combine(self::columns(), $row), $values);
 
-        foreach (CardPriceSnapshot::hydrate($attributes) as $snapshot) {
+        foreach ($values as $row) {
+            $snapshot = clone $prototype;
+            $snapshot->setRawAttributes(array_combine($columns, $row), true);
             $byCard[$snapshot->card_id][] = $snapshot;
         }
 
