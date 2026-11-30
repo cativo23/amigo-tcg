@@ -13,7 +13,9 @@ All notable changes to this project are documented here. Format follows
   the movers reuse the page's headline prices, each card's 7-day move is built
   once instead of for the movers, the shelf and the grid separately, and the
   grid no longer re-counts and re-selects the cards the cover has already
-  loaded when no search or filter is set.
+  loaded when no search or filter is set. The price rows the page loads are
+  now built by cloning one model instead of constructing each, which cuts most
+  of the time a 4,000-row collection spent turning cached rows into models.
 
 ## [1.14.0] - 2026-11-30
 
