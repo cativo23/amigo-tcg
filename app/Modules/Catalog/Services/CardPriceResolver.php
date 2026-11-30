@@ -486,6 +486,17 @@ final class CardPriceResolver
         return false;
     }
 
+    /**
+     * The newest day on which a marketplace priced this card ('Y-m-d'), or
+     * null when none did: the day the staleness checks measure against, read
+     * from the index this resolver already built for the card. A manual
+     * price is typed in, not synced, so it never dates a sync.
+     */
+    public function syncedDay(Card $card): ?string
+    {
+        return $this->indexOf($card->priceSnapshots)['synced'];
+    }
+
     /** The earliest capture day still current against $syncedOn, or null when nothing is dated. */
     private function currentFrom(?string $syncedOn): ?string
     {

@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Collection\Models\CollectionItem;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -23,6 +24,28 @@ use Illuminate\Support\Collection;
 final class Valuation
 {
     public function __construct(private readonly CardPriceResolver $resolver = new CardPriceResolver) {}
+
+    /**
+     * The newest day any of the cards was priced by a marketplace sync, as the
+     * start of that day, or null when none was. Read from the resolver's index,
+     * which the totals already built, so it walks no price row.
+     *
+     * @param  iterable<int, Card>  $cards  each with its deciding `priceSnapshots` loaded
+     */
+    public function latestSyncedDay(iterable $cards): ?CarbonImmutable
+    {
+        $latest = null;
+
+        foreach ($cards as $card) {
+            $day = $this->resolver->syncedDay($card);
+
+            if ($day !== null && ($latest === null || $day > $latest)) {
+                $latest = $day;
+            }
+        }
+
+        return $latest === null ? null : CarbonImmutable::parse($latest)->startOfDay();
+    }
 
     /**
      * @param  iterable<int, Card>  $cards  each with `collectionItems` (owned copies) and `priceSnapshots` loaded

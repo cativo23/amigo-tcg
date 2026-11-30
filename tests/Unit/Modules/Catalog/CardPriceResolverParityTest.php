@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\PriceDelta;
+use App\Modules\Catalog\Support\MarketplaceSync;
 use Illuminate\Support\Collection;
 use Tests\Support\LegacyCardPriceResolver;
 
@@ -289,4 +290,33 @@ test('a new load of the relation is resolved afresh, never from an earlier load\
     $card->setRelation('priceSnapshots', collect([$first]));
 
     expect($resolver->resolve($card)->id)->toBe($first->id);
+});
+
+test('the newest priced marketplace day is what the rows scan finds, for every card and both loads', function () {
+    $set = Set::create(['tcgdex_id' => 'par', 'name' => 'Parity']);
+    $ids = [];
+    foreach (array_merge(array_values(parityScenarios()), parityRandomCards(30)) as $n => $rows) {
+        $ids[] = parityCard($set, $n, $rows)->id;
+    }
+    $resolver = new CardPriceResolver;
+    $mismatches = [];
+    $checked = 0;
+
+    mt_srand(11);
+    foreach ([
+        'all' => Card::with('priceSnapshots')->whereIn('id', $ids)->get(),
+        'recent' => Card::with(['priceSnapshots' => fn ($q) => $q->recent()])->whereIn('id', $ids)->get(),
+    ] as $load => $cards) {
+        foreach ($cards as $card) {
+            $card->setRelation('priceSnapshots', parityShuffled($card->priceSnapshots));
+            $expected = MarketplaceSync::latestDay(MarketplaceSync::rows(collect([$card])))?->toDateString();
+            $checked++;
+
+            if ($resolver->syncedDay($card) !== $expected) {
+                $mismatches[] = "{$load} card {$card->tcgdex_id}: expected ".json_encode($expected).', got '.json_encode($resolver->syncedDay($card));
+            }
+        }
+    }
+
+    expect($mismatches)->toBe([])->and($checked)->toBeGreaterThan(40);
 });

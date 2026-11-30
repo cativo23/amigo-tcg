@@ -69,6 +69,17 @@ final class CollectionValueSeries
 
     public function __construct(private readonly Valuation $valuation) {}
 
+    /**
+     * The newest marketplace price day among the cards: Valuation::latestSyncedDay(),
+     * through the resolver whose indexes the series already built.
+     *
+     * @param  iterable<int, Card>  $cards
+     */
+    public function latestSyncedDay(iterable $cards): ?CarbonImmutable
+    {
+        return $this->valuation->latestSyncedDay($cards);
+    }
+
     /** @var array<string, ?string> earliest day by card-id array, so a render asks the database once */
     private array $earliest = [];
 

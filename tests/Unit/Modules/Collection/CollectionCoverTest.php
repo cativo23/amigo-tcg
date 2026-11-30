@@ -14,6 +14,7 @@ use App\Modules\Collection\Services\CollectionValueSeries;
 use App\Modules\Collection\Services\CoverData;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -230,4 +231,29 @@ it('carries the totals even when nothing is priced', function () {
 
     expect($cover->totals)->toBe([])
         ->and($cover->currency)->toBeNull();
+});
+
+test('the cover is dated by the newest priced marketplace day, as the start of that day', function () {
+    $user = coverCollection([['from' => 6, 'price' => 100], ['from' => 2, 'price' => 100, 'later' => [9, 90]]]);
+    // A manual price typed in today says nothing about a marketplace sync.
+    $card = Card::query()->where('tcgdex_id', 'like', 'cv01-'.$user->id.'-%')->first();
+    DB::table('card_price_snapshots')->insert([
+        'card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'normal',
+        'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 999,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $asOf = coverFor($user)->asOf;
+
+    expect($asOf)->toBeInstanceOf(CarbonImmutable::class)
+        ->and($asOf->equalTo(today()->subDays(2)->toImmutable()))->toBeTrue();
+});
+
+test('the valuation dates a set of cards the way the cover does', function () {
+    $user = coverCollection(array_fill(0, 5, ['from' => 3, 'price' => 100]));
+    $valuation = new Valuation(new CardPriceResolver);
+    $cover = (new CollectionCover(new CollectionValueSeries($valuation)))->for(PublicCollection::for($user), ChartRange::OneMonth);
+
+    expect($valuation->latestSyncedDay($cover->cards)?->equalTo($cover->asOf))->toBeTrue()
+        ->and($valuation->latestSyncedDay(collect()))->toBeNull();
 });

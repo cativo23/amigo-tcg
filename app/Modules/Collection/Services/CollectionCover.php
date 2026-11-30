@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Collection\Services;
 
 use App\Modules\Catalog\Support\ChartRange;
-use App\Modules\Catalog\Support\MarketplaceSync;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -57,7 +56,7 @@ final class CollectionCover
             series: $drawn,
             rangeMoveMinor: $drawn->count() >= 2 && $start !== null && $end !== null ? $end['minor'] - $start['minor'] : null,
             linePricedSince: $start !== null && $firstDay !== null && $start['date']->gt($firstDay['date']) ? $start['date'] : null,
-            asOf: MarketplaceSync::latestDay(MarketplaceSync::rows($result['cards']))?->toImmutable(),
+            asOf: $this->series->latestSyncedDay($result['cards']),
         );
     }
 
