@@ -30,9 +30,14 @@ test('sends nothing when no webhook is configured, so alerting stays opt-in', fu
 test('a failed webhook request is logged, never thrown, so an alert can never take down the caller', function () {
     config(['services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
     Http::fake(['discord.com/*' => Http::response('bad gateway', 502)]);
-    Log::shouldReceive('warning')
-        ->once()
-        ->with('Discord alert failed to send', Mockery::type('array'));
+    $logged = [];
+    Log::shouldReceive('warning')->andReturnUsing(function (string $message, array $context) use (&$logged): void {
+        $logged[] = [$message, $context];
+    });
 
     app(DiscordAlerter::class)->send('anything');
-})->throwsNoExceptions();
+
+    expect($logged)->toHaveCount(1)
+        ->and($logged[0][0])->toBe('Discord alert failed to send')
+        ->and($logged[0][1]['status'])->toBe(502);
+});
