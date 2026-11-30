@@ -69,6 +69,9 @@ final class CollectionValueSeries
 
     public function __construct(private readonly Valuation $valuation) {}
 
+    /** @var array<string, ?string> earliest day by card-id array, so a render asks the database once */
+    private array $earliest = [];
+
     /**
      * The newest marketplace price day among the cards: Valuation::latestSyncedDay(),
      * through the resolver whose indexes the series already built.
@@ -79,9 +82,6 @@ final class CollectionValueSeries
     {
         return $this->valuation->latestSyncedDay($cards);
     }
-
-    /** @var array<string, ?string> earliest day by card-id array, so a render asks the database once */
-    private array $earliest = [];
 
     /**
      * What an anonymous visitor to the Activity page gets for a user: the

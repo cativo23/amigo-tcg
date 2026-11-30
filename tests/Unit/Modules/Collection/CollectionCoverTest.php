@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Support\ChartRange;
+use App\Modules\Catalog\Support\MarketplaceSync;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Services\CollectionCover;
 use App\Modules\Collection\Services\CollectionValueSeries;
@@ -15,6 +16,7 @@ use App\Modules\Collection\Services\CoverData;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -254,6 +256,9 @@ test('the valuation dates a set of cards the way the cover does', function () {
     $valuation = new Valuation(new CardPriceResolver);
     $cover = (new CollectionCover(new CollectionValueSeries($valuation)))->for(PublicCollection::for($user), ChartRange::OneMonth);
 
-    expect($valuation->latestSyncedDay($cover->cards)?->equalTo($cover->asOf))->toBeTrue()
+    $scanned = Carbon::parse(MarketplaceSync::latestDay(MarketplaceSync::rows($cover->cards)))->toImmutable();
+
+    expect($valuation->latestSyncedDay($cover->cards)?->equalTo($scanned))->toBeTrue()
+        ->and($cover->asOf?->equalTo($scanned))->toBeTrue()
         ->and($valuation->latestSyncedDay(collect()))->toBeNull();
 });

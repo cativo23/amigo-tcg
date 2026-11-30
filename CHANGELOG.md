@@ -13,8 +13,7 @@ All notable changes to this project are documented here. Format follows
   the movers reuse the page's headline prices, each card's 7-day move is built
   once instead of for the movers, the shelf and the grid separately, and the
   grid no longer re-counts and re-selects the cards the cover has already
-  loaded when no search or filter is set. The Activity page's cover gets the
-  same dating.
+  loaded when no search or filter is set.
 
 ## [1.14.0] - 2026-11-30
 
