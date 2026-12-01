@@ -66,3 +66,27 @@ it('registers the deck routes before the collector catch-alls', function (): voi
     expect($uris->search('decks'))->toBeLessThan($uris->search('{username}/sets'))
         ->and($uris->search('decks/{id}'))->toBeLessThan($uris->search('{username}/{setTcgdexId}'));
 });
+
+it('has the landmarks: one visible h1, main#main, a skip link and a real title', function (string $uri, string $title, int $headings): void {
+    decksOn();
+
+    $html = (string) $this->get($uri)->getContent();
+
+    // The editor shell holds two headings, the deck's and the not-found one, each in a hidden panel; only one is ever shown.
+    expect(substr_count($html, '<h1'))->toBe($headings)
+        ->and($html)->toContain('<main id="main">')
+        ->and($html)->toMatch('~<a class="skip" href="#main">~')
+        ->and($html)->toContain('<title>'.$title.' · AMIGO TCG</title>');
+})->with([
+    'list' => ['/decks', 'Decks', 1],
+    'editor' => ['/decks/abc_123-XYZ', 'Deck builder', 2],
+]);
+
+it('announces saves in a polite live region and explains the page needs JavaScript', function (string $uri): void {
+    decksOn();
+
+    $html = (string) $this->get($uri)->getContent();
+
+    expect($html)->toContain('role="status" aria-live="polite" data-dk-live')
+        ->and($html)->toMatch('~<noscript>.*The deck builder needs JavaScript\..*</noscript>~s');
+})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);

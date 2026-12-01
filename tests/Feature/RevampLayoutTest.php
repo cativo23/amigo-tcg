@@ -57,25 +57,24 @@ test('the decks flag is off by default', function () {
     expect(config('features.decks'))->toBeFalse();
 });
 
-test('the nav does not link Decks until the feature exists', function () {
+test('the nav does not link Decks while the flag is off', function () {
     expect(revampPage('/carlos'))->not->toContain('Decks');
 });
 
-test('the nav links Decks, after Activity, when the flag is on and the decks page exists', function () {
+test('the nav links Decks to the deck list, after Activity, when the flag is on', function () {
     config(['features.decks' => true]);
-    Route::get('/{username}/decks', fn () => '')->name('gallery.decks');
-    Route::getRoutes()->refreshNameLookups();
 
     $html = revampPage('/carlos');
 
-    expect($html)->toContain('href="'.route('gallery.decks', ['username' => 'carlos']).'"')
+    expect($html)->toMatch('~<a href="'.preg_quote(route('decks.index'), '~').'"\s*>Decks</a>~')
         ->and(strpos($html, '>Decks</a>'))->toBeGreaterThan(strpos($html, '>Activity</a>'));
 });
 
-test('the flag alone never renders a link to a page that does not exist', function () {
+test('the Decks link does not depend on whose collection is being viewed', function () {
     config(['features.decks' => true]);
 
-    expect(revampPage('/carlos'))->not->toContain('Decks');
+    expect(revampPage('/carlos'))->toContain('href="'.route('decks.index').'"')
+        ->and(revampPage('/maria'))->toContain('href="'.route('decks.index').'"');
 });
 
 test('the brand links to the collector\'s collection when there is a username, to the landing otherwise', function () {

@@ -10,9 +10,8 @@ declare(strict_types=1);
 | Switches for pages that are built behind a flag and shown once they are
 | ready. Each is off unless its environment variable says otherwise.
 |
-| decks: the "Decks" entry in the gallery navigation. It also needs a route
-| named `gallery.decks` ({username}/decks) to exist, so the flag can never
-| render a link to a page that is not there.
+| decks: the deck builder. While it is off the pages /decks and /decks/{id}
+| answer 404 and the "Decks" entry is absent from the gallery navigation.
 */
 
 return [
