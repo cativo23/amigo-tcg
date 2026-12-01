@@ -1,0 +1,304 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Decks\Index;
+
+use App\Modules\Decks\Rules\Fold;
+use App\Modules\Decks\Rules\Legality;
+use Closure;
+use DomainException;
+use RuntimeException;
+
+/**
+ * Builds the Standard card index from tcgdex: every printing of a card that
+ * is legal by regulation mark, set rule, Basic Energy or reprint. The key
+ * order, sort and JSON flags are fixed so the output is reproducible byte
+ * for byte.
+ *
+ * @phpstan-import-type Rules from SetRules
+ *
+ * @phpstan-type Detail array<string, mixed>
+ * @phpstan-type Source array{detail: Detail, setCode: string, setRelease: string|null}
+ * @phpstan-type IndexCard array<string, mixed>
+ */
+final class IndexBuilder
+{
+    private const IMAGE_HOST = 'https://assets.tcgdex.net/en/';
+
+    /** Sets released from this date are fetched in full; older ones only for cards sharing a legal name. */
+    private const FULL_FETCH_FROM = '2023-01-01';
+
+    public function __construct(private readonly TcgdexSource $source, private readonly ?Closure $log = null) {}
+
+    /**
+     * @param  Rules  $setRules
+     * @return array{json: string, count: int, hash: string, sets: list<string>}
+     *
+     * @throws RuntimeException when a set's legality is unknown or a card has no set abbreviation
+     */
+    public function build(array $setRules, string $today): array
+    {
+        $this->log('Fetching sets...');
+        $briefs = $this->source->get('/sets');
+        $briefIds = array_values(array_map(fn (array $b): string => (string) $b['id'], $briefs));
+
+        $this->source->prefetch(array_map(fn (string $id): string => "/sets/{$id}", $briefIds));
+        $sets = [];
+        foreach ($briefIds as $id) {
+            $set = $this->source->get("/sets/{$id}");
+            // tcgdex also lists Pokémon TCG Pocket (the mobile game); those are not the physical TCG.
+            if (($set['serie']['id'] ?? null) !== 'tcgp') {
+                $sets[] = $set;
+            }
+        }
+
+        $recentSets = array_values(array_filter($sets, fn (array $s): bool => $this->isRecent($s)));
+        $this->log('Recent sets: '.count($recentSets).'. Fetching card details...');
+        $recent = [];
+        foreach ($recentSets as $set) {
+            array_push($recent, ...$this->fetchSet($set, null));
+        }
+
+        $legalNames = [];
+        foreach ($recent as $card) {
+            $mark = $card['detail']['regulationMark'] ?? null;
+            if (is_string($mark) && $mark !== '' && strcmp($mark, 'H') >= 0) {
+                $legalNames[(string) $card['detail']['name']] = true;
+            }
+        }
+        $olderSets = array_values(array_filter($sets, fn (array $s): bool => ! $this->isRecent($s)));
+        $this->log('Older sets: '.count($olderSets).'. Fetching only cards sharing a legal name ('.count($legalNames).' names)...');
+        $older = [];
+        foreach ($olderSets as $set) {
+            array_push($older, ...$this->fetchSet($set, $legalNames));
+        }
+
+        $index = $this->buildIndex([...$recent, ...$older], $setRules, $today);
+
+        $missingCode = array_values(array_filter($index, fn (array $c): bool => $c['s'] === ''));
+        if ($missingCode !== []) {
+            $names = implode(', ', array_map(fn (array $c): string => (string) $c['n'], array_slice($missingCode, 0, 5)));
+            throw new RuntimeException("Cards without an official set abbreviation: {$names}");
+        }
+
+        usort($index, fn (array $a, array $b): int => [strcmp($a['f'], $b['f']), strcmp($a['s'], $b['s']), strcmp($a['c'], $b['c'])] <=> [0, 0, 0]);
+
+        $json = json_encode($index, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS | JSON_THROW_ON_ERROR);
+
+        return [
+            'json' => $json,
+            'count' => count($index),
+            'hash' => substr(hash('sha256', $json), 0, 10),
+            'sets' => $briefIds,
+        ];
+    }
+
+    /**
+     * Keeps every printing of a Standard-legal card; throws once, listing every set whose legality is unknown.
+     *
+     * @param  list<Source>  $cards
+     * @param  Rules  $setRules
+     * @return list<IndexCard>
+     */
+    public function buildIndex(array $cards, array $setRules, string $today): array
+    {
+        $legalByMark = array_values(array_filter(array_map(fn (array $c): array => $this->toRawCard($c), $cards), Legality::hasLegalMark(...)));
+        $context = ['today' => $today, 'setRules' => $setRules, 'legalByMark' => $legalByMark];
+
+        $unknown = [];
+        $kept = [];
+        foreach ($cards as $card) {
+            try {
+                if (Legality::isLegal($this->toRawCard($card), $context)) {
+                    $kept[] = $card;
+                }
+            } catch (DomainException) {
+                $id = (string) $card['detail']['set']['id'];
+                $unknown[$id] = ($unknown[$id] ?? 0) + 1;
+            }
+        }
+
+        if ($unknown !== []) {
+            $list = implode(', ', array_map(fn ($id, $n): string => "{$id} ({$n} cards)", array_keys($unknown), $unknown));
+            throw new RuntimeException("Unknown legality for sets: {$list}. Add each to set-rules.json or fix its regulation marks.");
+        }
+
+        return array_map(fn (array $c): array => $this->toIndexCard($c['detail'], $c['setCode']), $kept);
+    }
+
+    /**
+     * @param  Source  $card
+     * @return array{id: string, name: string, setId: string, mark: string|null, text: string, basicEnergy: bool|null, setRelease: string|null}
+     */
+    public function toRawCard(array $card): array
+    {
+        $d = $card['detail'];
+
+        return [
+            'id' => (string) $d['id'],
+            'name' => (string) $d['name'],
+            'setId' => (string) $d['set']['id'],
+            'mark' => Legality::normalizeMark(isset($d['regulationMark']) ? (string) $d['regulationMark'] : null),
+            'text' => $this->cardText($d),
+            'basicEnergy' => $this->isBasicEnergy($d) ?: null,
+            'setRelease' => $card['setRelease'],
+        ];
+    }
+
+    /**
+     * @param  Detail  $d
+     * @return IndexCard
+     */
+    public function toIndexCard(array $d, string $setCode): array
+    {
+        $name = (string) $d['name'];
+        $category = $d['category'] ?? null;
+        $image = $d['image'] ?? null;
+
+        $card = [
+            'n' => $name,
+            'f' => Fold::fold($name),
+            's' => $setCode,
+            'c' => (string) $d['localId'],
+            'i' => is_string($image) && $image !== '' ? preg_replace('/^'.preg_quote(self::IMAGE_HOST, '/').'/', '', $image, 1) : '',
+            'k' => $category === 'Pokemon' ? 'P' : ($category === 'Trainer' ? 'T' : 'E'),
+        ];
+
+        $mark = Legality::normalizeMark(isset($d['regulationMark']) ? (string) $d['regulationMark'] : null);
+        if ($mark !== null) {
+            $card['m'] = $mark;
+        }
+        if ($category === 'Pokemon' && ($d['stage'] ?? null) === 'Basic') {
+            $card['b'] = 1;
+        }
+        $rarity = $d['rarity'] ?? null;
+        if ($rarity === 'ACE SPEC Rare') {
+            $card['a'] = 1;
+        }
+        if ($category === 'Pokemon' && str_starts_with($name, 'Radiant ')) {
+            $card['r'] = 1;
+        }
+        if (is_string($rarity) && $rarity !== '' && preg_match('/prism/i', $rarity)) {
+            $card['x'] = 1;
+        }
+        if ($this->isBasicEnergy($d)) {
+            $card['e'] = 1;
+        }
+        $evolveFrom = $d['evolveFrom'] ?? null;
+        if ($category === 'Pokemon' && is_string($evolveFrom) && $evolveFrom !== '') {
+            $card['p'] = $evolveFrom;
+        }
+
+        return $card;
+    }
+
+    /** @param Detail $d */
+    private function isBasicEnergy(array $d): bool
+    {
+        return ($d['category'] ?? null) === 'Energy' && ($d['energyType'] ?? null) === 'Normal';
+    }
+
+    /**
+     * Normalized effect, ability and attack text, used to compare reprints. Empty for Basic Energy.
+     *
+     * @param  Detail  $d
+     */
+    private function cardText(array $d): string
+    {
+        if ($this->isBasicEnergy($d)) {
+            return '';
+        }
+
+        $parts = [$d['effect'] ?? null];
+        foreach ($d['abilities'] ?? [] as $ability) {
+            array_push($parts, $ability['name'] ?? null, $ability['effect'] ?? null);
+        }
+        foreach ($d['attacks'] ?? [] as $attack) {
+            $damage = $attack['damage'] ?? null;
+            array_push($parts, $attack['name'] ?? null, $damage === null ? null : (string) $damage, $attack['effect'] ?? null);
+        }
+
+        $kept = array_filter($parts, fn ($p): bool => $p !== null && $p !== '');
+
+        return Fold::fold(implode(' ', array_map('strval', $kept)));
+    }
+
+    /** @param array<string, mixed> $set */
+    private function isRecent(array $set): bool
+    {
+        $release = $set['releaseDate'] ?? null;
+
+        return is_string($release) && $release !== '' && strcmp($release, self::FULL_FETCH_FROM) >= 0;
+    }
+
+    /**
+     * @param  array<string, mixed>  $set
+     * @param  array<string, true>|null  $only  card names to keep, or null for every card
+     * @return list<Source>
+     */
+    private function fetchSet(array $set, ?array $only): array
+    {
+        $wanted = [];
+        foreach ($set['cards'] ?? [] as $card) {
+            if ($only === null || isset($only[(string) $card['name']])) {
+                $wanted[] = (string) $card['id'];
+            }
+        }
+
+        // tcgdex lists a few malformed ids (e.g. "exu-?") that have no detail page.
+        $ids = [];
+        foreach ($wanted as $id) {
+            if (preg_match('/^[A-Za-z0-9_.-]+$/', $id) === 1) {
+                $ids[] = $id;
+            } else {
+                $this->log("Skipping malformed card id: {$id}");
+            }
+        }
+
+        $this->source->prefetch(array_map(fn (string $id): string => "/cards/{$id}", $ids));
+
+        $official = $set['abbreviation']['official'] ?? null;
+        $online = $set['tcgOnline'] ?? null;
+        $setCode = (string) (($official !== null && $official !== '') ? $official : ($online ?? ''));
+        $release = isset($set['releaseDate']) && is_string($set['releaseDate']) ? $set['releaseDate'] : null;
+
+        $out = [];
+        foreach ($ids as $id) {
+            try {
+                $d = $this->source->get("/cards/{$id}");
+            } catch (TcgdexNotFound) {
+                $this->log("Skipping card with no detail: {$id}");
+
+                continue;
+            }
+            $out[] = ['detail' => $this->pickDetail($d), 'setCode' => $setCode, 'setRelease' => $release];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<mixed>  $d
+     * @return Detail
+     */
+    private function pickDetail(array $d): array
+    {
+        $detail = [];
+        foreach (['id', 'localId', 'name', 'image', 'category', 'stage', 'evolveFrom', 'trainerType', 'energyType', 'rarity', 'regulationMark', 'effect', 'abilities', 'attacks'] as $key) {
+            if (array_key_exists($key, $d)) {
+                $detail[$key] = $d[$key];
+            }
+        }
+        $detail['set'] = ['id' => $d['set']['id']];
+
+        return $detail;
+    }
+
+    private function log(string $line): void
+    {
+        if ($this->log !== null) {
+            ($this->log)($line);
+        }
+    }
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Decks\Index;
 
+use Illuminate\Support\Facades\File;
 use JsonException;
 
 /** The committed Standard card index and the metadata (date, hash, count) written with it. */
@@ -35,15 +36,32 @@ final class StandardIndex
     }
 
     /**
-     * @return array{date: string, hash: string, count: int}
+     * @return array{date: string, hash: string, count: int, sets?: list<string>}
      *
      * @throws JsonException
      */
     public function meta(): array
     {
-        /** @var array{date: string, hash: string, count: int} $meta */
+        /** @var array{date: string, hash: string, count: int, sets?: list<string>} $meta */
         $meta = json_decode((string) file_get_contents($this->metaPath()), true, 8, JSON_THROW_ON_ERROR);
 
         return $meta;
+    }
+
+    /**
+     * Writes the index and its metadata. The metadata also records every
+     * tcgdex set id seen at build time, which is what decks:check-index
+     * compares against.
+     *
+     * @param  list<string>  $sets
+     */
+    public function write(string $json, string $date, string $hash, int $count, array $sets): void
+    {
+        File::ensureDirectoryExists(dirname($this->path()));
+        file_put_contents($this->path(), $json);
+
+        $meta = "{\n  \"date\": ".json_encode($date).",\n  \"hash\": ".json_encode($hash).",\n  \"count\": {$count},\n  \"sets\": "
+            .json_encode($sets, JSON_UNESCAPED_SLASHES)."\n}\n";
+        file_put_contents($this->metaPath(), $meta);
     }
 }
