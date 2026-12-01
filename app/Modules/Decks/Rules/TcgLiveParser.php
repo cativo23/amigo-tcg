@@ -21,10 +21,14 @@ final class TcgLiveParser
 
     private const MAX_RAW = 200;
 
-    /** The whitespace set JavaScript's `\s` uses, spelled out because PCRE's differs. */
-    private const WS = '\t\n\x0B\f\r \x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';
-
     /** Whitespace Decklist turns into a plain space before parsing a line. */
+    /**
+     * `^(\d{1,3})\s+(.+?)(?:\s+([A-Z0-9:-]+)\s+(\d+[A-Za-z]*))?$` with JavaScript's `\s`. The
+     * possessive runs and the look-behind only stop a long run of whitespace from being
+     * rescanned from every position (quadratic); they do not change what matches.
+     */
+    private const CARD_LINE = '/^([0-9]{1,3})['.Fold::WHITESPACE_BODY.']++([^\n\r\x{2028}\x{2029}]+?)(?:(?<!['.Fold::WHITESPACE_BODY.'])['.Fold::WHITESPACE_BODY.']++([A-Z0-9:-]+)['.Fold::WHITESPACE_BODY.']++([0-9]+[A-Za-z]*))?$/uD';
+
     private const FIELD_SPACE = '\t\x{00A0}\x{2000}-\x{200B}\x{202F}\x{3000}\x{FEFF}';
 
     private const ENERGY_TYPES = [
@@ -38,12 +42,9 @@ final class TcgLiveParser
      */
     public static function parse(string $text, array $cards): array
     {
-        // JavaScript strings are always valid UTF-16; scrub anything PHP would refuse to match.
-        if (! mb_check_encoding($text, 'UTF-8')) {
-            $text = mb_convert_encoding($text, 'UTF-8', 'UTF-8');
-        }
+        $text = Fold::scrub($text);
 
-        if (self::trim($text) === '') {
+        if (Fold::isBlank($text)) {
             return self::empty('empty');
         }
         if (self::utf16Length($text) > self::MAX_IMPORT_CHARS) {
@@ -66,7 +67,7 @@ final class TcgLiveParser
         $sawCard = false;
 
         foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $rawLine) {
-            $line = self::trim((string) preg_replace('/ {2,}/', ' ', (string) preg_replace('/['.self::FIELD_SPACE.']/u', ' ', $rawLine)));
+            $line = Fold::trim((string) preg_replace('/ {2,}/', ' ', (string) preg_replace('/['.self::FIELD_SPACE.']/u', ' ', $rawLine)));
             if ($line === '') {
                 continue;
             }
@@ -75,10 +76,9 @@ final class TcgLiveParser
                 continue;
             }
 
-            $raw = self::utf16Length($line) > self::MAX_RAW ? mb_substr($line, 0, self::MAX_RAW).'…' : $line;
-            $ws = '['.self::WS.']';
+            $raw = self::utf16Length($line) > self::MAX_RAW ? self::cutUtf16($line, self::MAX_RAW).'…' : $line;
             $m = [];
-            if (preg_match('/^([0-9]{1,3})'.$ws.'+([^\n\r\x{2028}\x{2029}]+?)(?:'.$ws.'+([A-Z0-9:-]+)'.$ws.'+([0-9]+[A-Za-z]*))?$/uD', $line, $m) !== 1) {
+            if (preg_match(self::CARD_LINE, $line, $m) !== 1) {
                 $lines[] = ['raw' => $raw, 'name' => $raw, 'requested' => 0, 'accepted' => 0, 'via' => null, 'reason' => 'Not a card line (expected "4 Card Name SET 123")'];
 
                 continue;
@@ -170,13 +170,25 @@ final class TcgLiveParser
         );
     }
 
-    private static function trim(string $text): string
-    {
-        return (string) preg_replace('/^['.self::WS.']+|['.self::WS.']+$/u', '', $text);
-    }
-
     private static function utf16Length(string $text): int
     {
         return intdiv(strlen((string) mb_convert_encoding($text, 'UTF-16LE', 'UTF-8')), 2);
+    }
+
+    /** The first $units UTF-16 code units of the text, the way JavaScript's `slice(0, n)` cuts it. */
+    private static function cutUtf16(string $text, int $units): string
+    {
+        $out = '';
+        $used = 0;
+        foreach (mb_str_split($text, 1, 'UTF-8') as $char) {
+            $width = mb_ord($char, 'UTF-8') > 0xFFFF ? 2 : 1;
+            if ($used + $width > $units) {
+                break;
+            }
+            $out .= $char;
+            $used += $width;
+        }
+
+        return $out;
     }
 }

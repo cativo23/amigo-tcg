@@ -33,16 +33,25 @@ final class IndexBuilder
 
     /**
      * @param  Rules  $setRules
+     * @param  bool  $refreshSets  re-read the set list and every set from tcgdex instead of the disk cache
      * @return array{json: string, count: int, hash: string, sets: list<string>}
      *
      * @throws RuntimeException when a set's legality is unknown or a card has no set abbreviation
      */
-    public function build(array $setRules, string $today): array
+    public function build(array $setRules, string $today, bool $refreshSets = false): array
     {
         $this->log('Fetching sets...');
+        if ($refreshSets) {
+            $this->source->forget('/sets');
+        }
         $briefs = $this->source->get('/sets');
         $briefIds = array_values(array_map(fn (array $b): string => (string) $b['id'], $briefs));
 
+        if ($refreshSets) {
+            foreach ($briefIds as $id) {
+                $this->source->forget("/sets/{$id}");
+            }
+        }
         $this->source->prefetch(array_map(fn (string $id): string => "/sets/{$id}", $briefIds));
         $sets = [];
         foreach ($briefIds as $id) {
@@ -249,7 +258,7 @@ final class IndexBuilder
         // tcgdex lists a few malformed ids (e.g. "exu-?") that have no detail page.
         $ids = [];
         foreach ($wanted as $id) {
-            if (preg_match('/^[A-Za-z0-9_.-]+$/', $id) === 1) {
+            if (preg_match('/^[A-Za-z0-9_.-]+$/D', $id) === 1) {
                 $ids[] = $id;
             } else {
                 $this->log("Skipping malformed card id: {$id}");

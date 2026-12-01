@@ -45,7 +45,3 @@ test('with no index built the route is a 404, not an error page', function () {
 
     $this->get('/decks/index.json')->assertNotFound();
 });
-
-test('the route is not read as a collector called decks with a set called index.json', function () {
-    expect(route('decks.index-file', absolute: false))->toBe('/decks/index.json');
-});

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Decks\Index;
 
+use JsonException;
 use RuntimeException;
 
 /**
@@ -24,12 +25,16 @@ final class SetRules
             throw new RuntimeException("Set rules not found: {$path}");
         }
 
-        $rules = json_decode((string) file_get_contents($path), true, 8, JSON_THROW_ON_ERROR);
+        try {
+            $rules = json_decode((string) file_get_contents($path), true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new RuntimeException("Set rules are not valid JSON ({$e->getMessage()}): {$path}", 0, $e);
+        }
         if (! is_array($rules)) {
             throw new RuntimeException("Set rules must be a JSON object: {$path}");
         }
         foreach ($rules as $id => $rule) {
-            if (! is_array($rule) || ! isset($rule['legalFrom']) || ! is_string($rule['legalFrom']) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $rule['legalFrom'])) {
+            if (! is_array($rule) || ! isset($rule['legalFrom']) || ! is_string($rule['legalFrom']) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $rule['legalFrom'])) {
                 throw new RuntimeException("Set rule for {$id} needs a legalFrom date (YYYY-MM-DD)");
             }
         }

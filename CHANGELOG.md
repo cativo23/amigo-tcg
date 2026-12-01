@@ -15,8 +15,8 @@ All notable changes to this project are documented here. Format follows
   `deck_cards` tables (private by default, no player details); and the Standard
   card index (3,565 printings) served at `/decks/index.json`.
 - `php artisan decks:build-index` rebuilds that index from tcgdex on a dev
-  machine (about 17,000 requests, disk-cached, resumable) and writes nothing
-  if a set's legality is unknown. `php artisan decks:check-index` runs daily
+  machine (about 17,000 requests, disk-cached, resumable; `--fresh` re-reads
+  the set list) and writes nothing if a set's legality is unknown. `php artisan decks:check-index` runs daily
   at 06:30 UTC and alerts Discord when tcgdex has a set the index has not seen;
   it only reports and never rebuilds.
 
@@ -34,6 +34,11 @@ All notable changes to this project are documented here. Format follows
   `SELECT count(*) FROM users WHERE lower(username) = 'decks';` must return 0.
 - Not host-changing: no change to `compose.prod.yml`, `.env` or the stock
   services. No price write, so no `prices:bump-version`.
+- Once the release is up, confirm the scheduler can reach tcgdex (it sits on
+  `amigotcg-internal` and `space-server_web`, not on `amigotcg-egress`):
+  `docker compose -f compose.prod.yml exec scheduler php artisan decks:check-index`
+  must print a result instead of a connection error. If it cannot, the daily
+  06:30 check would alert every day.
 
 ## [1.14.1] - 2026-11-30
 

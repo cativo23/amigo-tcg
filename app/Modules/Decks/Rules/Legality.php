@@ -27,7 +27,7 @@ final class Legality
         if ($mark === null) {
             return null;
         }
-        $m = mb_strtoupper(trim($mark, " \t\n\r\0\x0B\f\u{00A0}\u{FEFF}\u{3000}"), 'UTF-8');
+        $m = mb_strtoupper(Fold::trim($mark), 'UTF-8');
 
         return mb_strlen($m, 'UTF-8') === 1 ? $m : null;
     }
@@ -63,7 +63,8 @@ final class Legality
             }
         }
 
-        if (! empty($card['mark']) || $rule !== null) {
+        $mark = $card['mark'] ?? null;
+        if (($mark !== null && $mark !== '') || $rule !== null) {
             return false;
         }
 

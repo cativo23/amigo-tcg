@@ -25,3 +25,11 @@ test('a rule without a legal-from date is rejected naming the set', function () 
 test('a missing rules file is an error, not an empty rule set', function () {
     expect(fn () => SetRules::load('/nonexistent/set-rules.json'))->toThrow(RuntimeException::class, 'not found');
 });
+
+test('a legal-from date with a trailing newline is rejected', function () {
+    $file = sys_get_temp_dir().'/set-rules-'.bin2hex(random_bytes(4)).'.json';
+    file_put_contents($file, json_encode(['zz99' => ['legalFrom' => "2026-11-20\n"]]));
+
+    expect(fn () => SetRules::load($file))->toThrow(RuntimeException::class, 'zz99');
+    unlink($file);
+});

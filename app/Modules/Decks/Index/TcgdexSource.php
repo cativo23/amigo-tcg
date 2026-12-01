@@ -60,6 +60,16 @@ final class TcgdexSource
         return $this->fetch($path, cache: true);
     }
 
+    /** Drops one cached response (and any remembered 404) so the next read asks tcgdex again. */
+    public function forget(string $path): void
+    {
+        unset($this->missing[$path]);
+        $file = $this->cacheFile($path);
+        if (is_file($file)) {
+            unlink($file);
+        }
+    }
+
     /**
      * Always asks tcgdex and never touches the cache: for checks that must see today's data.
      *

@@ -29,6 +29,7 @@ test('decks:check-index reports a tcgdex set unknown to the rules file and write
 
     $this->artisan('decks:check-index')
         ->expectsOutputToContain('sv06.5')
+        ->expectsOutputToContain('decks:build-index --fresh')
         ->assertExitCode(1);
 
     expect([md5_file($this->dataPath.'/index-meta.json'), md5_file($this->dataPath.'/standard-index.json'), md5_file($this->dataPath.'/set-rules.json')])->toBe($before);

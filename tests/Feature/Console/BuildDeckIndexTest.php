@@ -76,7 +76,7 @@ test('the output is sorted by folded name, set, number and carries a date and a 
     $files = builtFiles($this->dataPath);
     $cards = json_decode($files['index'], true, 512, JSON_THROW_ON_ERROR);
     $sorted = $cards;
-    usort($sorted, fn ($a, $b) => [$a['f'], $a['s'], $a['c']] <=> [$b['f'], $b['s'], $b['c']]);
+    usort($sorted, fn ($a, $b) => strcmp($a['f'], $b['f']) ?: strcmp($a['s'], $b['s']) ?: strcmp($a['c'], $b['c']));
     $meta = json_decode($files['meta'], true, 8, JSON_THROW_ON_ERROR);
 
     expect($cards)->toBe($sorted)
@@ -140,4 +140,56 @@ test('the index is written the way JavaScript writes JSON: unicode, slashes and 
         ->and($json)->toContain('"f":"flabebe \'ex\' a/b')
         ->and($json)->not->toContain('\\u00e9')
         ->and($json)->not->toContain('\\/');
+});
+
+test('--fresh re-reads the set list from tcgdex instead of the disk cache', function () {
+    // The first registered fake wins, so one fake serves both phases and a flag changes what tcgdex "says".
+    $dropped = false;
+    TcgdexSlice::fake(['/sets' => function (array $sets) use (&$dropped): array {
+        return $dropped ? array_values(array_filter($sets, fn (array $s): bool => $s['id'] !== 'me06')) : $sets;
+    }]);
+
+    $this->artisan('decks:build-index')->assertExitCode(0);
+    $full = json_decode(File::get($this->dataPath.'/standard-index.json'), true);
+
+    // tcgdex now lists one set fewer. Without --fresh the cached list wins, so nothing changes.
+    $dropped = true;
+    $this->artisan('decks:build-index')->assertExitCode(0);
+    expect(json_decode(File::get($this->dataPath.'/standard-index.json'), true))->toHaveCount(count($full));
+
+    $this->artisan('decks:build-index', ['--fresh' => true])->assertExitCode(0);
+    $fresh = json_decode(File::get($this->dataPath.'/standard-index.json'), true);
+    expect(count($fresh))->toBeLessThan(count($full))
+        ->and(json_decode(File::get($this->dataPath.'/index-meta.json'), true)['sets'])->not->toContain('me06');
+});
+
+test('a malformed set rules file is reported, not a stack trace', function () {
+    TcgdexSlice::fake();
+    File::put($this->dataPath.'/set-rules.json', '{bad');
+
+    $this->artisan('decks:build-index')
+        ->expectsOutputToContain('not valid JSON')
+        ->assertExitCode(1);
+});
+
+test('a card id with a trailing newline is malformed and skipped', function () {
+    TcgdexSlice::fake(['/sets/2024sv' => function (array $set): array {
+        $set['cards'][] = ['id' => "2024sv-1\n", 'localId' => '1', 'name' => 'Newline'];
+
+        return $set;
+    }]);
+
+    $this->artisan('decks:build-index')
+        ->expectsOutputToContain('Skipping malformed card id')
+        ->assertExitCode(0);
+});
+
+test('writing the index leaves no temporary file behind', function () {
+    TcgdexSlice::fake();
+    $this->artisan('decks:build-index')->assertExitCode(0);
+
+    $files = array_map('basename', glob($this->dataPath.'/*') ?: []);
+    sort($files);
+
+    expect($files)->toBe(['index-meta.json', 'set-rules.json', 'standard-index.json']);
 });

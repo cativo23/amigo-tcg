@@ -12,7 +12,8 @@ return [
     | Disk cache of tcgdex responses for the index builder, keyed by
     | sha1(request path). Delete the folder to refresh everything. Decklist's
     | own cache (.cache/tcgdex) uses the same keys and can be pointed at with
-    | `decks:build-index --cache=...`.
+    | `decks:build-index --cache=...`. The set list is
+    | cached too; `decks:build-index --fresh` re-reads it.
     */
     'cache_path' => storage_path('app/decks-tcgdex-cache'),
 

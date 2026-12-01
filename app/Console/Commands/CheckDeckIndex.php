@@ -66,7 +66,7 @@ final class CheckDeckIndex extends Command
         }
 
         $this->error('tcgdex has sets the deck index has not seen: '.implode('; ', $unknown));
-        $this->line('Rebuild the index on a dev machine (decks:build-index) and add a rule to set-rules.json if a set has no regulation marks.');
+        $this->line('Rebuild on a dev machine with `decks:build-index --fresh` (it re-reads the set list; a stale disk cache would hide the new set) and add a rule to set-rules.json if a set has no regulation marks.');
 
         return self::FAILURE;
     }
