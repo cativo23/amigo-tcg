@@ -4,6 +4,7 @@ import { MAX_DECK, normalizeDeck } from './deck.js';
 import { ID_PATTERN, cleanName } from './limits.js';
 
 export const KEY = 'amigo-tcg-decks';
+export const BACKUP_KEY = 'amigo-tcg-decks:backup';
 const VERSION = 1;
 
 export const emptyCollection = () => ({ version: VERSION, decks: [] });
@@ -62,10 +63,23 @@ export function load(storage) {
     return { ok: true, collection: { version: VERSION, decks }, dropped: tally };
 }
 
-/** @returns {{ ok: true } | { ok: false, reason: 'unavailable' | 'full' }} */
+const readRaw = (storage) => {
+    try {
+        return storage ? storage.getItem(KEY) : null;
+    } catch {
+        return null;
+    }
+};
+
+/**
+ * Writes the collection. Text it could not read is copied to the backup key first, so an edit never destroys it.
+ * @returns {{ ok: true } | { ok: false, reason: 'unavailable' | 'full' }}
+ */
 export function save(storage, collection) {
     if (!storage) return { ok: false, reason: 'unavailable' };
     try {
+        const current = readRaw(storage);
+        if (current !== null && load(storage).reason === 'unreadable') storage.setItem(BACKUP_KEY, current);
         storage.setItem(KEY, JSON.stringify(collection));
 
         return { ok: true };
@@ -73,3 +87,24 @@ export function save(storage, collection) {
         return { ok: false, reason: error?.name === 'QuotaExceededError' ? 'full' : 'unavailable' };
     }
 }
+
+/**
+ * Applies an edit to what storage holds now, so a stale tab cannot erase another tab's decks. `memory` is the
+ * caller's own { collection, saved }: after a failed save, or when storage holds nothing readable, it is the base
+ * instead, so decks are never lost or re-created.
+ * @returns {{ collection: object, saved: boolean, reason?: string }}
+ */
+export function update(storage, change, memory) {
+    const stored = load(storage);
+    const base = memory && (!memory.saved || !stored.ok) ? memory.collection : stored.collection;
+    const collection = change(base);
+    const result = save(storage, collection);
+
+    return result.ok ? { collection, saved: true } : { collection, saved: false, reason: result.reason };
+}
+
+/**
+ * Whether a `storage` event from another tab should make this tab reload its decks: only the deck key (or a full
+ * clear), only once loaded, and never while memory holds changes that could not be saved.
+ */
+export const shouldReloadOnStorage = (key, ready, saved) => ready && saved && (key === null || key === KEY);

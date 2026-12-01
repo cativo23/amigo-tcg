@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, load, save, emptyCollection } from './store.js';
+import { KEY, BACKUP_KEY, load, save, update, shouldReloadOnStorage, emptyCollection } from './store.js';
 
 const memory = (initial = {}) => {
     const data = { ...initial };
@@ -117,4 +117,62 @@ test('a write that fails reports why and leaves the stored value as it was', () 
 test('a write to blocked storage reports unavailable', () => {
     assert.deepStrictEqual(save(throwing(new Error('SecurityError')), { version: 1, decks: [] }), { ok: false, reason: 'unavailable' });
     assert.deepStrictEqual(save(null, { version: 1, decks: [] }), { ok: false, reason: 'unavailable' });
+});
+
+test('saving over text it could not read keeps a copy of that text first', () => {
+    const storage = memory({ [KEY]: '{bad json' });
+
+    assert.deepStrictEqual(save(storage, { version: 1, decks: [deck()] }), { ok: true });
+    assert.equal(storage.data[BACKUP_KEY], '{bad json');
+    assert.deepStrictEqual(load(storage).collection, { version: 1, decks: [deck()] });
+});
+
+test('saving over a readable collection makes no backup', () => {
+    const storage = memory();
+    save(storage, { version: 1, decks: [deck()] });
+    save(storage, { version: 1, decks: [] });
+
+    assert.equal(BACKUP_KEY in storage.data, false);
+});
+
+test('an edit is applied to what storage holds now, so a stale tab cannot erase another tab\'s deck', () => {
+    const storage = memory();
+    save(storage, { version: 1, decks: [deck({ id: 'from-other-tab' })] });
+    const stale = { collection: { version: 1, decks: [] }, saved: true };
+
+    const result = update(storage, (c) => ({ ...c, decks: [...c.decks, deck({ id: 'mine' })] }), stale);
+
+    assert.deepStrictEqual(result.collection.decks.map((d) => d.id), ['from-other-tab', 'mine']);
+    assert.equal(result.saved, true);
+    assert.deepStrictEqual(load(storage).collection.decks.map((d) => d.id), ['from-other-tab', 'mine']);
+});
+
+test('after a failed save the in-memory collection is the base, so no deck is lost or re-created', () => {
+    const storage = memory();
+    storage.setItem = () => { throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); };
+    const inMemory = { collection: { version: 1, decks: [deck({ id: 'kept' })] }, saved: false };
+
+    const result = update(storage, (c) => ({ ...c, decks: [...c.decks, deck({ id: 'new' })] }), inMemory);
+
+    assert.deepStrictEqual(result.collection.decks.map((d) => d.id), ['kept', 'new']);
+    assert.equal(result.saved, false);
+    assert.equal(result.reason, 'full');
+});
+
+test('when storage holds nothing readable the in-memory collection is the base', () => {
+    const storage = memory({ [KEY]: '{bad json' });
+    const inMemory = { collection: { version: 1, decks: [deck({ id: 'kept' })] }, saved: true };
+
+    const result = update(storage, (c) => c, inMemory);
+
+    assert.deepStrictEqual(result.collection.decks.map((d) => d.id), ['kept']);
+    assert.equal(storage.data[BACKUP_KEY], '{bad json');
+});
+
+test('another tab\'s change reloads this tab only once loaded, only for the deck key, and never over unsaved memory', () => {
+    assert.equal(shouldReloadOnStorage(KEY, true, true), true);
+    assert.equal(shouldReloadOnStorage(null, true, true), true);
+    assert.equal(shouldReloadOnStorage('amigo-tcg-theme', true, true), false);
+    assert.equal(shouldReloadOnStorage(KEY, false, true), false);
+    assert.equal(shouldReloadOnStorage(KEY, true, false), false);
 });
