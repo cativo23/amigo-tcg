@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.14.2] - 2026-12-01
+
 ### Added
 
 - Groundwork for the deck builder, with nothing to see on the site yet: the
