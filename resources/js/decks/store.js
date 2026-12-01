@@ -68,6 +68,23 @@ export function load(storage) {
     return parse(raw);
 }
 
+/** Whether rewriting what storage holds now would destroy something: text it cannot read, or entries it drops. */
+function losesData(storage) {
+    const stored = load(storage);
+
+    return !stored.ok ? stored.reason === 'unreadable' : stored.dropped.decks + stored.dropped.cards > 0;
+}
+
+/**
+ * Where a page starts: a collection handed over from the previous page (it holds changes storage could not keep,
+ * and is based on what storage held then) wins, and counts as unsaved; otherwise what storage holds.
+ */
+export function startState(first, handedOver) {
+    if (handedOver) return { collection: handedOver, saved: false };
+
+    return { collection: first.collection, saved: first.ok };
+}
+
 const readRaw = (storage) => {
     try {
         return storage ? storage.getItem(KEY) : null;
@@ -84,7 +101,7 @@ export function save(storage, collection) {
     if (!storage) return { ok: false, reason: 'unavailable' };
     try {
         const current = readRaw(storage);
-        if (current !== null && load(storage).reason === 'unreadable') storage.setItem(BACKUP_KEY, current);
+        if (current !== null && losesData(storage)) storage.setItem(BACKUP_KEY, current);
         storage.setItem(KEY, JSON.stringify(collection));
 
         return { ok: true };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, BACKUP_KEY, load, save, update, shouldReloadOnStorage, emptyCollection, stash, unstash } from './store.js';
+import { KEY, BACKUP_KEY, load, save, update, shouldReloadOnStorage, emptyCollection, stash, unstash, startState } from './store.js';
 
 const memory = (initial = {}) => {
     const data = { ...initial };
@@ -247,4 +247,38 @@ test('a corrupt session stash reads as nothing and is removed', () => {
 
     assert.equal(unstash(win), null);
     assert.deepStrictEqual(win.data, {});
+});
+
+test('a hand-off wins over what storage holds, and is never counted as saved', () => {
+    const handed = { version: 1, decks: [deck()] };
+    const readable = load(memory());
+
+    assert.deepStrictEqual(startState(readable, handed), { collection: handed, saved: false });
+    assert.deepStrictEqual(startState(load(null), handed), { collection: handed, saved: false });
+});
+
+test('with no hand-off the start is what storage holds, saved only when it was readable', () => {
+    const storage = memory();
+    save(storage, { version: 1, decks: [deck()] });
+
+    assert.deepStrictEqual(startState(load(storage), null), { collection: load(storage).collection, saved: true });
+    assert.deepStrictEqual(startState(load(null), null), { collection: emptyCollection(), saved: false });
+});
+
+test('a save that drops invalid entries first backs up the text it is about to rewrite', () => {
+    const original = JSON.stringify({ version: 1, decks: [deck({ cards: [{ s: 'JTG', c: '097', q: 4 }, { s: 'JTG', c: '098', q: 99 }] })] });
+    const storage = memory({ [KEY]: original });
+
+    save(storage, load(storage).collection);
+
+    assert.equal(storage.data[BACKUP_KEY], original);
+});
+
+test('a save that drops nothing leaves the backup alone', () => {
+    const storage = memory({ [BACKUP_KEY]: 'older' });
+
+    save(storage, { version: 1, decks: [deck()] });
+    save(storage, load(storage).collection);
+
+    assert.equal(storage.data[BACKUP_KEY], 'older');
 });
