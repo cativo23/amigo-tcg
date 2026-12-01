@@ -66,12 +66,6 @@ collection (D4); a deck card **can later be linked to a collection card**
 (D17), which needs the Decklist-index to catalogue mapping and is not in this
 phase (the deck tables reserve nothing for it).
 
-2. **Deck rules, tables and the index.** `M–L` — port `validate`, `tcglive`,
-   `legality` (and the `deck` and `fold` they depend on) to PHP, plus an Artisan
-   command that rebuilds Decklist's Standard index from tcgdex (D2); the
-   Decklist cases become JSON parity vectors, 100 % pass in Pest; deck tables,
-   private by default, no print or personal data on the server (D5); `decks`
-   becomes a reserved username. 🚀 **Patch** (migration, run by hand).
 3. **The deck builder.** `L` — Livewire pages `/decks` and `/decks/{id}` plus a
    JS island that holds the same rules; edits a 60-card deck smoothly, stored in
    the browser without an account (D9), on Vault's tokens (D7), with the shared

@@ -74,3 +74,18 @@ test('the week baselines are rebuilt nightly after the price sync has drained', 
         ->and($event?->withoutOverlapping)->toBeTrue()
         ->and($event?->expiresAt)->toBe(30);
 });
+
+test('the deck index is checked daily, outside the nightly windows', function () {
+    expect(scheduledEvent('decks:check-index')?->expression)->toBe('30 6 * * *');
+});
+
+test('a failing deck index check alerts Discord', function () {
+    config(['services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+    Http::fake();
+    $event = scheduledEvent('decks:check-index');
+    $event->exitCode = 1;
+
+    $event->callAfterCallbacks(app());
+
+    Http::assertSent(fn ($request) => str_contains($request['content'], 'decks:check-index'));
+});

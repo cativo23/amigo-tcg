@@ -1,0 +1,748 @@
+[
+ {
+  "name": "Basic Pokémon gets category P, b flag, folded name and image path",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "N’s Zorua",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Pokemon",
+    "stage": "Basic",
+    "rarity": "Common",
+    "regulationMark": "I",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "JTG"
+  },
+  "expected": {
+   "n": "N’s Zorua",
+   "f": "n's zorua",
+   "s": "JTG",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "P",
+   "m": "I",
+   "b": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "a Pokémon that evolves from another carries its name in p",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "N’s Zoroark ex",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Pokemon",
+    "stage": "Stage1",
+    "rarity": "Common",
+    "regulationMark": "I",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ],
+    "evolveFrom": "N’s Zorua"
+   },
+   "setCode": "JTG"
+  },
+  "expected": {
+   "n": "N’s Zoroark ex",
+   "f": "n's zoroark ex",
+   "s": "JTG",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "P",
+   "m": "I",
+   "p": "N’s Zorua"
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "ACE SPEC rarity sets a",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "Unfair Stamp",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Trainer",
+    "rarity": "ACE SPEC Rare",
+    "regulationMark": "I",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "TWM"
+  },
+  "expected": {
+   "n": "Unfair Stamp",
+   "f": "unfair stamp",
+   "s": "TWM",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "T",
+   "m": "I",
+   "a": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "Radiant Pokémon sets r",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "Radiant Greninja",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Pokemon",
+    "stage": "Basic",
+    "rarity": "Common",
+    "regulationMark": "I",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "CRZ"
+  },
+  "expected": {
+   "n": "Radiant Greninja",
+   "f": "radiant greninja",
+   "s": "CRZ",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "P",
+   "m": "I",
+   "b": 1,
+   "r": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "Prism Star rarity sets x",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "N’s Zorua",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Pokemon",
+    "stage": "Basic",
+    "rarity": "Rare Holo Prism Star",
+    "regulationMark": "I",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "TEU"
+  },
+  "expected": {
+   "n": "N’s Zorua",
+   "f": "n's zorua",
+   "s": "TEU",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "P",
+   "m": "I",
+   "b": 1,
+   "x": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "Basic Energy sets e",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "Darkness Energy",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Energy",
+    "rarity": "Common",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ],
+    "energyType": "Normal"
+   },
+   "setCode": "MEE"
+  },
+  "expected": {
+   "n": "Darkness Energy",
+   "f": "darkness energy",
+   "s": "MEE",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "E",
+   "e": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "a card without an image gets an empty image path",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "N’s Zorua",
+    "category": "Pokemon",
+    "stage": "Basic",
+    "rarity": "Common",
+    "regulationMark": "I",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "JTG"
+  },
+  "expected": {
+   "n": "N’s Zorua",
+   "f": "n's zorua",
+   "s": "JTG",
+   "c": "097",
+   "i": "",
+   "k": "P",
+   "m": "I",
+   "b": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "a stray mark value is dropped",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "N’s Zorua",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Pokemon",
+    "stage": "Basic",
+    "rarity": "Common",
+    "regulationMark": "None",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "JTG"
+  },
+  "expected": {
+   "n": "N’s Zorua",
+   "f": "n's zorua",
+   "s": "JTG",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "P",
+   "b": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "a lowercase mark is uppercased",
+  "input": {
+   "fn": "toIndexCard",
+   "detail": {
+    "id": "sv09-097",
+    "localId": "097",
+    "name": "N’s Zorua",
+    "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+    "category": "Pokemon",
+    "stage": "Basic",
+    "rarity": "Common",
+    "regulationMark": "j",
+    "set": {
+     "id": "sv09"
+    },
+    "attacks": [
+     {
+      "name": "Tackle",
+      "damage": 10
+     }
+    ]
+   },
+   "setCode": "JTG"
+  },
+  "expected": {
+   "n": "N’s Zorua",
+   "f": "n's zorua",
+   "s": "JTG",
+   "c": "097",
+   "i": "sv/sv09/097",
+   "k": "P",
+   "m": "J",
+   "b": 1
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "buildIndex keeps a Basic Energy that has no mark and no matching reprint",
+  "input": {
+   "fn": "buildIndex",
+   "cards": [
+    {
+     "detail": {
+      "id": "sv06.5-098",
+      "localId": "098",
+      "name": "Basic Darkness Energy",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Energy",
+      "rarity": "Common",
+      "set": {
+       "id": "sv06.5"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ],
+      "energyType": "Normal"
+     },
+     "setCode": "SFA",
+     "setRelease": "2024-08-02"
+    }
+   ],
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   }
+  },
+  "expected": {
+   "index": [
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "SFA",
+     "c": "098",
+     "i": "sv/sv09/097",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "includes a Delta Reign card with no mark and excludes a G-mark card",
+  "input": {
+   "fn": "buildIndex",
+   "cards": [
+    {
+     "detail": {
+      "id": "me06-001",
+      "localId": "001",
+      "name": "Heracross",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Pokemon",
+      "stage": "Basic",
+      "rarity": "Common",
+      "set": {
+       "id": "me06"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ]
+     },
+     "setCode": "DLR",
+     "setRelease": "2026-11-06"
+    },
+    {
+     "detail": {
+      "id": "sv03-001",
+      "localId": "097",
+      "name": "Old G Card",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Pokemon",
+      "stage": "Basic",
+      "rarity": "Common",
+      "regulationMark": "G",
+      "set": {
+       "id": "sv03"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ]
+     },
+     "setCode": "OBF",
+     "setRelease": "2023-08-11"
+    }
+   ],
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   }
+  },
+  "expected": {
+   "index": [
+    {
+     "n": "Heracross",
+     "f": "heracross",
+     "s": "DLR",
+     "c": "001",
+     "i": "sv/sv09/097",
+     "k": "P",
+     "b": 1
+    }
+   ]
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "includes an older printing with identical name and text, excludes one with different text",
+  "input": {
+   "fn": "buildIndex",
+   "cards": [
+    {
+     "detail": {
+      "id": "me01-125",
+      "localId": "097",
+      "name": "Rare Candy",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Trainer",
+      "rarity": "Common",
+      "regulationMark": "I",
+      "set": {
+       "id": "me01"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ],
+      "effect": "Evolve a Pokemon."
+     },
+     "setCode": "ME01-125",
+     "setRelease": "2017-02-03"
+    },
+    {
+     "detail": {
+      "id": "sm1-1",
+      "localId": "097",
+      "name": "Rare Candy",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Trainer",
+      "rarity": "Common",
+      "set": {
+       "id": "sm1"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ],
+      "effect": "Evolve a Pokemon."
+     },
+     "setCode": "SM1-1",
+     "setRelease": "2017-02-03"
+    },
+    {
+     "detail": {
+      "id": "xy1-1",
+      "localId": "097",
+      "name": "Rare Candy",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Trainer",
+      "rarity": "Common",
+      "set": {
+       "id": "xy1"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ],
+      "effect": "Something else."
+     },
+     "setCode": "XY1-1",
+     "setRelease": "2017-02-03"
+    }
+   ],
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   }
+  },
+  "expected": {
+   "index": [
+    {
+     "n": "Rare Candy",
+     "f": "rare candy",
+     "s": "ME01-125",
+     "c": "097",
+     "i": "sv/sv09/097",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Rare Candy",
+     "f": "rare candy",
+     "s": "SM1-1",
+     "c": "097",
+     "i": "sv/sv09/097",
+     "k": "T"
+    }
+   ]
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "a recent set with no mark and no rule fails loudly naming the set",
+  "input": {
+   "fn": "buildIndex",
+   "cards": [
+    {
+     "detail": {
+      "id": "zz99-001",
+      "localId": "097",
+      "name": "Mystery",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Pokemon",
+      "stage": "Basic",
+      "rarity": "Common",
+      "set": {
+       "id": "zz99"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ]
+     },
+     "setCode": "ZZZ",
+     "setRelease": "2026-12-01"
+    }
+   ],
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   }
+  },
+  "expected": {
+   "error": "Unknown legality for sets: zz99 (1 cards). Add each to data/sets.json or fix its regulation marks."
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ },
+ {
+  "name": "every unknown set is listed once with its card count",
+  "input": {
+   "fn": "buildIndex",
+   "cards": [
+    {
+     "detail": {
+      "id": "zz99-001",
+      "localId": "097",
+      "name": "A",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Pokemon",
+      "stage": "Basic",
+      "rarity": "Common",
+      "set": {
+       "id": "zz99"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ]
+     },
+     "setCode": "ZZA",
+     "setRelease": "2026-12-01"
+    },
+    {
+     "detail": {
+      "id": "zz99-002",
+      "localId": "097",
+      "name": "B",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Pokemon",
+      "stage": "Basic",
+      "rarity": "Common",
+      "set": {
+       "id": "zz99"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ]
+     },
+     "setCode": "ZZA",
+     "setRelease": "2026-12-01"
+    },
+    {
+     "detail": {
+      "id": "zz98-001",
+      "localId": "097",
+      "name": "C",
+      "image": "https://assets.tcgdex.net/en/sv/sv09/097",
+      "category": "Pokemon",
+      "stage": "Basic",
+      "rarity": "Common",
+      "set": {
+       "id": "zz98"
+      },
+      "attacks": [
+       {
+        "name": "Tackle",
+        "damage": 10
+       }
+      ]
+     },
+     "setCode": "ZZB",
+     "setRelease": "2026-12-01"
+    }
+   ],
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   }
+  },
+  "expected": {
+   "error": "Unknown legality for sets: zz99 (2 cards), zz98 (1 cards). Add each to data/sets.json or fix its regulation marks."
+  },
+  "source": "decklist tests/unit/transform.test.ts"
+ }
+]

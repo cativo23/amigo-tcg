@@ -1,0 +1,1156 @@
+[
+ {
+  "name": "adding the same printing twice makes quantity 2",
+  "input": {
+   "op": "add",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ],
+   "card": {
+    "n": "Ultra Ball",
+    "f": "ultra ball",
+    "s": "MEG",
+    "c": "131",
+    "i": "",
+    "k": "T"
+   },
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "adding to an empty deck",
+  "input": {
+   "op": "add",
+   "deck": [],
+   "card": {
+    "n": "Ultra Ball",
+    "f": "ultra ball",
+    "s": "MEG",
+    "c": "131",
+    "i": "",
+    "k": "T"
+   },
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a fifth copy of a name across two printings is blocked as copies",
+  "input": {
+   "op": "add",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "card": {
+    "n": "Ultra Ball",
+    "f": "ultra ball",
+    "s": "SVI",
+    "c": "196",
+    "i": "",
+    "k": "T"
+   },
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "blocked": "copies"
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "Basic Energy is exempt from the copy limit",
+  "input": {
+   "op": "add",
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 40
+    }
+   ],
+   "card": {
+    "n": "Basic Darkness Energy",
+    "f": "basic darkness energy",
+    "s": "MEE",
+    "c": "015",
+    "i": "",
+    "k": "E",
+    "e": 1
+   },
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 41
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "Basic Energy at 60 is blocked as total",
+  "input": {
+   "op": "add",
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 60
+    }
+   ],
+   "card": {
+    "n": "Basic Darkness Energy",
+    "f": "basic darkness energy",
+    "s": "MEE",
+    "c": "015",
+    "i": "",
+    "k": "E",
+    "e": 1
+   },
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 60
+    }
+   ],
+   "blocked": "total"
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a new printing is appended after the existing ones",
+  "input": {
+   "op": "add",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ],
+   "card": {
+    "n": "Ultra Ball",
+    "f": "ultra ball",
+    "s": "SVI",
+    "c": "196",
+    "i": "",
+    "k": "T"
+   },
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "removeOne at quantity 1 deletes the entry",
+  "input": {
+   "op": "removeOne",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131"
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "removeOne decrements otherwise",
+  "input": {
+   "op": "removeOne",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    }
+   ],
+   "s": "MEG",
+   "c": "131"
+  },
+  "expected": [
+   {
+    "s": "MEG",
+    "c": "131",
+    "q": 2
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "removeOne of a printing that is not there changes nothing",
+  "input": {
+   "op": "removeOne",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    }
+   ],
+   "s": "SVI",
+   "c": "196"
+  },
+  "expected": [
+   {
+    "s": "MEG",
+    "c": "131",
+    "q": 3
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "removeAll deletes the whole entry",
+  "input": {
+   "op": "removeAll",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    }
+   ],
+   "s": "MEG",
+   "c": "131"
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "removeAll keeps the other entries in order",
+  "input": {
+   "op": "removeAll",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131"
+  },
+  "expected": [
+   {
+    "s": "SVI",
+    "c": "196",
+    "q": 1
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "sets the quantity of a printing in one go",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": 3,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "zero removes the row",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": 0,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": []
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "more than 4 of a name counts the other printings and is cut to what is left",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": 9,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "blocked": "copies"
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "Basic Energy is not limited to 4",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 1
+    }
+   ],
+   "s": "MEE",
+   "c": "015",
+   "wanted": 11,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 11
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "the deck never goes over 60 cards",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 58
+    },
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": 4,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 58
+    },
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ],
+   "blocked": "total"
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "NaN leaves the deck unchanged",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": null,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a negative number removes the row",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": -3,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": []
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "an unknown printing is left alone",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "GONE",
+     "c": "001",
+     "q": 2
+    }
+   ],
+   "s": "GONE",
+   "c": "001",
+   "wanted": 4,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "GONE",
+     "c": "001",
+     "q": 2
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a fractional quantity is floored",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": 2.9,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 2
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a printing that is not in the deck is left alone",
+  "input": {
+   "op": "setQuantity",
+   "deck": [
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "s": "MEG",
+   "c": "131",
+   "wanted": 2,
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1
+    }
+   ]
+  },
+  "expected": {
+   "deck": [
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ]
+  },
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "merges the same printing, caps quantities at 60 and drops q below 1",
+  "input": {
+   "op": "normalize",
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 2
+    },
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 9999
+    },
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 3
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 0
+    }
+   ]
+  },
+  "expected": [
+   {
+    "s": "JTG",
+    "c": "097",
+    "q": 5
+   },
+   {
+    "s": "MEG",
+    "c": "131",
+    "q": 60
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "an empty deck stays empty",
+  "input": {
+   "op": "normalize",
+   "deck": []
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "invalid JSON restores an empty deck",
+  "input": {
+   "op": "restore",
+   "raw": "{bad json"
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "null restores an empty deck",
+  "input": {
+   "op": "restore",
+   "raw": null
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "entries with a non-integer quantity are dropped",
+  "input": {
+   "op": "restore",
+   "raw": "[{\"s\":\"JTG\",\"c\":\"97\",\"q\":\"x\"},{\"s\":\"JTG\",\"c\":\"98\",\"q\":0}]"
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a valid deck round-trips, including a card the index no longer has",
+  "input": {
+   "op": "restore",
+   "raw": "[{\"s\":\"GONE\",\"c\":\"001\",\"q\":2},{\"s\":\"MEG\",\"c\":\"131\",\"q\":1}]"
+  },
+  "expected": [
+   {
+    "s": "GONE",
+    "c": "001",
+    "q": 2
+   },
+   {
+    "s": "MEG",
+    "c": "131",
+    "q": 1
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "a JSON object is not a deck",
+  "input": {
+   "op": "restore",
+   "raw": "{\"s\":\"JTG\"}"
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "entries missing a field are dropped and extra fields are not kept",
+  "input": {
+   "op": "restore",
+   "raw": "[{\"s\":\"JTG\",\"c\":\"097\",\"q\":2,\"x\":1},{\"s\":\"JTG\",\"q\":1},null,3]"
+  },
+  "expected": [
+   {
+    "s": "JTG",
+    "c": "097",
+    "q": 2
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "duplicates in storage are merged",
+  "input": {
+   "op": "restore",
+   "raw": "[{\"s\":\"JTG\",\"c\":\"097\",\"q\":2},{\"s\":\"JTG\",\"c\":\"097\",\"q\":3}]"
+  },
+  "expected": [
+   {
+    "s": "JTG",
+    "c": "097",
+    "q": 5
+   }
+  ],
+  "source": "decklist tests/unit/deck.test.ts"
+ },
+ {
+  "name": "an empty string restores an empty deck",
+  "input": {
+   "op": "restore",
+   "raw": ""
+  },
+  "expected": [],
+  "source": "decklist tests/unit/deck.test.ts"
+ }
+]

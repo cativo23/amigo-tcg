@@ -1,0 +1,777 @@
+[
+ {
+  "name": "mark H is legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "sv09",
+    "text": "Draw 2 cards.",
+    "mark": "H"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "mark I is legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "sv09",
+    "text": "Draw 2 cards.",
+    "mark": "I"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "mark J is legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "sv09",
+    "text": "Draw 2 cards.",
+    "mark": "J"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "mark K is legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "sv09",
+    "text": "Draw 2 cards.",
+    "mark": "K"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "mark Z is legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "sv09",
+    "text": "Draw 2 cards.",
+    "mark": "Z"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "mark G is not legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "sv03",
+    "text": "Draw 2 cards.",
+    "mark": "G"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "Delta Reign card without a mark on 2026-11-23",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "me06",
+    "text": "Draw 2 cards."
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "Delta Reign card without a mark on 2026-11-20",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "me06",
+    "text": "Draw 2 cards."
+   },
+   "today": "2026-11-20",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "Delta Reign card without a mark on 2026-11-19",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "me06",
+    "text": "Draw 2 cards."
+   },
+   "today": "2026-11-19",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "older printing with identical name and text is legal (reprint rule)",
+  "input": {
+   "card": {
+    "id": "b",
+    "name": "Copycat",
+    "setId": "swsh1",
+    "text": "Draw cards equal to opponent hand.",
+    "mark": "D"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": [
+    {
+     "id": "a",
+     "name": "Copycat",
+     "setId": "sv09",
+     "text": "Draw cards equal to opponent hand.",
+     "mark": "I"
+    }
+   ]
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "same name with different text is not legal",
+  "input": {
+   "card": {
+    "id": "b",
+    "name": "Rainbow Energy",
+    "setId": "sm1",
+    "text": "Does 10 damage to the Pokemon.",
+    "mark": "D"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": [
+    {
+     "id": "a",
+     "name": "Rainbow Energy",
+     "setId": "sv09",
+     "text": "Put 1 damage counter on the Pokemon.",
+     "mark": "I"
+    }
+   ]
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "basic energy without text is legal by name alone",
+  "input": {
+   "card": {
+    "id": "b",
+    "name": "Darkness Energy",
+    "setId": "base1",
+    "text": ""
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": [
+    {
+     "id": "a",
+     "name": "Darkness Energy",
+     "setId": "me06",
+     "text": ""
+    }
+   ]
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "unknown legality throws naming the set",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "zz99",
+    "text": "Draw 2 cards."
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "error": "Unknown legality for \"Test Card\" (set zz99): no regulation mark, no entry in data/sets.json and no reprint match"
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "pre-mark-era card with no reprint match is simply not legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "dp1",
+    "text": "Draw 2 cards.",
+    "setRelease": "2007-01-01"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "a 2023 card without a mark is not legal, not an error",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "swsh12.5",
+    "text": "Draw 2 cards.",
+    "setRelease": "2023-01-20"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "a Basic Energy is legal whatever its set or mark",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Basic Darkness Energy",
+    "setId": "sv06.5",
+    "text": "",
+    "setRelease": "2024-08-02",
+    "basicEnergy": true
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "a card with a rule dated in the future is not legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "mep",
+    "text": "Draw 2 cards.",
+    "setRelease": "2025-09-26"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "generator"
+ },
+ {
+  "name": "the era boundary 2024-04-01 is recent and throws",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "zz98",
+    "text": "Draw 2 cards.",
+    "setRelease": "2024-04-01"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "error": "Unknown legality for \"Test Card\" (set zz98): no regulation mark, no entry in data/sets.json and no reprint match"
+  },
+  "source": "generator"
+ },
+ {
+  "name": "the day before the era boundary is not an error",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "zz98",
+    "text": "Draw 2 cards.",
+    "setRelease": "2024-03-31"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a lowercase mark is normalised before the legality check",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "zz97",
+    "text": "Draw 2 cards.",
+    "mark": "j"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": true
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a mark with a set rule that has not started is not legal",
+  "input": {
+   "card": {
+    "id": "x-001",
+    "name": "Test Card",
+    "setId": "mep",
+    "text": "Draw 2 cards.",
+    "mark": "D"
+   },
+   "today": "2026-11-23",
+   "setRules": {
+    "me06": {
+     "legalFrom": "2026-11-20",
+     "note": "Mega Evolution—Delta Reign: legal the second Friday after its 2026-11-06 US release (Handbook 4.1.2)."
+    },
+    "2024sv": {
+     "legalFrom": "9999-12-31",
+     "note": "McDonald's Collection 2024: promo, no regulation mark in the source. Treated as not legal unless a reprint matches; promo legality must be confirmed on the official promo legality page."
+    },
+    "mep": {
+     "legalFrom": "9999-12-31",
+     "note": "Mega Evolution Black Star Promos: the one unmarked card is a museum promo. Treated as not legal unless a reprint matches."
+    },
+    "30th-c": {
+     "legalFrom": "9999-12-31",
+     "note": "30th Celebration Classic Collection: reprints of old cards, no mark. Legal only through the reprint rule."
+    }
+   },
+   "legalByMark": []
+  },
+  "expected": {
+   "legal": false
+  },
+  "source": "generator"
+ }
+]

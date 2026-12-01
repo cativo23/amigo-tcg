@@ -15,7 +15,13 @@ use App\Livewire\Home;
 use App\Livewire\Staff\InviteManager;
 use App\Livewire\Staff\MemberManager;
 use App\Livewire\Staff\PlatformSettings;
+use App\Modules\Decks\Http\StandardIndexController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', Home::class)->name('home');
 
@@ -87,6 +93,15 @@ require __DIR__.'/auth.php';
 // shadow them.
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
+
+// The Standard card index the deck builder and the server share: a static,
+// cacheable file, so it starts no session and sets no cookie. Registered
+// before the gallery routes below, or /{username}/{setTcgdexId} would read it
+// as a collector "decks" with a set "index.json"; `decks` is also in
+// User::reservedUsernames().
+Route::get('/decks/index.json', StandardIndexController::class)
+    ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->name('decks.index-file');
 
 // Public gallery. The literal segments (sets, activity, movimientos) MUST
 // be registered before the `{setTcgdexId}` wildcard or the wildcard eats

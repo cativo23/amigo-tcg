@@ -67,6 +67,15 @@ Schedule::command('gallery:warm-value-series')
 // still has room to finish.
 Schedule::command('backups:check-freshness')->dailyAt('06:00');
 
+// Report only: it never rebuilds the deck index. A failure means tcgdex has a
+// set the index has not seen (or tcgdex could not be reached); run
+// decks:check-index by hand to see which, then rebuild on a dev machine.
+Schedule::command('decks:check-index')
+    ->dailyAt('06:30')
+    ->onFailure(fn () => app(DiscordAlerter::class)->send(
+        '⚠️ '.config('brand.name').': decks:check-index failed — tcgdex has a set the deck index has not seen, or could not be reached. Run it by hand to see which.'
+    ));
+
 // Telescope's storage driver is `database` with no retention of its own —
 // the table grows until the disk does not. 48h matches this project's
 // other short-lived operational data (Horizon's failed-job retention).

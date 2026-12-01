@@ -1,0 +1,3971 @@
+[
+ {
+  "name": "parses the tcg-guides fixture with every line matched by set",
+  "input": {
+   "text": "Pokémon: 16\n4 N's Zorua JTG 97\n4 N's Zoroark ex JTG 98\n2 Munkidori TWM 95\n2 N's Zekrom ASC 155\n1 Fezandipiti ex ASC 142\n1 N's Reshiram JTG 116\n1 Pecharunt ex SFA 39\n1 Yveltal MEG 88\n\nTrainer: 36\n4 Boss's Orders MEG 114\n4 Lillie's Determination MEG 119\n1 Judge POR 76\n2 Cyrano SSP 170\n1 Janine's Secret Art PRE 112\n1 Black Belt's Training JTG 143\n1 Unfair Stamp TWM 165\n3 N's PP Up JTG 153\n4 Buddy-Buddy Poffin TEF 144\n3 Ultra Ball MEG 131\n3 Poké Pad POR 81\n2 Night Stretcher ASC 196\n2 Binding Mochi PRE 95\n2 N's Castle JTG 152\n2 Team Rocket's Watchtower DRI 180\n1 Special Red Card CRI 82\n\nEnergy: 8\n8 Basic {D} Energy MEE 15\n\nTotal Cards: 60",
+   "cards": "golden"
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "sv/sv09/097",
+      "k": "P",
+      "m": "I",
+      "b": 1
+     }
+    },
+    {
+     "raw": "4 N's Zoroark ex JTG 98",
+     "name": "N's Zoroark ex",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zoroark ex",
+      "f": "n's zoroark ex",
+      "s": "JTG",
+      "c": "098",
+      "i": "sv/sv09/098",
+      "k": "P",
+      "m": "I",
+      "p": "N's Zorua"
+     }
+    },
+    {
+     "raw": "2 Munkidori TWM 95",
+     "name": "Munkidori",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Munkidori",
+      "f": "munkidori",
+      "s": "TWM",
+      "c": "095",
+      "i": "sv/sv06/095",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "2 N's Zekrom ASC 155",
+     "name": "N's Zekrom",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "N's Zekrom",
+      "f": "n's zekrom",
+      "s": "ASC",
+      "c": "155",
+      "i": "me/me02.5/155",
+      "k": "P",
+      "m": "I",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Fezandipiti ex ASC 142",
+     "name": "Fezandipiti ex",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Fezandipiti ex",
+      "f": "fezandipiti ex",
+      "s": "ASC",
+      "c": "142",
+      "i": "me/me02.5/142",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 N's Reshiram JTG 116",
+     "name": "N's Reshiram",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "N's Reshiram",
+      "f": "n's reshiram",
+      "s": "JTG",
+      "c": "116",
+      "i": "sv/sv09/116",
+      "k": "P",
+      "m": "I",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Pecharunt ex SFA 39",
+     "name": "Pecharunt ex",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Pecharunt ex",
+      "f": "pecharunt ex",
+      "s": "SFA",
+      "c": "039",
+      "i": "sv/sv06.5/039",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Yveltal MEG 88",
+     "name": "Yveltal",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Yveltal",
+      "f": "yveltal",
+      "s": "MEG",
+      "c": "088",
+      "i": "me/me01/088",
+      "k": "P",
+      "m": "I",
+      "b": 1
+     }
+    },
+    {
+     "raw": "4 Boss's Orders MEG 114",
+     "name": "Boss's Orders",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Boss's Orders",
+      "f": "boss's orders",
+      "s": "MEG",
+      "c": "114",
+      "i": "me/me01/114",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "4 Lillie's Determination MEG 119",
+     "name": "Lillie's Determination",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Lillie's Determination",
+      "f": "lillie's determination",
+      "s": "MEG",
+      "c": "119",
+      "i": "me/me01/119",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "1 Judge POR 76",
+     "name": "Judge",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Judge",
+      "f": "judge",
+      "s": "POR",
+      "c": "076",
+      "i": "me/me03/076",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "2 Cyrano SSP 170",
+     "name": "Cyrano",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Cyrano",
+      "f": "cyrano",
+      "s": "SSP",
+      "c": "170",
+      "i": "sv/sv08/170",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "1 Janine's Secret Art PRE 112",
+     "name": "Janine's Secret Art",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Janine's Secret Art",
+      "f": "janine's secret art",
+      "s": "PRE",
+      "c": "112",
+      "i": "sv/sv08.5/112",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "1 Black Belt's Training JTG 143",
+     "name": "Black Belt's Training",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Black Belt's Training",
+      "f": "black belt's training",
+      "s": "JTG",
+      "c": "143",
+      "i": "sv/sv09/143",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "1 Unfair Stamp TWM 165",
+     "name": "Unfair Stamp",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Unfair Stamp",
+      "f": "unfair stamp",
+      "s": "TWM",
+      "c": "165",
+      "i": "sv/sv06/165",
+      "k": "T",
+      "m": "H",
+      "a": 1
+     }
+    },
+    {
+     "raw": "3 N's PP Up JTG 153",
+     "name": "N's PP Up",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "N's PP Up",
+      "f": "n's pp up",
+      "s": "JTG",
+      "c": "153",
+      "i": "sv/sv09/153",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "4 Buddy-Buddy Poffin TEF 144",
+     "name": "Buddy-Buddy Poffin",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Buddy-Buddy Poffin",
+      "f": "buddy-buddy poffin",
+      "s": "TEF",
+      "c": "144",
+      "i": "sv/sv05/144",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "3 Ultra Ball MEG 131",
+     "name": "Ultra Ball",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Ultra Ball",
+      "f": "ultra ball",
+      "s": "MEG",
+      "c": "131",
+      "i": "me/me01/131",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "3 Poké Pad POR 81",
+     "name": "Poké Pad",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "me/me03/081",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "2 Night Stretcher ASC 196",
+     "name": "Night Stretcher",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Night Stretcher",
+      "f": "night stretcher",
+      "s": "ASC",
+      "c": "196",
+      "i": "me/me02.5/196",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "2 Binding Mochi PRE 95",
+     "name": "Binding Mochi",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Binding Mochi",
+      "f": "binding mochi",
+      "s": "PRE",
+      "c": "095",
+      "i": "sv/sv08.5/095",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "2 N's Castle JTG 152",
+     "name": "N's Castle",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "N's Castle",
+      "f": "n's castle",
+      "s": "JTG",
+      "c": "152",
+      "i": "sv/sv09/152",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "2 Team Rocket's Watchtower DRI 180",
+     "name": "Team Rocket's Watchtower",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Team Rocket's Watchtower",
+      "f": "team rocket's watchtower",
+      "s": "DRI",
+      "c": "180",
+      "i": "sv/sv10/180",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "1 Special Red Card CRI 82",
+     "name": "Special Red Card",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Special Red Card",
+      "f": "special red card",
+      "s": "CRI",
+      "c": "082",
+      "i": "me/me04/082",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "8 Basic {D} Energy MEE 15",
+     "name": "Basic Darkness Energy",
+     "requested": 8,
+     "accepted": 8,
+     "via": "set",
+     "card": {
+      "n": "Basic Darkness Energy",
+      "f": "basic darkness energy",
+      "s": "MEE",
+      "c": "015",
+      "i": "",
+      "k": "E",
+      "e": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    },
+    {
+     "s": "JTG",
+     "c": "098",
+     "q": 4
+    },
+    {
+     "s": "TWM",
+     "c": "095",
+     "q": 2
+    },
+    {
+     "s": "ASC",
+     "c": "155",
+     "q": 2
+    },
+    {
+     "s": "ASC",
+     "c": "142",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "116",
+     "q": 1
+    },
+    {
+     "s": "SFA",
+     "c": "039",
+     "q": 1
+    },
+    {
+     "s": "MEG",
+     "c": "088",
+     "q": 1
+    },
+    {
+     "s": "MEG",
+     "c": "114",
+     "q": 4
+    },
+    {
+     "s": "MEG",
+     "c": "119",
+     "q": 4
+    },
+    {
+     "s": "POR",
+     "c": "076",
+     "q": 1
+    },
+    {
+     "s": "SSP",
+     "c": "170",
+     "q": 2
+    },
+    {
+     "s": "PRE",
+     "c": "112",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "143",
+     "q": 1
+    },
+    {
+     "s": "TWM",
+     "c": "165",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "153",
+     "q": 3
+    },
+    {
+     "s": "TEF",
+     "c": "144",
+     "q": 4
+    },
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 3
+    },
+    {
+     "s": "ASC",
+     "c": "196",
+     "q": 2
+    },
+    {
+     "s": "PRE",
+     "c": "095",
+     "q": 2
+    },
+    {
+     "s": "JTG",
+     "c": "152",
+     "q": 2
+    },
+    {
+     "s": "DRI",
+     "c": "180",
+     "q": 2
+    },
+    {
+     "s": "CRI",
+     "c": "082",
+     "q": 1
+    },
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 8
+    }
+   ],
+   "requestedTotal": 60,
+   "acceptedTotal": 60
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "pads collector numbers to three digits",
+  "input": {
+   "text": "4 N's Zorua JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "ignores headers, blank lines and the total line",
+  "input": {
+   "text": "Pokémon: 1\n\n1 N's Zorua JTG 97\nTrainer: 1\n3 Poké Pad POR 81\nEnergy: 0\nTotal Cards: 4\n",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "3 Poké Pad POR 81",
+     "name": "Poké Pad",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    },
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 3
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "accepts Pokemon without accent and CRLF line endings",
+  "input": {
+   "text": "Pokemon: 1\r\n1 N's Zorua JTG 97\r\nTotal Cards: 1\r\n",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "resolves Basic Energy with the type in braces (exact set)",
+  "input": {
+   "text": "8 Basic {D} Energy MEE 15",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "8 Basic {D} Energy MEE 15",
+     "name": "Basic Darkness Energy",
+     "requested": 8,
+     "accepted": 8,
+     "via": "set",
+     "card": {
+      "n": "Basic Darkness Energy",
+      "f": "basic darkness energy",
+      "s": "MEE",
+      "c": "015",
+      "i": "",
+      "k": "E",
+      "e": 1,
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 8
+    }
+   ],
+   "requestedTotal": 8,
+   "acceptedTotal": 8
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "resolves Basic Energy with the type in braces (wrong set falls back to name)",
+  "input": {
+   "text": "8 Basic {D} Energy XXX 99",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "8 Basic {D} Energy XXX 99",
+     "name": "Basic Darkness Energy",
+     "requested": 8,
+     "accepted": 8,
+     "via": "name",
+     "card": {
+      "n": "Basic Darkness Energy",
+      "f": "basic darkness energy",
+      "s": "MEE",
+      "c": "015",
+      "i": "",
+      "k": "E",
+      "e": 1,
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 8
+    }
+   ],
+   "requestedTotal": 8,
+   "acceptedTotal": 8
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "falls back to the folded name when set and number are missing",
+  "input": {
+   "text": "2 poke pad",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "2 poke pad",
+     "name": "poke pad",
+     "requested": 2,
+     "accepted": 2,
+     "via": "name",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 2
+    }
+   ],
+   "requestedTotal": 2,
+   "acceptedTotal": 2
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "falls back to the folded name when set and number are wrong",
+  "input": {
+   "text": "2 Poké Pad ZZZ 5",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "2 Poké Pad ZZZ 5",
+     "name": "Poké Pad",
+     "requested": 2,
+     "accepted": 2,
+     "via": "name",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 2
+    }
+   ],
+   "requestedTotal": 2,
+   "acceptedTotal": 2
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "picks the highest regulation mark by name",
+  "input": {
+   "text": "1 Boss's Orders",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Boss's Orders",
+     "name": "Boss's Orders",
+     "requested": 1,
+     "accepted": 1,
+     "via": "name",
+     "card": {
+      "n": "Boss's Orders",
+      "f": "boss's orders",
+      "s": "MEG",
+      "c": "114",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "114",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "picks the last printing on ties by name",
+  "input": {
+   "text": "1 Ultra Ball",
+   "cards": [
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Ultra Ball",
+     "name": "Ultra Ball",
+     "requested": 1,
+     "accepted": 1,
+     "via": "name",
+     "card": {
+      "n": "Ultra Ball",
+      "f": "ultra ball",
+      "s": "SVI",
+      "c": "196",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "reports an unknown card as unmatched with a reason and never drops it",
+  "input": {
+   "text": "1 Poké Pad POR 81\n2 Missingno XYZ 1",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Poké Pad POR 81",
+     "name": "Poké Pad",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "2 Missingno XYZ 1",
+     "name": "Missingno",
+     "requested": 2,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 3,
+   "acceptedTotal": 1
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "saves over-limit lines at the legal limit and reports both quantities",
+  "input": {
+   "text": "6 Boss's Orders MEG 114",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "6 Boss's Orders MEG 114",
+     "name": "Boss's Orders",
+     "requested": 6,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Boss's Orders",
+      "f": "boss's orders",
+      "s": "MEG",
+      "c": "114",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     },
+     "reason": "File says 6, saved as 4 to respect the deck rules"
+    }
+   ],
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "114",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 6,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "caps the deck at 60 across lines",
+  "input": {
+   "text": "59 Basic {D} Energy MEE 15\n3 Poké Pad POR 81",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "59 Basic {D} Energy MEE 15",
+     "name": "Basic Darkness Energy",
+     "requested": 59,
+     "accepted": 59,
+     "via": "set",
+     "card": {
+      "n": "Basic Darkness Energy",
+      "f": "basic darkness energy",
+      "s": "MEE",
+      "c": "015",
+      "i": "",
+      "k": "E",
+      "e": 1,
+      "m": "I"
+     }
+    },
+    {
+     "raw": "3 Poké Pad POR 81",
+     "name": "Poké Pad",
+     "requested": 3,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     },
+     "reason": "File says 3, saved as 1 to respect the deck rules"
+    }
+   ],
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 59
+    },
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 62,
+   "acceptedTotal": 60
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "handles curly apostrophes, tabs, nbsp and trailing spaces",
+  "input": {
+   "text": "4\tN’s Zorua\tJTG 97   \n  2 Boss’s Orders  ",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N’s Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "2 Boss’s Orders",
+     "name": "Boss's Orders",
+     "requested": 2,
+     "accepted": 2,
+     "via": "name",
+     "card": {
+      "n": "Boss's Orders",
+      "f": "boss's orders",
+      "s": "MEG",
+      "c": "114",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    },
+    {
+     "s": "MEG",
+     "c": "114",
+     "q": 2
+    }
+   ],
+   "requestedTotal": 6,
+   "acceptedTotal": 6
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "rejects empty input with error empty",
+  "input": {
+   "text": "",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "empty",
+   "lines": [],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "rejects whitespace-only input with error empty",
+  "input": {
+   "text": " \n\t\n",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "empty",
+   "lines": [],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "rejects input over MAX_IMPORT_CHARS with error too-large without parsing",
+  "input": {
+   "repeat": {
+    "unit": "1 Poké Pad POR 81\n",
+    "count": 10000
+   },
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "too-large",
+   "lines": [],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "input of exactly MAX_IMPORT_CHARS is parsed",
+  "input": {
+   "repeat": {
+    "unit": "1",
+    "count": 100000
+   },
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "no-cards",
+   "lines": [
+    {
+     "raw": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111…",
+     "name": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "returns error no-cards when nothing looks like a card line",
+  "input": {
+   "text": "hello there\nPokémon: 3\nsome notes",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "no-cards",
+   "lines": [
+    {
+     "raw": "hello there",
+     "name": "hello there",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "some notes",
+     "name": "some notes",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "does not throw on binary junk",
+  "input": {
+   "text": "\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a\tøçÖÅ´£p_N=,\u001b\nùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e\rüëÚÉ¸§tcRA",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "no-cards",
+   "lines": [
+    {
+     "raw": "\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ´£p_N=,\u001b",
+     "name": "\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ´£p_N=,\u001b",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "name": "üëÚÉ¸§tcRA0\u001f\u000eýìÛÊ¹¨udSB1 \u000fþíÜËº©veTC2!\u0010ÿîÝÌ»ªwfUD3\"\u0011\u0000ïÞÍ¼«xgVE4#\u0012\u0001ðßÎ½¬yhWF5$\u0013\u0002ñàÏ¾­ziXG6%\u0014\u0003òáÐ¿®{jYH7&\u0015\u0004óâÑÀ¯|kZI8'\u0016\u0005ôãÒÁ°}l[J9(\u0017\u0006õäÓÂ± ~m\\K:)\u0018\u0007öåÔÃ²¡n]L;*\u0019\b÷æÕÄ³¢o^M<+\u001a øçÖÅ…",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "name": "ùè×Æµ¤q`O>-\u001c\u000búéØÇ¶¥raP?.\u001d\fûêÙÈ·¦sbQ@/\u001e",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "üëÚÉ¸§tcRA",
+     "name": "üëÚÉ¸§tcRA",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "does not throw on odd code points",
+  "input": {
+   "text": "\u0000￿ 9 \n99999 x",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "no-cards",
+   "lines": [
+    {
+     "raw": "\u0000￿ 9",
+     "name": "\u0000￿ 9",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    },
+    {
+     "raw": "99999 x",
+     "name": "99999 x",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "parses a hyphenated promo set code into set and number",
+  "input": {
+   "text": "1 Pikachu PR-SV 123",
+   "cards": [
+    {
+     "n": "Pikachu",
+     "f": "pikachu",
+     "s": "PR-SV",
+     "c": "123",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Pikachu PR-SV 123",
+     "name": "Pikachu",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Pikachu",
+      "f": "pikachu",
+      "s": "PR-SV",
+      "c": "123",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "PR-SV",
+     "c": "123",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "a hyphenated set code missing from the index falls back to the name",
+  "input": {
+   "text": "1 Pikachu PR-SV 123",
+   "cards": [
+    {
+     "n": "Pikachu",
+     "f": "pikachu",
+     "s": "SSP",
+     "c": "057",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Pikachu PR-SV 123",
+     "name": "Pikachu",
+     "requested": 1,
+     "accepted": 1,
+     "via": "name",
+     "card": {
+      "n": "Pikachu",
+      "f": "pikachu",
+      "s": "SSP",
+      "c": "057",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "SSP",
+     "c": "057",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats tab between fields as a plain space",
+  "input": {
+   "text": "4\tN's Zorua\tJTG\t97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats no-break space between fields as a plain space",
+  "input": {
+   "text": "4 N's Zorua JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats en quad between fields as a plain space",
+  "input": {
+   "text": "4 N's Zorua JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats zero width space between fields as a plain space",
+  "input": {
+   "text": "4​N's Zorua​JTG​97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats narrow no-break space between fields as a plain space",
+  "input": {
+   "text": "4 N's Zorua JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats ideographic space between fields as a plain space",
+  "input": {
+   "text": "4　N's Zorua　JTG　97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "treats byte order mark between fields as a plain space",
+  "input": {
+   "text": "4﻿N's Zorua﻿JTG﻿97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 4,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "does not treat a zero width joiner as a space",
+  "input": {
+   "text": "4 N's Zorua‌JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua‌JTG 97",
+     "name": "N's Zorua‌JTG 97",
+     "requested": 4,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 4,
+   "acceptedTotal": 0
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "summary counts accepted of requested",
+  "input": {
+   "text": "Pokémon: 4\n4 N's Zorua JTG 97\n1 Mystery Card XXX 1",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Mystery Card XXX 1",
+     "name": "Mystery Card",
+     "requested": 1,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 5,
+   "acceptedTotal": 4
+  },
+  "source": "decklist tests/unit/tcglive.test.ts"
+ },
+ {
+  "name": "a line longer than 200 characters is truncated in raw",
+  "input": {
+   "text": "1 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…",
+     "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "requested": 1,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 1,
+   "acceptedTotal": 0
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a quantity of 1000 is not a card line (three digits at most)",
+  "input": {
+   "text": "1000 Poké Pad POR 81",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "error": "no-cards",
+   "lines": [
+    {
+     "raw": "1000 Poké Pad POR 81",
+     "name": "1000 Poké Pad POR 81",
+     "requested": 0,
+     "accepted": 0,
+     "via": null,
+     "reason": "Not a card line (expected \"4 Card Name SET 123\")"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a lowercase set code is not a set match",
+  "input": {
+   "text": "1 Poké Pad por 81",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Poké Pad por 81",
+     "name": "Poké Pad por 81",
+     "requested": 1,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 1,
+   "acceptedTotal": 0
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a collector number with a letter suffix keeps its case",
+  "input": {
+   "text": "1 Pikachu SVP TG01",
+   "cards": [
+    {
+     "n": "Pikachu",
+     "f": "pikachu",
+     "s": "SVP",
+     "c": "TG01",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Pikachu SVP TG01",
+     "name": "Pikachu SVP TG01",
+     "requested": 1,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 1,
+   "acceptedTotal": 0
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a header with accents folds like the rest",
+  "input": {
+   "text": "POKÉMON : 1\n1 N's Zorua JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a duplicate line adds to the same printing",
+  "input": {
+   "text": "2 N's Zorua JTG 97\n2 N's Zorua JTG 97\n1 N's Zorua JTG 97",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "2 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "2 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 N's Zorua JTG 97",
+     "name": "N's Zorua",
+     "requested": 1,
+     "accepted": 0,
+     "via": "set",
+     "card": {
+      "n": "N's Zorua",
+      "f": "n's zorua",
+      "s": "JTG",
+      "c": "097",
+      "i": "",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     },
+     "reason": "File says 1, saved as 0 to respect the deck rules"
+    }
+   ],
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 5,
+   "acceptedTotal": 4
+  },
+  "source": "generator"
+ },
+ {
+  "name": "an energy symbol outside the table is kept as written",
+  "input": {
+   "text": "2 Basic {X} Energy MEE 15",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "2 Basic {X} Energy MEE 15",
+     "name": "Basic {X} Energy",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Basic Darkness Energy",
+      "f": "basic darkness energy",
+      "s": "MEE",
+      "c": "015",
+      "i": "",
+      "k": "E",
+      "e": 1,
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 2
+    }
+   ],
+   "requestedTotal": 2,
+   "acceptedTotal": 2
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a mismatching name resolved by set is accepted via set",
+  "input": {
+   "text": "1 Wrong Name POR 81",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Wrong Name POR 81",
+     "name": "Wrong Name",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a number that is all letters is not a number",
+  "input": {
+   "text": "1 Poké Pad POR abc",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Poké Pad POR abc",
+     "name": "Poké Pad POR abc",
+     "requested": 1,
+     "accepted": 0,
+     "via": null,
+     "reason": "No card with this name or set and number in the Standard index"
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 1,
+   "acceptedTotal": 0
+  },
+  "source": "generator"
+ },
+ {
+  "name": "a zero quantity is requested 0 and accepted 0",
+  "input": {
+   "text": "0 Poké Pad POR 81",
+   "cards": [
+    {
+     "n": "N's Zorua",
+     "f": "n's zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "m": "H",
+     "b": 1
+    },
+    {
+     "n": "Poké Pad",
+     "f": "poke pad",
+     "s": "POR",
+     "c": "081",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "MEG",
+     "c": "114",
+     "i": "",
+     "k": "T",
+     "m": "I"
+    },
+    {
+     "n": "Boss's Orders",
+     "f": "boss's orders",
+     "s": "PAL",
+     "c": "172",
+     "i": "",
+     "k": "T",
+     "m": "G"
+    },
+    {
+     "n": "Basic Darkness Energy",
+     "f": "basic darkness energy",
+     "s": "MEE",
+     "c": "015",
+     "i": "",
+     "k": "E",
+     "e": 1,
+     "m": "I"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "0 Poké Pad POR 81",
+     "name": "Poké Pad",
+     "requested": 0,
+     "accepted": 0,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
+    }
+   ],
+   "deck": [],
+   "requestedTotal": 0,
+   "acceptedTotal": 0
+  },
+  "source": "generator"
+ }
+]
