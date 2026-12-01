@@ -267,6 +267,91 @@ bi('a recent set with no mark and no rule fails loudly naming the set', [src2(d(
 bi('every unknown set is listed once with its card count', [src2(d({ id: 'zz99-001', name: 'A', regulationMark: undefined, set: { id: 'zz99' } }), 'ZZA', '2026-12-01'), src2(d({ id: 'zz99-002', name: 'B', regulationMark: undefined, set: { id: 'zz99' } }), 'ZZA', '2026-12-01'), src2(d({ id: 'zz98-001', name: 'C', regulationMark: undefined, set: { id: 'zz98' } }), 'ZZB', '2026-12-01')])
 write('transform.json', trV)
 
+// ---------------------------------------------------------------- differential run (seeded)
+// Random decks and importer texts, answered once by the frozen TypeScript. The seed and counts are
+// recorded in the file so the run can be repeated; the PHP rules must agree on every case.
+const SEED = 20261201
+const N_FOLD = 300
+const N_DECKS = 150
+const N_TEXTS = 60
+let seedState = SEED
+const rand = () => { // mulberry32
+  seedState = (seedState + 0x6d2b79f5) | 0
+  let t = Math.imul(seedState ^ (seedState >>> 15), 1 | seedState)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1))
+const pick = (arr) => arr[int(0, arr.length - 1)]
+const chance = (p) => rand() < p
+
+const alphabet = ['a', 'B', 'z', 'É', 'é', 'ñ', 'ü', 'ß', 'ø', 'İ', 'ǅ', 'Σ', 'ς', 'ж', 'ç', 'œ', '0', '7', ' ', ' ', '  ', '\t', '\n', ' ', '　', '﻿', '​', '‌', ' ', "'", '’', '‘', '-', '.', '(', ')', '/', '"', '&', 'é', 'ñ', '́', '日', '本', '😀', '𝔸']
+const randomString = () => Array.from({ length: int(0, 14) }, () => pick(alphabet)).join('')
+const diffFold = Array.from({ length: N_FOLD }, () => { const input = randomString(); return { input, expected: fold(input) } })
+
+const special = golden.filter((c) => c.a || c.r || c.x || c.e)
+const plain = golden.filter((c) => !(c.a || c.r || c.x || c.e))
+const randomDeck = () => {
+  const deck = []
+  const n = int(0, 30)
+  for (let i = 0; i < n; i++) {
+    const c = chance(0.25) ? pick(special) : chance(0.1) ? { s: 'ZZZ', c: String(int(1, 99)) } : pick(plain)
+    deck.push({ s: c.s, c: c.c, q: chance(0.05) ? int(0, 70) : chance(0.3) ? int(1, 6) : int(1, 4) })
+  }
+  return deck
+}
+const diffDecks = Array.from({ length: N_DECKS }, () => {
+  const deck = randomDeck()
+  const lookup = lookupOf(golden)
+  // Validation, then a short random edit session whose end state must agree too.
+  let edited = deckRules.normalizeDeck(deck)
+  const ops = []
+  for (let i = 0; i < int(0, 6); i++) {
+    const kind = pick(['add', 'removeOne', 'removeAll', 'setQuantity'])
+    const card = pick(chance(0.3) ? special : plain)
+    if (kind === 'add') { edited = deckRules.addCard(edited, card, lookup).deck; ops.push({ op: 'add', s: card.s, c: card.c }) }
+    else if (kind === 'removeOne') { const t = edited.length ? pick(edited) : card; edited = deckRules.removeOne(edited, t.s, t.c); ops.push({ op: 'removeOne', s: t.s, c: t.c }) }
+    else if (kind === 'removeAll') { const t = edited.length ? pick(edited) : card; edited = deckRules.removeAll(edited, t.s, t.c); ops.push({ op: 'removeAll', s: t.s, c: t.c }) }
+    else { const t = edited.length ? pick(edited) : card; const wanted = pick([0, 1, 3, 4, 5, 9, 61, -2, 2.7]); edited = deckRules.setQuantity(edited, t.s, t.c, wanted, lookup).deck; ops.push({ op: 'setQuantity', s: t.s, c: t.c, wanted }) }
+  }
+  return { deck, issues: validateDeck(deck, lookup), ops, edited }
+})
+
+const energyBrace = { Grass: 'G', Fire: 'R', Water: 'W', Lightning: 'L', Psychic: 'P', Fighting: 'F', Darkness: 'D', Metal: 'M' }
+const SEPS = [' ', ' ', ' ', '\t', ' ', '  ', '　', ' ']
+const lineFor = (c, q) => {
+  const sep = () => pick(SEPS)
+  let name = c.n
+  if (chance(0.15)) name = name.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  if (chance(0.15)) name = name.replace(/'/g, '’')
+  const basic = /^Basic (\w+) Energy$/.exec(name)
+  if (basic && energyBrace[basic[1]] && chance(0.7)) name = `Basic {${energyBrace[basic[1]]}} Energy`
+  const num = chance(0.3) ? c.c.replace(/^0+(?=\d)/, '') : c.c
+  const mode = rand()
+  if (mode < 0.65) return `${q}${sep()}${name}${sep()}${c.s}${sep()}${num}`
+  if (mode < 0.8) return `${q}${sep()}${name}`
+  if (mode < 0.9) return `${q}${sep()}${name}${sep()}ZZZ${sep()}${int(1, 300)}`
+  if (mode < 0.95) return `${q}${sep()}${name.toUpperCase()}${sep()}${c.s.toLowerCase()}${sep()}${num}`
+  return `${q}${sep()}${name} ${c.s}`
+}
+const noise = ['Pokémon: 12', 'Trainer: 30', 'Energy: 8', 'Total Cards: 60', '', '   ', 'PokÉmon : 3', 'Deck notes here', '12', 'x 4 Ultra Ball', '99999 Ultra Ball', '4Ultra Ball MEG 131']
+const diffTexts = Array.from({ length: N_TEXTS }, () => {
+  const lines = []
+  for (let i = 0; i < int(1, 24); i++) {
+    if (chance(0.15)) lines.push(pick(noise))
+    else if (chance(0.05)) lines.push(`${int(1, 4)} Totally Unknown Card ${int(1, 99)}`)
+    else lines.push(lineFor(chance(0.2) ? pick(special) : pick(plain), chance(0.2) ? int(5, 70) : int(1, 4)))
+  }
+  const text = lines.join(chance(0.3) ? '\r\n' : '\n') + (chance(0.5) ? '\n' : '')
+  const preview = parseTcgLive(text, golden)
+  // Cards are stored as their printing key to keep the file small: the key is what the importer decides.
+  return {
+    text,
+    expected: { ...preview, lines: preview.lines.map((l) => ({ ...l, card: l.card ? `${l.card.s}-${l.card.c}` : undefined })) },
+  }
+})
+write('differential.json', { seed: SEED, generatedOn: GENERATED_ON, counts: { fold: N_FOLD, decks: N_DECKS, texts: N_TEXTS }, fold: diffFold, decks: diffDecks, texts: diffTexts })
+
 // ---------------------------------------------------------------- builder slice and its frozen output
 const cacheKey = (p) => createHash('sha1').update(p).digest('hex')
 const cacheRead = (p) => { const f = join(DECKLIST, '.cache/tcgdex', `${cacheKey(p)}.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null }
