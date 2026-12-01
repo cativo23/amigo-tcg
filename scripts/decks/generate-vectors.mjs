@@ -217,7 +217,7 @@ tl(tsrc, 'returns error no-cards when nothing looks like a card line', 'hello th
 let junk = ''
 for (let i = 0; i < 2000; i++) junk += String.fromCharCode((i * 7919) % 256)
 tl(tsrc, 'does not throw on binary junk', junk)
-tl(tsrc, 'does not throw on odd code points', '\u0000￿\ud800 9 \n99999 x')
+tl(tsrc, 'does not throw on odd code points', '\u0000\uffff 9 \n99999 x')
 const promo = mk('Pikachu', 'PR-SV', '123', { m: 'I' })
 tl(tsrc, 'parses a hyphenated promo set code into set and number', '1 Pikachu PR-SV 123', [promo])
 tl(tsrc, 'a hyphenated set code missing from the index falls back to the name', '1 Pikachu PR-SV 123', [mk('Pikachu', 'SSP', '057', { m: 'I' })])

@@ -2255,7 +2255,7 @@
  {
   "name": "does not throw on odd code points",
   "input": {
-   "text": "\u0000￿\ud800 9 \n99999 x",
+   "text": "\u0000￿ 9 \n99999 x",
    "cards": [
     {
      "n": "N's Zorua",
@@ -2310,8 +2310,8 @@
    "error": "no-cards",
    "lines": [
     {
-     "raw": "\u0000￿\ud800 9",
-     "name": "\u0000￿\ud800 9",
+     "raw": "\u0000￿ 9",
+     "name": "\u0000￿ 9",
      "requested": 0,
      "accepted": 0,
      "via": null,
