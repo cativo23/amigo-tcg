@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/css/revamp.css',
+                'resources/css/ui.css',
                 'resources/css/collection.css',
                 'resources/css/set.css',
                 'resources/css/sets.css',
