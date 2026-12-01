@@ -22,3 +22,18 @@ test('no script reads a stored value under the old name, since storage is per-or
         assert.ok(!/tcg-vault/.test(read(file)), `${file} has no leftover old name`);
     }
 });
+
+test('the deck store uses amigo-tcg-decks and nothing reads Decklist\'s own storage key', async () => {
+    const { readdirSync } = await import('node:fs');
+    const store = read('./decks/store.js');
+
+    assert.ok(/KEY = 'amigo-tcg-decks'/.test(store), 'store.js pins the deck key');
+
+    const sources = [
+        ...readdirSync(new URL('./', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `./${f}`),
+        ...readdirSync(new URL('./decks/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `./decks/${f}`),
+    ];
+    for (const file of sources) {
+        assert.ok(!/decklist:v\d:/.test(read(file)), `${file} does not read a Decklist storage key`);
+    }
+});
