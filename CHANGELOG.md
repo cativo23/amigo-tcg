@@ -6,6 +6,35 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Groundwork for the deck builder, with nothing to see on the site yet: the
+  Standard deck rules (60 cards, 4 copies of a name, ACE SPEC, Radiant, Prism
+  Star, the PTCGL text importer and legality) now exist in PHP and answer
+  exactly as Decklist's do on every shared test case; the `decks` and
+  `deck_cards` tables (private by default, no player details); and the Standard
+  card index (3,565 printings) served at `/decks/index.json`.
+- `php artisan decks:build-index` rebuilds that index from tcgdex on a dev
+  machine (about 17,000 requests, disk-cached, resumable) and writes nothing
+  if a set's legality is unknown. `php artisan decks:check-index` runs daily
+  at 06:30 UTC and alerts Discord when tcgdex has a set the index has not seen;
+  it only reports and never rebuilds.
+
+### Changed
+
+- `decks` can no longer be chosen as a username: `/decks` is reserved for the
+  deck pages.
+
+### Deploy notes
+
+- **Migration**: `2026_12_01_000001_create_decks_tables` creates two tables and
+  touches nothing existing. Run it by hand from the new image before re-running
+  the failed deploy, as in `deploy/README.md` ("A release with a migration").
+- Before the release, confirm no account is named `decks` (read-only):
+  `SELECT count(*) FROM users WHERE lower(username) = 'decks';` must return 0.
+- Not host-changing: no change to `compose.prod.yml`, `.env` or the stock
+  services. No price write, so no `prices:bump-version`.
+
 ## [1.14.1] - 2026-11-30
 
 ### Changed
