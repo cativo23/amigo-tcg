@@ -1,5 +1,8 @@
 {{-- A shell: the deck id names a deck in the visitor's browser; the script looks it up. --}}
 <div class="dk-page" wire:ignore data-dk-page="editor" data-deck-id="{{ $id }}" data-index-url="{{ route('decks.index-file') }}" data-list-url="{{ route('decks.index') }}">
+    {{-- Outside both panels: a storage problem has to be explained whether or not the deck was found. --}}
+    <div class="dk-notices" data-dk-notices></div>
+
     <div data-dk-missing hidden>
         <div class="dk-ed-head">
             <a class="dk-ed-back" href="{{ route('decks.index') }}">All decks</a>
@@ -18,8 +21,6 @@
             </div>
             <p class="dk-ed-count"><strong class="dk-mono" data-dk-count></strong></p>
         </div>
-
-        <div class="dk-notices" data-dk-notices></div>
 
         <div class="dk-ed-tabs" role="tablist" aria-label="Builder view">
             <button type="button" class="dk-ed-tab" role="tab" id="dk-tab-search" aria-selected="true" aria-controls="dk-panel-search" data-dk-tab="search">Search</button>

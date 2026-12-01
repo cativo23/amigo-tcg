@@ -2,7 +2,7 @@
 // ./decks/. The decks live in this browser, so nothing here talks to the server except the card index.
 // Every piece of text a visitor saved (a deck name) is written with textContent, never as HTML.
 import { createIndexLoader } from './decks/index-loader.js';
-import { load, update, stash, unstash, shouldReloadOnStorage } from './decks/store.js';
+import { load, update, stash, unstash, startState, shouldReloadOnStorage } from './decks/store.js';
 import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, sortedByEdit } from './decks/reducer.js';
 import { cleanName } from './decks/limits.js';
 import { deckView, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
@@ -32,13 +32,10 @@ function boot(page) {
 
     // ---- the decks: what storage holds, or what is in memory when it cannot hold them
     const first = load(storage);
-    let memory = { collection: first.collection, saved: first.ok };
-    if (!first.ok && first.reason === 'unavailable') {
-        const handedOver = unstash(window);
-        if (handedOver) memory = { collection: handedOver, saved: false };
-    }
+    let memory = startState(first, unstash(window));
 
-    const notices = { load: first.ok ? null : first.reason, dropped: first.ok ? first.dropped.cards : 0, save: null, index: false };
+    // A hand-over means the last page could not save, so say so here as well until a save works.
+    const notices = { load: first.ok ? null : first.reason, dropped: first.ok ? first.dropped.cards + first.dropped.decks : 0, save: memory.saved ? null : (first.ok ? 'unavailable' : null), index: false };
     const noticeBox = $('[data-dk-notices]');
     const renderNotices = () => {
         const keys = [];
@@ -490,7 +487,9 @@ function boot(page) {
             (candidates.find((el) => el && el.getClientRects().length) ?? input).focus();
         };
 
-        const render = () => {
+        // The result list does not depend on the deck, so an edit leaves it alone: rebuilding it would drop the
+        // focus from the Add button just pressed and announce the result count again.
+        const render = ({ results: rebuildResults = true } = {}) => {
             const deck = findDeck(memory.collection, id);
             missing.hidden = deck.found;
             editorEl.hidden = !deck.found;
@@ -503,33 +502,34 @@ function boot(page) {
             document.title = deck.deck.name + copy.titleSuffix;
             input.disabled = !index;
             renderDeck(deck.deck);
-            renderResults();
+            if (rebuildResults) renderResults();
             restoreFocus();
         };
         render();
         loadIndex();
-        page.addEventListener('dk:index', render);
-        page.addEventListener('dk:reload', render);
+        page.addEventListener('dk:index', () => render());
+        page.addEventListener('dk:reload', () => render());
 
         const rowFocus = (li, kind) => {
             const rows = [...groupsEl.querySelectorAll('li[data-key]')];
             focusSpec = { key: li.dataset.key, kind, at: rows.indexOf(li) };
         };
-        const afterEdit = (blockedMessageText) => {
+        const afterEdit = (saved, blockedMessageText) => {
             say(blockedMessageText ?? '');
-            announce(blockedMessageText ?? copy.saved);
-            render();
+            // "Deck saved" would contradict the notice that nothing was kept.
+            if (blockedMessageText || saved) announce(blockedMessageText ?? copy.saved);
+            render({ results: false });
         };
         const add = (card, li = null) => {
             let blocked;
-            commit((c) => {
+            const saved = commit((c) => {
                 const result = addToDeck(c, id, card, index.lookup, now());
                 blocked = result.blocked;
 
                 return result.collection;
             });
             if (li) rowFocus(li, 'plus');
-            afterEdit(blocked ? blockedMessage(blocked, card) : null);
+            afterEdit(saved, blocked ? blockedMessage(blocked, card) : null);
         };
 
         page.addEventListener('click', (event) => {
@@ -562,12 +562,10 @@ function boot(page) {
                 if (card) add(card, li);
             } else if (event.target.closest('[data-dk-minus]')) {
                 rowFocus(li, 'minus');
-                commit((all) => removeFromDeck(all, id, s, c, now()));
-                afterEdit(null);
+                afterEdit(commit((all) => removeFromDeck(all, id, s, c, now())), null);
             } else if (event.target.closest('[data-dk-remove]')) {
                 rowFocus(li, 'remove');
-                commit((all) => removeFromDeck(all, id, s, c, now(), { all: true }));
-                afterEdit(null);
+                afterEdit(commit((all) => removeFromDeck(all, id, s, c, now(), { all: true })), null);
             }
         });
 
@@ -584,7 +582,7 @@ function boot(page) {
             }
             let blocked;
             let final;
-            commit((all) => {
+            const saved = commit((all) => {
                 const result = setQuantityIn(all, id, s, c, wanted, index.lookup, now());
                 blocked = result.blocked;
                 final = result.collection.decks.find((d) => d.id === id)?.cards.find((e) => e.s === s && e.c === c)?.q ?? 0;
@@ -593,7 +591,7 @@ function boot(page) {
             });
             rowFocus(li, 'input');
             const card = index.lookup(s, c);
-            afterEdit(blocked ? fill(copy.setTo, { q: final, reason: blockedMessage(blocked, card) }) : null);
+            afterEdit(saved, blocked ? fill(copy.setTo, { q: final, reason: blockedMessage(blocked, card) }) : null);
         });
 
         input.addEventListener('input', () => {
