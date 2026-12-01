@@ -18,7 +18,7 @@ return [
 
     'concurrency' => 8,
 
-    'attempts' => 4,
+    'attempts' => 6,
 
-    'backoff_ms' => 500,
+    'backoff_ms' => 1000,
 ];
