@@ -209,3 +209,42 @@ test('a stash goes through the same rules as stored text: bad decks are dropped'
 
     assert.deepStrictEqual(unstash(win).decks.map((d) => d.id), ['abc_123-XYZ']);
 });
+
+const withSession = (name = '', fail = false) => {
+    const data = {};
+    const sessionStorage = fail
+        ? { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } }
+        : { getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
+
+    return { name, sessionStorage, data };
+};
+
+test('the stash prefers session storage, which no other origin can read, and leaves the window name alone', () => {
+    const win = withSession('keep me');
+    const collection = { version: 1, decks: [deck()] };
+    stash(win, collection);
+
+    assert.equal(win.name, 'keep me');
+    assert.ok(Object.keys(win.data).length === 1);
+    assert.deepStrictEqual(unstash(win), collection);
+    assert.deepStrictEqual(win.data, {});
+    assert.equal(unstash(win), null);
+});
+
+test('when session storage is blocked the stash falls back to the window name', () => {
+    const win = withSession('', true);
+    const collection = { version: 1, decks: [deck()] };
+    stash(win, collection);
+
+    assert.ok(win.name.startsWith('amigo-tcg-decks:'));
+    assert.deepStrictEqual(unstash(win), collection);
+    assert.equal(win.name, '');
+});
+
+test('a corrupt session stash reads as nothing and is removed', () => {
+    const win = withSession();
+    win.sessionStorage.setItem('amigo-tcg-decks:handoff', '{bad');
+
+    assert.equal(unstash(win), null);
+    assert.deepStrictEqual(win.data, {});
+});

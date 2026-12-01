@@ -115,21 +115,55 @@ export function update(storage, change, memory) {
 export const shouldReloadOnStorage = (key, ready, saved) => ready && saved && (key === null || key === KEY);
 
 const STASH_PREFIX = `${KEY}:`;
+const STASH_KEY = `${KEY}:handoff`;
+
+const session = (win) => {
+    try {
+        return win.sessionStorage ?? null;
+    } catch {
+        return null;
+    }
+};
 
 /**
- * Hands the decks to the next page of this tab through window.name, for when storage cannot keep them
- * (private mode): the editor then still finds the deck the list just made.
+ * Hands the decks to the next page of this tab for when storage cannot keep them (private mode): the editor then
+ * still finds the deck the list just made. Session storage is scoped to this origin and tab, so it goes first;
+ * window.name is the fallback when that is blocked too, and is cleared as soon as the next page reads it.
  */
 export function stash(win, collection) {
-    win.name = STASH_PREFIX + JSON.stringify(collection);
+    const text = JSON.stringify(collection);
+    try {
+        const store = session(win);
+        if (store) {
+            store.setItem(STASH_KEY, text);
+
+            return;
+        }
+    } catch {
+        // fall through to the window name
+    }
+    win.name = STASH_PREFIX + text;
 }
 
 /** Takes back a stash, once. Another page's window name is left alone; a corrupt stash reads as nothing. */
 export function unstash(win) {
-    if (typeof win.name !== 'string' || !win.name.startsWith(STASH_PREFIX)) return null;
+    let text = null;
+    try {
+        const store = session(win);
+        if (store) {
+            text = store.getItem(STASH_KEY);
+            store.removeItem(STASH_KEY);
+        }
+    } catch {
+        text = null;
+    }
+    if (text === null && typeof win.name === 'string' && win.name.startsWith(STASH_PREFIX)) {
+        text = win.name.slice(STASH_PREFIX.length);
+        win.name = '';
+    }
+    if (text === null) return null;
 
-    const result = parse(win.name.slice(STASH_PREFIX.length));
-    win.name = '';
+    const result = parse(text);
 
     return result.ok ? result.collection : null;
 }
