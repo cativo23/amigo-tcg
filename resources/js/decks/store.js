@@ -23,20 +23,8 @@ function readDeck(raw, tally) {
     return { id: raw.id, name: cleanName(raw.name, 'New deck'), cards: normalizeDeck(good), createdAt: raw.createdAt, updatedAt: raw.updatedAt };
 }
 
-/**
- * @returns {{ ok: true, collection: object, dropped: { decks: number, cards: number } }
- *   | { ok: false, reason: 'unavailable' | 'unreadable', collection: object }}
- */
-export function load(storage) {
-    let raw;
-    try {
-        raw = storage ? storage.getItem(KEY) : undefined;
-    } catch {
-        raw = undefined;
-    }
-    if (raw === undefined) return { ok: false, reason: 'unavailable', collection: emptyCollection() };
-    if (raw === null) return { ok: true, collection: emptyCollection(), dropped: { decks: 0, cards: 0 } };
-
+/** Reads stored text through the collection rules. Same result shape as load, minus the storage failure. */
+function parse(raw) {
     let parsed;
     try {
         parsed = JSON.parse(raw);
@@ -61,6 +49,23 @@ export function load(storage) {
     }
 
     return { ok: true, collection: { version: VERSION, decks }, dropped: tally };
+}
+
+/**
+ * @returns {{ ok: true, collection: object, dropped: { decks: number, cards: number } }
+ *   | { ok: false, reason: 'unavailable' | 'unreadable', collection: object }}
+ */
+export function load(storage) {
+    let raw;
+    try {
+        raw = storage ? storage.getItem(KEY) : undefined;
+    } catch {
+        raw = undefined;
+    }
+    if (raw === undefined) return { ok: false, reason: 'unavailable', collection: emptyCollection() };
+    if (raw === null) return { ok: true, collection: emptyCollection(), dropped: { decks: 0, cards: 0 } };
+
+    return parse(raw);
 }
 
 const readRaw = (storage) => {
@@ -108,3 +113,23 @@ export function update(storage, change, memory) {
  * clear), only once loaded, and never while memory holds changes that could not be saved.
  */
 export const shouldReloadOnStorage = (key, ready, saved) => ready && saved && (key === null || key === KEY);
+
+const STASH_PREFIX = `${KEY}:`;
+
+/**
+ * Hands the decks to the next page of this tab through window.name, for when storage cannot keep them
+ * (private mode): the editor then still finds the deck the list just made.
+ */
+export function stash(win, collection) {
+    win.name = STASH_PREFIX + JSON.stringify(collection);
+}
+
+/** Takes back a stash, once. Another page's window name is left alone; a corrupt stash reads as nothing. */
+export function unstash(win) {
+    if (typeof win.name !== 'string' || !win.name.startsWith(STASH_PREFIX)) return null;
+
+    const result = parse(win.name.slice(STASH_PREFIX.length));
+    win.name = '';
+
+    return result.ok ? result.collection : null;
+}

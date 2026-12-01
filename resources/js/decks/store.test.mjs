@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY, BACKUP_KEY, load, save, update, shouldReloadOnStorage, emptyCollection } from './store.js';
+import { KEY, BACKUP_KEY, load, save, update, shouldReloadOnStorage, emptyCollection, stash, unstash } from './store.js';
 
 const memory = (initial = {}) => {
     const data = { ...initial };
@@ -175,4 +175,37 @@ test('another tab\'s change reloads this tab only once loaded, only for the deck
     assert.equal(shouldReloadOnStorage('amigo-tcg-theme', true, true), false);
     assert.equal(shouldReloadOnStorage(KEY, false, true), false);
     assert.equal(shouldReloadOnStorage(KEY, true, false), false);
+});
+
+const fakeWindow = (name = '') => ({ name });
+
+test('a collection stashed for the next page comes back once, and the stash is cleared', () => {
+    const win = fakeWindow();
+    const collection = { version: 1, decks: [deck()] };
+    stash(win, collection);
+
+    assert.deepStrictEqual(unstash(win), collection);
+    assert.equal(win.name, '');
+    assert.equal(unstash(win), null);
+});
+
+test('a window name that is not our stash is left alone and reads as nothing', () => {
+    const win = fakeWindow('some other page used this');
+
+    assert.equal(unstash(win), null);
+    assert.equal(win.name, 'some other page used this');
+});
+
+test('a corrupt stash reads as nothing and is cleared', () => {
+    const win = fakeWindow('amigo-tcg-decks:{bad json');
+
+    assert.equal(unstash(win), null);
+    assert.equal(win.name, '');
+});
+
+test('a stash goes through the same rules as stored text: bad decks are dropped', () => {
+    const win = fakeWindow();
+    stash(win, { version: 1, decks: [deck(), deck({ id: 'has space' })] });
+
+    assert.deepStrictEqual(unstash(win).decks.map((d) => d.id), ['abc_123-XYZ']);
 });
