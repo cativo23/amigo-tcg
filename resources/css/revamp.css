@@ -63,6 +63,8 @@
   --color-muted:   oklch(46% 0.010 85);
   --color-flat:    oklch(52% 0.008 85);     /* flat price text; darker than design.md --flat so 11px type passes AA on stock */
   --color-drop:    oklch(50% 0.16 8);       /* price FALL text and chart line only; never a fill or frame; hue kept off --danger (about 29deg) */
+  --color-danger:  oklch(50% 0.17 29);      /* destructive actions and validation errors only, as text or icon; 5.5:1 on paper and stock */
+  --color-warning: oklch(48% 0.10 70);      /* "this needs a look" states only, as text or icon; 5.6:1 on paper and stock */
   --color-rule:    oklch(18% 0.006 85 / 0.14);
   --color-rule-2:  oklch(18% 0.006 85 / 0.32);
   --color-accent:  oklch(70% 0.16 155);     /* the ONE accent: price up (fills, dots) */
@@ -135,6 +137,8 @@
     --color-muted:   oklch(65% 0.012 85);
     --color-flat:    oklch(74% 0.012 85);
     --color-drop:    oklch(76% 0.13 8);
+    --color-danger:  oklch(72% 0.15 29);
+    --color-warning: oklch(80% 0.13 78);
     --color-rule:    oklch(95% 0.012 85 / 0.14);
     --color-rule-2:  oklch(95% 0.012 85 / 0.30);
     --color-accent-deep: oklch(82% 0.17 155);
@@ -164,6 +168,8 @@
   --color-muted:   oklch(65% 0.012 85);
   --color-flat:    oklch(74% 0.012 85);
   --color-drop:    oklch(76% 0.13 8);
+  --color-danger:  oklch(72% 0.15 29);
+  --color-warning: oklch(80% 0.13 78);
   --color-rule:    oklch(95% 0.012 85 / 0.14);
   --color-rule-2:  oklch(95% 0.012 85 / 0.30);
   --color-accent-deep: oklch(82% 0.17 155);

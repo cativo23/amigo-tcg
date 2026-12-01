@@ -40,6 +40,17 @@ for (const [theme, { block }] of Object.entries(themes)) {
     });
 }
 
+for (const [theme, { block }] of Object.entries(themes)) {
+    for (const token of ['--color-danger', '--color-warning']) {
+        for (const surface of ['--color-stock', '--color-paper']) {
+            test(`${token} meets WCAG AA 4.5:1 as text on ${surface} in the ${theme} theme`, () => {
+                const ratio = contrastRatio(tokenIn(block, token), tokenIn(block, surface));
+                assert.ok(ratio >= 4.5, `${theme}: ${ratio.toFixed(2)}:1 is below 4.5:1`);
+            });
+        }
+    }
+}
+
 test('parseColor reads hex and oklch', () => {
     assert.deepEqual(parseColor('#ffffff').map((v) => Math.round(v * 255)), [255, 255, 255]);
     assert.equal(parseColor('oklch(100% 0 0)').length, 3);
