@@ -6,6 +6,8 @@ use App\Livewire\Admin\CollectionItems;
 use App\Livewire\Admin\Import;
 use App\Livewire\Admin\SetGrid;
 use App\Livewire\Admin\Sets as AdminSets;
+use App\Livewire\Decks\Index as DecksIndex;
+use App\Livewire\Decks\Show as DecksShow;
 use App\Livewire\Gallery\Activity;
 use App\Livewire\Gallery\CardShow;
 use App\Livewire\Gallery\Index;
@@ -102,6 +104,16 @@ Route::view('/terms', 'legal.terms')->name('terms');
 Route::get('/decks/index.json', StandardIndexController::class)
     ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
     ->name('decks.index-file');
+
+// The deck builder. Both pages are shells for the browser's own decks, behind
+// features.decks (404 while it is off). Registered here for the same reason as
+// the index file above: /{username}/{setTcgdexId} would otherwise read
+// /decks/{id} as a collector "decks" with a set. The id pattern is the one the
+// database enforces on a deck's client_id.
+Route::get('/decks', DecksIndex::class)->name('decks.index');
+Route::get('/decks/{id}', DecksShow::class)
+    ->where('id', '[A-Za-z0-9_-]{1,64}')
+    ->name('decks.show');
 
 // Public gallery. The literal segments (sets, activity, movimientos) MUST
 // be registered before the `{setTcgdexId}` wildcard or the wildcard eats

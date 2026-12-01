@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Route;
+
+function decksOn(bool $on = true): void
+{
+    config(['features.decks' => $on]);
+}
+
+it('serves the deck list and an editor shell to a signed-out visitor when decks are on', function (string $uri): void {
+    decksOn();
+
+    $this->get($uri)->assertOk();
+})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('answers 404 for both deck pages while the flag is off', function (string $uri): void {
+    decksOn(false);
+
+    $this->get($uri)->assertNotFound();
+})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('keeps serving the card index whatever the flag says', function (bool $on): void {
+    decksOn($on);
+
+    $this->get('/decks/index.json')->assertOk();
+})->with([true, false]);
+
+it('answers 404 for an editor id outside [A-Za-z0-9_-]{1,64}', function (string $id): void {
+    decksOn();
+
+    $this->get('/decks/'.$id)->assertNotFound();
+})->with([
+    'a dot' => 'has.dot',
+    'a space' => 'has%20space',
+    'too long' => str_repeat('a', 65),
+    'a symbol' => 'a$b',
+]);
+
+it('puts no deck data in the HTML and loads no app.css', function (string $uri): void {
+    decksOn();
+
+    $html = (string) $this->get($uri)->getContent();
+
+    expect($html)->not->toMatch('~/build/assets/app-[^"\']*\.css~')
+        ->and($html)->toMatch('~/build/assets/revamp-[^"\']*\.css~')
+        ->and($html)->not->toContain('amigo-tcg-decks')
+        ->and($html)->not->toContain('"cards"');
+})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('adds no write route under /decks', function (): void {
+    $writes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route): bool => str_starts_with($route->uri(), 'decks'))
+        ->filter(fn ($route): bool => array_diff($route->methods(), ['GET', 'HEAD']) !== [])
+        ->map(fn ($route): string => implode('|', $route->methods()).' '.$route->uri())
+        ->values()
+        ->all();
+
+    expect($writes)->toBe([]);
+});
+
+it('registers the deck routes before the collector catch-alls', function (): void {
+    $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route): string => $route->uri())->values();
+
+    expect($uris->search('decks'))->toBeLessThan($uris->search('{username}/sets'))
+        ->and($uris->search('decks/{id}'))->toBeLessThan($uris->search('{username}/{setTcgdexId}'));
+});
