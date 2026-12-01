@@ -66,6 +66,21 @@ test('staff is reserved as a username, matching the /staff platform route', func
     expect(User::reservedUsernames())->toContain('staff');
 });
 
+test('decks is not a registrable username, matching the /decks pages', function () {
+    expect(User::reservedUsernames())->toContain('decks');
+
+    Livewire::test('pages.auth.register')
+        ->set('name', 'Test User')
+        ->set('username', 'decks')
+        ->set('email', 'test@example.com')
+        ->set('password', 'password')
+        ->set('password_confirmation', 'password')
+        ->call('register')
+        ->assertHasErrors('username');
+
+    $this->assertGuest();
+});
+
 // /register is now ALWAYS registered — a runtime-togglable setting
 // decides whether it shows the real form or an invite-only notice, not
 // whether the route exists. This is deliberate: an admin flipping the
