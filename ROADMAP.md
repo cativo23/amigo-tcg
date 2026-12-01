@@ -57,37 +57,11 @@ fails its deploy on purpose until the migration is run by hand
 
 ---
 
-## Phase J — Public pages redesign and AMIGO TCG
-
-`L · med` · specs: `08-design-spec.md` and `09-phase-3-implementation-plan.md`
-in the `pokemon-platform` workspace (outside this repo). It runs ahead of the
-phases below (the redesign comes first, decision D8); it is lettered J because
-the letters were taken. The rename to AMIGO TCG shipped as v1.12.0; the
-`design.md` amendment, the tokens (drop colour, glyphs, figure and masthead
-sizes) and the cover shipped together as v1.13.0 (R1); Activity, the card
-page, Sets, the set page and the navigation flag shipped as v1.14.0 (R2).
-
-3. **Public collection page speed** (#226). `M` — *spec: write it first, in this part (`phase-19-collection-page-speed.md`).* release R1 made the warm
-   `GET /{u}` about 30 % slower on production (1.669 s to 2.176 s, target at
-   most +10 %; `/{u}/activity` is within it). The page was already about
-   1.6 s before R1, mostly the card and deciding-price-row load. First the
-   cheap trims, each red-test-first: the movers reuse the page's headlines,
-   the cover's `asOf` comes from the resolver's index, the grid skips its
-   count and id queries in the default view, week deltas once per card. They
-   save about 80 to 190 ms, not enough alone. ✋ Then time
-   `DecidingPriceRows::loadOnto` hit vs miss on production data before
-   choosing between plain-array rows for the resolver and a cached finished
-   cover. The `PriceRowReads` guards and the legacy parity test stay green;
-   time `/{u}` and `/{u}/activity` on production before and after. 🚀
-   **Patch** (performance only).
-
----
-
 ## Phase K — Decks (the Decklist unification)
 
 `L · med` · spec: `phase-20-decks.md` (replaces `phase-14-deck-lists.md`);
 direction and decisions in the `pokemon-platform` workspace (`04`, `07` D1, D2,
-D4 to D10, D17 to D23). Runs right after Phase J part 3. Decks work with no
+D4 to D10, D17 to D23). It is the next phase to run. Decks work with no
 collection (D4); a deck card **can later be linked to a collection card**
 (D17), which needs the Decklist-index to catalogue mapping and is not in this
 phase (the deck tables reserve nothing for it).
@@ -232,7 +206,7 @@ and often another print's. Needs Phase C done.
    from the value the slider announced.
 3. **Chart and page limits.** `S–M` — a manual price's line held out to
    today (amend `design.md`); a visible "covers the first 600 of N" note
-   (the one 600-card cap and its stable order are in Phase J); `srcset`
+   (the one 600-card cap and its stable order: `PublicCollection::MAX_CARDS`); `srcset`
    images.
 4. **Slimmer CI.** `S` — skip `test` and `image` on same-repo `release/*`
    PRs (a job-level skip, not a trigger filter), retry the image build,
@@ -292,7 +266,7 @@ local mockup, then the build; parts merge on green as they finish.
 
 ## Phase H — More collector features
 
-`L each · low-med` · specs: `phase-13-…`, `phase-14-…`, `phase-15-…`,
+`L each · low-med` · specs: `phase-13-…`, `phase-15-…`,
 `phase-16-…`. Their decisions are provisional defaults; confirm them before
 each part starts.
 
