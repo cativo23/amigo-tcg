@@ -6,6 +6,23 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- The deck builder, behind `features.decks` and off until part 5 ships it with
+  the print sheet: `/decks` lists the visitor's decks and `/decks/{id}` edits
+  one, searching the Standard card index and checking the deck against the same
+  rules as the server. Decks are kept in the browser (`amigo-tcg-decks`), so no
+  account is needed; unreadable storage is backed up before it is overwritten,
+  and a change in one tab never erases another tab's deck. Cards are listed in
+  Decklist's deck order, with the `en-US` collation pinned on both sides.
+- Danger and warning colour tokens, and the `x-ui.field`, `x-ui.dialog` and
+  `x-ui.notice` primitives.
+
+### Changed
+
+- With the flag on, the nav's Decks link goes to `/decks`; it used to need a
+  per-collector route that never existed.
+
 ## [1.14.2] - 2026-12-01
 
 ### Added
