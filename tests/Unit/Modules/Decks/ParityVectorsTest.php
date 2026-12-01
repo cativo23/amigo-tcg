@@ -6,6 +6,7 @@ use App\Modules\Decks\Rules\DeckRules;
 use App\Modules\Decks\Rules\DeckValidator;
 use App\Modules\Decks\Rules\Fold;
 use App\Modules\Decks\Rules\Legality;
+use App\Modules\Decks\Rules\TcgLiveParser;
 use Tests\Support\DeckVectors as V;
 
 // Every vector is {name, input, expected, source}, generated once from
@@ -15,6 +16,7 @@ dataset('fold vectors', fn () => V::dataset('fold.json'));
 dataset('deck vectors', fn () => V::dataset('deck.json'));
 dataset('validate vectors', fn () => V::dataset('validate.json'));
 dataset('legality vectors', fn () => V::dataset('legality.json'));
+dataset('tcglive vectors', fn () => V::dataset('tcglive.json'));
 dataset('mark vectors', fn () => V::dataset('normalize-mark.json'));
 
 it('fold matches every Decklist fold vector', function (string $input, string $expected) {
@@ -62,3 +64,17 @@ it('legality matches every Decklist legality vector', function (array $input, ar
 it('normalizeMark matches every Decklist mark vector', function (array $input, ?string $expected) {
     expect(Legality::normalizeMark($input['mark']))->toBe($expected);
 })->with('mark vectors');
+
+it('the importer matches every Decklist tcglive vector and never drops a line', function (array $input, array $expected) {
+    $text = isset($input['repeat']) ? str_repeat($input['repeat']['unit'], $input['repeat']['count']) : $input['text'];
+    $actual = TcgLiveParser::parse($text, V::cardsOf($input));
+
+    expect(V::canonical($actual))->toBe(V::canonical($expected));
+})->with('tcglive vectors');
+
+it('the import summary uses the preview wording with accepted and requested totals', function () {
+    $vector = collect(V::json('tcglive.json'))->firstWhere('name', 'summary counts accepted of requested');
+    $preview = TcgLiveParser::parse($vector['input']['text'], $vector['input']['cards']);
+
+    expect(TcgLiveParser::summary($preview))->toBe('Imported 4 of 5 cards matched');
+});
