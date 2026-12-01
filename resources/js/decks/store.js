@@ -76,13 +76,17 @@ function losesData(storage) {
 }
 
 /**
- * Where a page starts: a collection handed over from the previous page (it holds changes storage could not keep,
- * and is based on what storage held then) wins, and counts as unsaved; otherwise what storage holds.
+ * Where a page starts. A collection handed over from the previous page holds a deck storage could not keep; it
+ * only ever adds decks to what storage holds (a deck storage already has is never replaced), and the result
+ * counts as unsaved so the notice shows until a save works.
  */
 export function startState(first, handedOver) {
-    if (handedOver) return { collection: handedOver, saved: false };
+    if (!handedOver) return { collection: first.collection, saved: first.ok };
 
-    return { collection: first.collection, saved: first.ok };
+    const have = new Set(first.collection.decks.map((d) => d.id));
+    const added = handedOver.decks.filter((d) => !have.has(d.id));
+
+    return { collection: { ...first.collection, decks: [...first.collection.decks, ...added] }, saved: false };
 }
 
 const readRaw = (storage) => {
@@ -131,7 +135,6 @@ export function update(storage, change, memory) {
  */
 export const shouldReloadOnStorage = (key, ready, saved) => ready && saved && (key === null || key === KEY);
 
-const STASH_PREFIX = `${KEY}:`;
 const STASH_KEY = `${KEY}:handoff`;
 
 const session = (win) => {
@@ -143,26 +146,19 @@ const session = (win) => {
 };
 
 /**
- * Hands the decks to the next page of this tab for when storage cannot keep them (private mode): the editor then
- * still finds the deck the list just made. Session storage is scoped to this origin and tab, so it goes first;
- * window.name is the fallback when that is blocked too, and is cleared as soon as the next page reads it.
+ * Hands the decks to the next page of this tab for when storage cannot keep them (a full disk): the editor then
+ * still finds the deck the list just made. Session storage is scoped to this origin and tab. The window name is
+ * deliberately not used: any page can set it before sending the visitor here.
  */
 export function stash(win, collection) {
-    const text = JSON.stringify(collection);
     try {
-        const store = session(win);
-        if (store) {
-            store.setItem(STASH_KEY, text);
-
-            return;
-        }
+        session(win)?.setItem(STASH_KEY, JSON.stringify(collection));
     } catch {
-        // fall through to the window name
+        // nothing safe to fall back to: the deck stays on this page only
     }
-    win.name = STASH_PREFIX + text;
 }
 
-/** Takes back a stash, once. Another page's window name is left alone; a corrupt stash reads as nothing. */
+/** Takes back a stash, once. A corrupt stash reads as nothing. */
 export function unstash(win) {
     let text = null;
     try {
@@ -173,10 +169,6 @@ export function unstash(win) {
         }
     } catch {
         text = null;
-    }
-    if (text === null && typeof win.name === 'string' && win.name.startsWith(STASH_PREFIX)) {
-        text = win.name.slice(STASH_PREFIX.length);
-        win.name = '';
     }
     if (text === null) return null;
 

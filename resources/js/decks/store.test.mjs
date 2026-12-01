@@ -177,39 +177,6 @@ test('another tab\'s change reloads this tab only once loaded, only for the deck
     assert.equal(shouldReloadOnStorage(KEY, true, false), false);
 });
 
-const fakeWindow = (name = '') => ({ name });
-
-test('a collection stashed for the next page comes back once, and the stash is cleared', () => {
-    const win = fakeWindow();
-    const collection = { version: 1, decks: [deck()] };
-    stash(win, collection);
-
-    assert.deepStrictEqual(unstash(win), collection);
-    assert.equal(win.name, '');
-    assert.equal(unstash(win), null);
-});
-
-test('a window name that is not our stash is left alone and reads as nothing', () => {
-    const win = fakeWindow('some other page used this');
-
-    assert.equal(unstash(win), null);
-    assert.equal(win.name, 'some other page used this');
-});
-
-test('a corrupt stash reads as nothing and is cleared', () => {
-    const win = fakeWindow('amigo-tcg-decks:{bad json');
-
-    assert.equal(unstash(win), null);
-    assert.equal(win.name, '');
-});
-
-test('a stash goes through the same rules as stored text: bad decks are dropped', () => {
-    const win = fakeWindow();
-    stash(win, { version: 1, decks: [deck(), deck({ id: 'has space' })] });
-
-    assert.deepStrictEqual(unstash(win).decks.map((d) => d.id), ['abc_123-XYZ']);
-});
-
 const withSession = (name = '', fail = false) => {
     const data = {};
     const sessionStorage = fail
@@ -219,29 +186,29 @@ const withSession = (name = '', fail = false) => {
     return { name, sessionStorage, data };
 };
 
-test('the stash prefers session storage, which no other origin can read, and leaves the window name alone', () => {
-    const win = withSession('keep me');
+test('a collection stashed for the next page comes back once, and the stash is cleared', () => {
+    const win = withSession();
     const collection = { version: 1, decks: [deck()] };
     stash(win, collection);
 
-    assert.equal(win.name, 'keep me');
-    assert.ok(Object.keys(win.data).length === 1);
     assert.deepStrictEqual(unstash(win), collection);
     assert.deepStrictEqual(win.data, {});
     assert.equal(unstash(win), null);
 });
 
-test('when session storage is blocked the stash falls back to the window name', () => {
-    const win = withSession('', true);
-    const collection = { version: 1, decks: [deck()] };
-    stash(win, collection);
+test('the window name is never a channel: another page can set it, so it is neither written nor read', () => {
+    const planted = withSession('amigo-tcg-decks:' + JSON.stringify({ version: 1, decks: [deck()] }));
 
-    assert.ok(win.name.startsWith('amigo-tcg-decks:'));
-    assert.deepStrictEqual(unstash(win), collection);
-    assert.equal(win.name, '');
+    assert.equal(unstash(planted), null);
+    assert.ok(planted.name.startsWith('amigo-tcg-decks:'));
+
+    const blocked = withSession('keep me', true);
+    stash(blocked, { version: 1, decks: [deck()] });
+    assert.equal(blocked.name, 'keep me');
+    assert.equal(unstash(blocked), null);
 });
 
-test('a corrupt session stash reads as nothing and is removed', () => {
+test('a corrupt stash reads as nothing and is removed', () => {
     const win = withSession();
     win.sessionStorage.setItem('amigo-tcg-decks:handoff', '{bad');
 
@@ -249,11 +216,27 @@ test('a corrupt session stash reads as nothing and is removed', () => {
     assert.deepStrictEqual(win.data, {});
 });
 
-test('a hand-off wins over what storage holds, and is never counted as saved', () => {
-    const handed = { version: 1, decks: [deck()] };
-    const readable = load(memory());
+test('a stash goes through the same rules as stored text: bad decks are dropped', () => {
+    const win = withSession();
+    stash(win, { version: 1, decks: [deck(), deck({ id: 'has space' })] });
 
-    assert.deepStrictEqual(startState(readable, handed), { collection: handed, saved: false });
+    assert.deepStrictEqual(unstash(win).decks.map((d) => d.id), ['abc_123-XYZ']);
+});
+
+test('a hand-off only adds decks: storage keeps every deck it has, and the result counts as unsaved', () => {
+    const storage = memory();
+    save(storage, { version: 1, decks: [deck({ id: 'kept', name: 'Stored' })] });
+    const handed = { version: 1, decks: [deck({ id: 'kept', name: 'Planted' }), deck({ id: 'fresh', name: 'New' })] };
+
+    const start = startState(load(storage), handed);
+
+    assert.deepStrictEqual(start.collection.decks.map((d) => [d.id, d.name]), [['kept', 'Stored'], ['fresh', 'New']]);
+    assert.equal(start.saved, false);
+});
+
+test('a hand-off over unreadable storage is the whole collection, unsaved', () => {
+    const handed = { version: 1, decks: [deck()] };
+
     assert.deepStrictEqual(startState(load(null), handed), { collection: handed, saved: false });
 });
 
