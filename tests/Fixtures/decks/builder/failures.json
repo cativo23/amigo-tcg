@@ -1,0 +1,10 @@
+{
+ "unknownSet": {
+  "removedRule": "me06",
+  "error": "Unknown legality for sets: me06 (30 cards). Add each to data/sets.json or fix its regulation marks."
+ },
+ "noAbbreviation": {
+  "set": "sv06.5",
+  "error": "Cards without an official set abbreviation: Joltik, Galvantula, Rowlet, Dartrix, Decidueye"
+ }
+}

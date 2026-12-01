@@ -1,0 +1,98 @@
+[
+ {
+  "name": "removes accents and lowercases",
+  "input": "Poké Pad",
+  "expected": "poke pad",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "treats curly apostrophes like straight ones",
+  "input": "N’s Zorua",
+  "expected": "n's zorua",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "collapses whitespace and trims",
+  "input": "  Buddy-Buddy   Poffin ",
+  "expected": "buddy-buddy poffin",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "empty input stays empty",
+  "input": "",
+  "expected": "",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "a left single curly quote becomes a straight one",
+  "input": "‘Quoted’",
+  "expected": "'quoted'",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "a decomposed accent is stripped like a composed one",
+  "input": "Pokémon",
+  "expected": "pokemon",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "capital accents and a ligature-free name",
+  "input": "Flabébé ÉCLAIR",
+  "expected": "flabebe eclair",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "no-break space collapses",
+  "input": "Mr. Mime",
+  "expected": "mr. mime",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "ideographic space and BOM collapse",
+  "input": "　Boss﻿Orders　",
+  "expected": "boss orders",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "tabs and newlines collapse",
+  "input": "Rare\tCandy\n\nBox",
+  "expected": "rare candy box",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "a zero-width space is not whitespace and stays",
+  "input": "Ultra​Ball",
+  "expected": "ultra​ball",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "a zero-width joiner stays",
+  "input": "Ultra‍Ball",
+  "expected": "ultra‍ball",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "dotted capital I loses its dot",
+  "input": "İstanbul",
+  "expected": "istanbul",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "digits and punctuation pass through",
+  "input": "Pokégear 3.0 (Item)",
+  "expected": "pokegear 3.0 (item)",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "en space to hair space collapse",
+  "input": "a b c d",
+  "expected": "a b c d",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ },
+ {
+  "name": "line and paragraph separators collapse",
+  "input": "a b c",
+  "expected": "a b c",
+  "source": "decklist tests/unit/fold.test.ts + generator"
+ }
+]

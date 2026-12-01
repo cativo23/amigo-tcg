@@ -1,0 +1,50 @@
+[
+ {
+  "name": "uppercases a single letter",
+  "input": {
+   "mark": "j"
+  },
+  "expected": "J",
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "drops the string None",
+  "input": {
+   "mark": "None"
+  },
+  "expected": null,
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "a missing mark is dropped",
+  "input": {
+   "mark": null
+  },
+  "expected": null,
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "trims and uppercases",
+  "input": {
+   "mark": "  h "
+  },
+  "expected": "H",
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "two letters are dropped",
+  "input": {
+   "mark": "HH"
+  },
+  "expected": null,
+  "source": "decklist tests/unit/legality.test.ts"
+ },
+ {
+  "name": "an empty string is dropped",
+  "input": {
+   "mark": ""
+  },
+  "expected": null,
+  "source": "decklist tests/unit/legality.test.ts"
+ }
+]

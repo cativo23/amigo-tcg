@@ -1,0 +1,4468 @@
+[
+ {
+  "name": "59 cards is a size error that says how many to add",
+  "input": {
+   "deck": [
+    {
+     "s": "PAD",
+     "c": "0",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "1",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "2",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "3",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "4",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "5",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "6",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "7",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "8",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "9",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "10",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "11",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "12",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "13",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "14",
+     "q": 2
+    },
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 1 more card (59 of 60)."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "61 cards is a size error",
+  "input": {
+   "deck": [
+    {
+     "s": "PAD",
+     "c": "0",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "1",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "2",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "3",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "4",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "5",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "6",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "7",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "8",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "9",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "10",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "11",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "12",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "13",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "14",
+     "q": 4
+    },
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Remove 1 card (61 of 60)."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "five of one name across two printings is a copies error naming the card",
+  "input": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "SVI",
+     "c": "196",
+     "q": 2
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 55 more cards (5 of 60)."
+   },
+   {
+    "code": "copies",
+    "severity": "error",
+    "message": "More than 4 copies of: Ultra Ball.",
+    "names": [
+     "Ultra Ball"
+    ]
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "both halves of a Legendary Stadium count as one name",
+  "input": {
+   "deck": [
+    {
+     "s": "XX",
+     "c": "001",
+     "q": 3
+    },
+    {
+     "s": "XX",
+     "c": "002",
+     "q": 2
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 55 more cards (5 of 60)."
+   },
+   {
+    "code": "copies",
+    "severity": "error",
+    "message": "More than 4 copies of: Legendary Pyroduct.",
+    "names": [
+     "Legendary Pyroduct"
+    ]
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "a deck without a Basic Pokémon is a no-basic error",
+  "input": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 4
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 56 more cards (4 of 60)."
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "two different ACE SPEC cards are an ace-spec error",
+  "input": {
+   "deck": [
+    {
+     "s": "TWM",
+     "c": "165",
+     "q": 1
+    },
+    {
+     "s": "TWM",
+     "c": "163",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 58 more cards (2 of 60)."
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   },
+   {
+    "code": "ace-spec",
+    "severity": "error",
+    "message": "Only 1 ACE SPEC card is allowed in a deck."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "two different Radiant Pokémon are a radiant error",
+  "input": {
+   "deck": [
+    {
+     "s": "CRZ",
+     "c": "046",
+     "q": 1
+    },
+    {
+     "s": "PGO",
+     "c": "011",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 58 more cards (2 of 60)."
+   },
+   {
+    "code": "radiant",
+    "severity": "error",
+    "message": "Only 1 Radiant Pokémon is allowed in a deck."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "4 Greninja plus 1 Radiant Greninja is neither a copies nor a radiant error",
+  "input": {
+   "deck": [
+    {
+     "s": "SSP",
+     "c": "001",
+     "q": 4
+    },
+    {
+     "s": "CRZ",
+     "c": "046",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 55 more cards (5 of 60)."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "two copies of one Prism Star card is a prism error",
+  "input": {
+   "deck": [
+    {
+     "s": "XY",
+     "c": "001",
+     "q": 2
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 58 more cards (2 of 60)."
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   },
+   {
+    "code": "prism",
+    "severity": "error",
+    "message": "Only 1 copy of each Prism Star card: Lysandre Prism.",
+    "names": [
+     "Lysandre Prism"
+    ]
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "a card the index no longer has is an unavailable error and is not counted elsewhere",
+  "input": {
+   "deck": [
+    {
+     "s": "GONE",
+     "c": "001",
+     "q": 4
+    },
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "unavailable",
+    "severity": "error",
+    "message": "1 card no longer in the card list: GONE-001. Remove or replace."
+   },
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 59 more cards (1 of 60)."
+   }
+  ],
+  "source": "decklist tests/unit/validate.test.ts"
+ },
+ {
+  "name": "several unavailable cards are listed in deck order with a plural",
+  "input": {
+   "deck": [
+    {
+     "s": "GONE",
+     "c": "001",
+     "q": 1
+    },
+    {
+     "s": "GONE",
+     "c": "002",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "unavailable",
+    "severity": "error",
+    "message": "2 cards no longer in the card list: GONE-001, GONE-002. Remove or replace."
+   },
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 59 more cards (1 of 60)."
+   }
+  ],
+  "source": "generator"
+ },
+ {
+  "name": "an empty deck reports size and no-basic",
+  "input": {
+   "deck": [],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 60 more cards (0 of 60)."
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   }
+  ],
+  "source": "generator"
+ },
+ {
+  "name": "exactly one missing card says \"1 card\" in the singular",
+  "input": {
+   "deck": [
+    {
+     "s": "GONE",
+     "c": "001",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "unavailable",
+    "severity": "error",
+    "message": "1 card no longer in the card list: GONE-001. Remove or replace."
+   },
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 60 more cards (0 of 60)."
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   }
+  ],
+  "source": "generator"
+ },
+ {
+  "name": "two over-copied names are listed in first-seen order",
+  "input": {
+   "deck": [
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 5
+    },
+    {
+     "s": "XX",
+     "c": "001",
+     "q": 3
+    },
+    {
+     "s": "XX",
+     "c": "002",
+     "q": 2
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 50 more cards (10 of 60)."
+   },
+   {
+    "code": "copies",
+    "severity": "error",
+    "message": "More than 4 copies of: Ultra Ball, Legendary Pyroduct.",
+    "names": [
+     "Ultra Ball",
+     "Legendary Pyroduct"
+    ]
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   }
+  ],
+  "source": "generator"
+ },
+ {
+  "name": "a Prism Star name split over two printings is listed once",
+  "input": {
+   "deck": [
+    {
+     "s": "XY",
+     "c": "001",
+     "q": 1
+    },
+    {
+     "s": "XY",
+     "c": "001",
+     "q": 1
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [
+   {
+    "code": "size",
+    "severity": "error",
+    "message": "Add 58 more cards (2 of 60)."
+   },
+   {
+    "code": "no-basic",
+    "severity": "error",
+    "message": "Add at least 1 Basic Pokémon."
+   },
+   {
+    "code": "prism",
+    "severity": "error",
+    "message": "Only 1 copy of each Prism Star card: Lysandre Prism.",
+    "names": [
+     "Lysandre Prism"
+    ]
+   }
+  ],
+  "source": "generator"
+ },
+ {
+  "name": "a legal deck of 60 has no issues",
+  "input": {
+   "deck": [
+    {
+     "s": "PAD",
+     "c": "0",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "1",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "2",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "3",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "4",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "5",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "6",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "7",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "8",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "9",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "10",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "11",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "12",
+     "q": 4
+    },
+    {
+     "s": "PAD",
+     "c": "13",
+     "q": 3
+    },
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 1
+    },
+    {
+     "s": "SSP",
+     "c": "001",
+     "q": 4
+    }
+   ],
+   "cards": [
+    {
+     "n": "Zorua",
+     "f": "zorua",
+     "s": "JTG",
+     "c": "097",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "MEG",
+     "c": "131",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Ultra Ball",
+     "f": "ultra ball",
+     "s": "SVI",
+     "c": "196",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Unfair Stamp",
+     "f": "unfair stamp",
+     "s": "TWM",
+     "c": "165",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Secret Box",
+     "f": "secret box",
+     "s": "TWM",
+     "c": "163",
+     "i": "",
+     "k": "T",
+     "a": 1
+    },
+    {
+     "n": "Radiant Greninja",
+     "f": "radiant greninja",
+     "s": "CRZ",
+     "c": "046",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Radiant Charizard",
+     "f": "radiant charizard",
+     "s": "PGO",
+     "c": "011",
+     "i": "",
+     "k": "P",
+     "b": 1,
+     "r": 1
+    },
+    {
+     "n": "Greninja",
+     "f": "greninja",
+     "s": "SSP",
+     "c": "001",
+     "i": "",
+     "k": "P",
+     "b": 1
+    },
+    {
+     "n": "Lysandre Prism",
+     "f": "lysandre prism",
+     "s": "XY",
+     "c": "001",
+     "i": "",
+     "k": "T",
+     "x": 1
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "001",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Legendary Pyroduct",
+     "f": "legendary pyroduct",
+     "s": "XX",
+     "c": "002",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 0",
+     "f": "pad 0",
+     "s": "PAD",
+     "c": "0",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 1",
+     "f": "pad 1",
+     "s": "PAD",
+     "c": "1",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 2",
+     "f": "pad 2",
+     "s": "PAD",
+     "c": "2",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 3",
+     "f": "pad 3",
+     "s": "PAD",
+     "c": "3",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 4",
+     "f": "pad 4",
+     "s": "PAD",
+     "c": "4",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 5",
+     "f": "pad 5",
+     "s": "PAD",
+     "c": "5",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 6",
+     "f": "pad 6",
+     "s": "PAD",
+     "c": "6",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 7",
+     "f": "pad 7",
+     "s": "PAD",
+     "c": "7",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 8",
+     "f": "pad 8",
+     "s": "PAD",
+     "c": "8",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 9",
+     "f": "pad 9",
+     "s": "PAD",
+     "c": "9",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 10",
+     "f": "pad 10",
+     "s": "PAD",
+     "c": "10",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 11",
+     "f": "pad 11",
+     "s": "PAD",
+     "c": "11",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 12",
+     "f": "pad 12",
+     "s": "PAD",
+     "c": "12",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 13",
+     "f": "pad 13",
+     "s": "PAD",
+     "c": "13",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 14",
+     "f": "pad 14",
+     "s": "PAD",
+     "c": "14",
+     "i": "",
+     "k": "T"
+    },
+    {
+     "n": "Pad 15",
+     "f": "pad 15",
+     "s": "PAD",
+     "c": "15",
+     "i": "",
+     "k": "T"
+    }
+   ]
+  },
+  "expected": [],
+  "source": "generator"
+ },
+ {
+  "name": "the known valid 60-card deck has no issues against the real index",
+  "input": {
+   "deck": [
+    {
+     "s": "JTG",
+     "c": "097",
+     "q": 4
+    },
+    {
+     "s": "JTG",
+     "c": "098",
+     "q": 4
+    },
+    {
+     "s": "TWM",
+     "c": "095",
+     "q": 2
+    },
+    {
+     "s": "ASC",
+     "c": "155",
+     "q": 2
+    },
+    {
+     "s": "ASC",
+     "c": "142",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "116",
+     "q": 1
+    },
+    {
+     "s": "SFA",
+     "c": "039",
+     "q": 1
+    },
+    {
+     "s": "MEG",
+     "c": "088",
+     "q": 1
+    },
+    {
+     "s": "MEG",
+     "c": "114",
+     "q": 4
+    },
+    {
+     "s": "MEG",
+     "c": "119",
+     "q": 4
+    },
+    {
+     "s": "POR",
+     "c": "076",
+     "q": 1
+    },
+    {
+     "s": "SSP",
+     "c": "170",
+     "q": 2
+    },
+    {
+     "s": "PRE",
+     "c": "112",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "143",
+     "q": 1
+    },
+    {
+     "s": "TWM",
+     "c": "165",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "153",
+     "q": 3
+    },
+    {
+     "s": "TEF",
+     "c": "144",
+     "q": 4
+    },
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 3
+    },
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 3
+    },
+    {
+     "s": "ASC",
+     "c": "196",
+     "q": 2
+    },
+    {
+     "s": "PRE",
+     "c": "095",
+     "q": 2
+    },
+    {
+     "s": "JTG",
+     "c": "152",
+     "q": 2
+    },
+    {
+     "s": "DRI",
+     "c": "180",
+     "q": 2
+    },
+    {
+     "s": "CRI",
+     "c": "082",
+     "q": 1
+    },
+    {
+     "s": "MEE",
+     "c": "015",
+     "q": 8
+    }
+   ],
+   "cards": "golden"
+  },
+  "expected": [],
+  "source": "decklist tests/unit/validate.test.ts"
+ }
+]
