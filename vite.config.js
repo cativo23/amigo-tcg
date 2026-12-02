@@ -12,6 +12,8 @@ export default defineConfig({
                 'resources/css/ui.css',
                 'resources/css/decks.css',
                 'resources/js/decks.js',
+                'resources/css/decks-print.css',
+                'resources/js/decks-print.js',
                 'resources/css/collection.css',
                 'resources/css/set.css',
                 'resources/css/sets.css',

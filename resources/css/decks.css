@@ -20,6 +20,8 @@
 .dk-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
 .dk-act { font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
 .dk-act:hover { color: var(--color-ink); text-decoration-thickness: 2px; }
+/* A link styled as an action (the editor's Print) needs a box for the 44 px target and the shared baseline. */
+a.dk-act { display: inline-flex; align-items: center; }
 .dk-act--danger:hover { color: var(--color-danger); }
 
 .dk-empty { padding: clamp(40px, 8vw, 96px) var(--gutter) clamp(64px, 8vw, 120px); }

@@ -66,9 +66,9 @@ collection (D4); a deck card **can later be linked to a collection card**
 (D17), which needs the Decklist-index to catalogue mapping and is not in this
 phase (the deck tables reserve nothing for it).
 
-5. **Print sheet and deck order.** `M` — `/decks/{id}/print` with player fields
-   kept in the browser (D5), and Decklist's deck order (D23). 🚀 **Minor**
-   (parts 3, 4 and 5 ship together).
+Parts 3 to 5 (builder, sync and PTCGL text, print sheet) are merged and wait
+for their 🚀 **Minor** release together; `CHANGELOG.md [Unreleased]` holds them.
+
 6. **Retire Decklist.** `S` — ✋ take `decklist.cativo.dev` down (D6); declare
    that `/deck/[id]` links stop working and local decks need export/import.
 

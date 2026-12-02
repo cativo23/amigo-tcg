@@ -14,6 +14,13 @@ All notable changes to this project are documented here. Format follows
   account is needed; unreadable storage is backed up before it is overwritten,
   and a change in one tab never erases another tab's deck. Cards are listed in
   Decklist's deck order, with the `en-US` collation pinned on both sides.
+- A printable deck list at `/decks/{id}/print`, linked from the editor: the
+  tournament sheet (player box, Pokémon with set, number, mark and a box per
+  copy, Trainer and Energy merged by name, totals) in black on white, one page
+  on A4 or Letter. Print is enabled only at exactly 60 cards and says why
+  otherwise; other rule problems warn without blocking. Player name, ID,
+  birthdate, division and comment are typed on the page and kept only in this
+  browser (never sent, kept after logout, removed with "Clear player details").
 - Danger and warning colour tokens, and the `x-ui.field`, `x-ui.dialog` and
   `x-ui.notice` primitives.
 - Pokémon TCG Live text on the deck pages: paste a deck exported from the game

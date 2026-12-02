@@ -19,6 +19,7 @@
                 <h1 class="dk-title dk-ed-name" data-dk-title></h1>
                 <button type="button" class="dk-act" data-dk-rename>Rename</button>
                 <button type="button" class="dk-act" data-dk-export>Export for Pokémon TCG Live</button>
+                <a class="dk-act" href="{{ route('decks.print', ['id' => $id]) }}">Print</a>
             </div>
             <p class="dk-ed-count"><strong class="dk-mono" data-dk-count></strong></p>
         </div>

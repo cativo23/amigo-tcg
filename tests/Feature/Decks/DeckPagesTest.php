@@ -49,7 +49,15 @@ it('registers the deck routes before the collector catch-alls', function (): voi
     $uris = collect(Route::getRoutes()->getRoutes())->map(fn ($route): string => $route->uri())->values();
 
     expect($uris->search('decks'))->toBeLessThan($uris->search('{username}/sets'))
-        ->and($uris->search('decks/{id}'))->toBeLessThan($uris->search('{username}/{setTcgdexId}'));
+        ->and($uris->search('decks/{id}'))->toBeLessThan($uris->search('{username}/{setTcgdexId}'))
+        // A card page has three segments too: it would read /decks/x/print as collector "decks", set "x", card "print".
+        ->and($uris->search('decks/{id}/print'))->toBeInt()->toBeLessThan($uris->search('{username}/{setTcgdexId}/{localId}'));
+});
+
+it('links the editor to the deck\'s print page', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toMatch('~<a class="dk-act" href="'.preg_quote(route('decks.print', ['id' => 'abc_123-XYZ']), '~').'"[^>]*>Print</a>~');
 });
 
 it('has the landmarks: one visible h1, main#main, a skip link and a real title', function (string $uri, string $title, int $headings): void {
