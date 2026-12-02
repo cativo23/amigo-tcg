@@ -118,11 +118,11 @@ Route::middleware(['auth', 'throttle:deck-sync'])->group(function () {
         ->where('id', '[A-Za-z0-9_-]{1,64}')->name('decks.account.destroy');
 });
 
-// The deck builder. Both pages are shells for the browser's own decks, behind
-// features.decks (404 while it is off). Registered here for the same reason as
-// the index file above: /{username}/{setTcgdexId} would otherwise read
-// /decks/{id} as a collector "decks" with a set. The id pattern is the one the
-// database enforces on a deck's client_id.
+// The deck builder. Both pages are shells for the visitor's own decks,
+// registered here for the same reason as the index file above:
+// /{username}/{setTcgdexId} would otherwise read /decks/{id} as a collector
+// "decks" with a set. The id pattern is the one the database enforces on a
+// deck's client_id.
 Route::get('/decks', DecksIndex::class)->name('decks.index');
 Route::get('/decks/{id}', DecksShow::class)
     ->where('id', '[A-Za-z0-9_-]{1,64}')

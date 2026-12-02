@@ -20,8 +20,6 @@ final class Show extends Component
 
     public function mount(string $id): void
     {
-        abort_unless(config('features.decks'), 404);
-
         $this->id = $id;
     }
 
