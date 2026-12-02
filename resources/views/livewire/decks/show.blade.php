@@ -61,6 +61,7 @@
         'typePrompt' => 'Type a card name to search the Standard list.',
         'noMatch' => 'No Standard card matches “{query}”.',
         'found' => '{n} cards found',
+        'showMore' => 'Show more ({n} left)',
         'add' => 'Add',
         'remove' => 'Remove',
         'addLabel' => 'Add {name}, {set} {number}',
@@ -152,7 +153,11 @@
 
     <template data-dk-group>
         <section class="dk-ed-group">
-            <h3><span data-dk-group-name></span><span class="dk-mono" data-dk-group-count></span></h3>
+            <h3>
+                <button type="button" class="dk-ed-sec" aria-expanded="true" data-dk-group-toggle>
+                    <span data-dk-group-name></span><span class="dk-mono" data-dk-group-count></span><svg class="dk-ed-chev" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+                </button>
+            </h3>
             <ul class="dk-ed-results" data-dk-group-list></ul>
         </section>
     </template>

@@ -8,7 +8,7 @@ import { load, update, stash, unstash, startState, shouldReloadOnStorage } from 
 import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, setCards, sortedByEdit } from './decks/reducer.js';
 import { cleanName } from './decks/limits.js';
 import { deckView, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
-import { searchCards } from './decks/search.js';
+import { searchCards, nextBatch } from './decks/search.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
@@ -600,6 +600,12 @@ function boot(page) {
         const groupTemplate = $('template[data-dk-group]');
         let query = '';
         let foundTimer = null;
+        // Every match of the current query, and how many of them are drawn so far.
+        let found = [];
+        let shown = 0;
+        let moreObserver = null;
+        // Deck sections the player folded away. Not kept between visits: every page load starts with all open.
+        const collapsed = new Set();
         let focusSpec = null;
 
         const thumb = (el, card) => {
@@ -723,15 +729,28 @@ function boot(page) {
             issuesEl.replaceChildren(issues);
 
             const groups = [['P', view.sorted.pokemon], ['T', view.sorted.trainer], ['E', view.sorted.energy], ['gone', view.sorted.unavailable]];
+            // A section that empties forgets it was folded, so it comes back open.
+            for (const [kind, entries] of groups) if (!entries.length) collapsed.delete(kind);
             groupsEl.replaceChildren(...groups.filter(([, entries]) => entries.length).map(([kind, entries]) => {
                 const group = groupTemplate.content.firstElementChild.cloneNode(true);
+                group.dataset.kind = kind;
                 $('[data-dk-group-name]', group).textContent = copy.groups[kind];
                 $('[data-dk-group-count]', group).textContent = String(entries.reduce((n, e) => n + e.q, 0));
-                $('[data-dk-group-list]', group).replaceChildren(...entries.map((entry) => deckRow(entry, index.lookup(entry.s, entry.c))));
+                const list = $('[data-dk-group-list]', group);
+                list.id = `dk-group-${kind}`;
+                list.replaceChildren(...entries.map((entry) => deckRow(entry, index.lookup(entry.s, entry.c))));
+                const toggle = $('[data-dk-group-toggle]', group);
+                toggle.setAttribute('aria-controls', list.id);
+                showSection(group, !collapsed.has(kind));
 
                 return group;
             }));
         };
+
+        function showSection(group, open) {
+            $('[data-dk-group-toggle]', group).setAttribute('aria-expanded', String(open));
+            $('[data-dk-group-list]', group).hidden = !open;
+        }
 
         const renderResults = () => {
             if (notices.index) {
@@ -752,7 +771,8 @@ function boot(page) {
 
                 return;
             }
-            const found = searchCards(index.cards, query);
+            found = searchCards(index.cards, query);
+            shown = 0;
             if (!found.length) {
                 const none = document.createElement('p');
                 none.className = 'dk-ed-hint';
@@ -763,25 +783,57 @@ function boot(page) {
             }
             const ul = document.createElement('ul');
             ul.className = 'dk-ed-results';
-            for (const card of found) {
-                const li = resultTemplate.content.firstElementChild.cloneNode(true);
-                li.dataset.s = card.s;
-                li.dataset.c = card.c;
-                $('[data-dk-card-name]', li).textContent = card.n;
-                markAndCode(li, card, card);
-                thumb($('[data-dk-thumb]', li), card);
-                const add = $('[data-dk-add]', li);
-                add.textContent = copy.add;
-                add.setAttribute('aria-label', fill(copy.addLabel, { name: card.n, set: card.s, number: card.c }));
-                ul.append(li);
-            }
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'dk-ed-more';
+            more.dataset.dkMore = '';
             const status = document.createElement('p');
             status.className = 'sr-only';
             status.setAttribute('role', 'status');
-            results.replaceChildren(status, ul);
+            results.replaceChildren(status, ul, more);
+            drawMore();
             clearTimeout(foundTimer);
-            foundTimer = setTimeout(() => { status.textContent = fill(copy.found, { n: found.length }); }, 400);
+            const total = found.length;
+            foundTimer = setTimeout(() => { status.textContent = fill(copy.found, { n: total }); }, 400);
         };
+
+        const resultRow = (card) => {
+            const li = resultTemplate.content.firstElementChild.cloneNode(true);
+            li.dataset.s = card.s;
+            li.dataset.c = card.c;
+            $('[data-dk-card-name]', li).textContent = card.n;
+            markAndCode(li, card, card);
+            thumb($('[data-dk-thumb]', li), card);
+            const add = $('[data-dk-add]', li);
+            add.textContent = copy.add;
+            add.setAttribute('aria-label', fill(copy.addLabel, { name: card.n, set: card.s, number: card.c }));
+
+            return li;
+        };
+
+        /**
+         * Appends the next batch of matches to the drawn ones (rows already drawn, and the focus, stay put) and
+         * updates the Show more button. The button loads a batch on its own when it scrolls into view.
+         */
+        function drawMore({ focusFirst = false } = {}) {
+            const ul = $('.dk-ed-results', results);
+            const more = $('[data-dk-more]', results);
+            if (!ul || !more) return;
+            const { items, left } = nextBatch(found, shown);
+            const rows = items.map(resultRow);
+            ul.append(...rows);
+            shown += items.length;
+            more.textContent = fill(copy.showMore, { n: left });
+            more.hidden = left === 0;
+            if (focusFirst) $('[data-dk-add]', rows[0])?.focus();
+            moreObserver?.disconnect();
+            if (left > 0 && 'IntersectionObserver' in window) {
+                moreObserver = new IntersectionObserver((entries) => {
+                    if (entries.some((entry) => entry.isIntersecting)) drawMore();
+                });
+                moreObserver.observe(more);
+            }
+        }
 
         const restoreFocus = () => {
             if (!focusSpec) return;
@@ -837,6 +889,8 @@ function boot(page) {
             render({ results: false });
         };
         const add = (card, li = null) => {
+            // The card's section opens, so the change is in view.
+            collapsed.delete(card.k);
             let blocked;
             const saved = commit((c) => {
                 const result = addToDeck(c, id, card, index.lookup, now());
@@ -871,6 +925,21 @@ function boot(page) {
         narrow.addEventListener('change', syncPanels);
 
         page.addEventListener('click', (event) => {
+            const toggle = event.target.closest('[data-dk-group-toggle]');
+            if (toggle) {
+                const group = toggle.closest('[data-kind]');
+                const open = collapsed.has(group.dataset.kind);
+                if (open) collapsed.delete(group.dataset.kind);
+                else collapsed.add(group.dataset.kind);
+                showSection(group, open);
+
+                return;
+            }
+            if (event.target.closest('[data-dk-more]')) {
+                drawMore({ focusFirst: true });
+
+                return;
+            }
             const tab = event.target.closest('[data-dk-tab]');
             if (tab) {
                 ed.dataset.tab = tab.dataset.dkTab;

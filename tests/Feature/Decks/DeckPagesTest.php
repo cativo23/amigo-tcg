@@ -159,3 +159,18 @@ it('keeps the deck list import creating a new, named deck', function (): void {
         ->and($html)->toContain('id="dk-import-name"')
         ->and($html)->toMatch('~data-dk-import-confirm[^>]*>Create deck</button>~');
 });
+
+it('gives each deck section a header button that collapses it, with its name, count and state', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toMatch('~<template data-dk-group>\s*<section class="dk-ed-group">\s*<h3[^>]*>\s*<button type="button" class="dk-ed-sec" aria-expanded="true" data-dk-group-toggle>~')
+        ->and($html)->toMatch('~data-dk-group-toggle>.*?<span data-dk-group-name></span>.*?<span class="dk-mono" data-dk-group-count></span>.*?<svg[^>]*aria-hidden="true"~s')
+        ->and($html)->toMatch('~<ul class="dk-ed-results" data-dk-group-list></ul>~');
+});
+
+it('lets the search draw more results with a button that says how many are left', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toContain('"showMore":"Show more ({n} left)"')
+        ->and($html)->toContain('"found":"{n} cards found"');
+});

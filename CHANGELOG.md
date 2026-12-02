@@ -15,6 +15,12 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
+- The deck editor on a desktop screen: the search results and the deck each
+  fill the screen's height and scroll by themselves, so one never pushes the
+  other away. The deck's Pokémon, Trainer and Energy sections fold to their
+  header and card count, and open again when a card is added to them. Search
+  shows every match instead of the first 24, drawing the next 24 as the list
+  reaches its end, with a "Show more" button that says how many are left.
 - The print page's birthdate is a month list plus a typed day and year that
   move to the next box on their own, with today shown as a hint. Nothing
   prints or is kept until the three boxes form a real date; it is still kept

@@ -56,12 +56,18 @@ a.dk-act { display: inline-flex; align-items: center; }
 
 .dk-ed { display: grid; gap: var(--space-lg); padding: var(--space-md) var(--gutter) clamp(64px, 8vw, 120px); max-width: calc(1180px + 2 * var(--gutter)); }
 .dk-ed[data-tab="search"] .dk-ed-deck, .dk-ed[data-tab="deck"] .dk-ed-search { display: none; }
+/* Desktop: the editor fills the screen under the bar, and each pane is that tall and scrolls by itself, so a long
+   result list and a long deck never push each other away. A short window keeps a usable pane and scrolls the page. */
 @media (min-width: 900px) {
   .dk-ed-tabs { display: none; }
-  .dk-ed { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  [data-dk-editor]:not([hidden]) { display: flex; flex-direction: column; height: calc(100svh - var(--bar-h)); min-height: 560px; }
+  [data-dk-editor] .dk-ed-head { flex: none; }
+  .dk-ed { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); padding-bottom: var(--space-md); }
   .dk-ed[data-tab] .dk-ed-deck, .dk-ed[data-tab] .dk-ed-search { display: block; }
-  .dk-ed-search, .dk-ed-deck { position: relative; }
-  .dk-ed-search { position: sticky; top: calc(var(--bar-h) + 16px); }
+  /* The inline padding keeps focus rings inside the scroll box; the negative margin keeps the columns where they were. */
+  .dk-ed-search, .dk-ed-deck { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px; margin: 0 -6px; }
+  /* The search box stays at the top of its pane; it is opaque, so the results slide under it with no band to match. */
+  .dk-ed-search .dk-ed-field { position: sticky; top: 0; z-index: 2; }
 }
 
 .dk-ed-h2 { margin: 0 0 var(--space-sm); font: 820 1.15rem/1 var(--font-display); font-variation-settings: "wdth" 70; letter-spacing: -.005em; }
@@ -87,7 +93,22 @@ a.dk-act { display: inline-flex; align-items: center; }
 .dk-ed-check ul { margin: 0; padding-left: 1.1em; font-size: var(--text-sm); }
 .dk-ed-check p { margin: 0; font-size: var(--text-sm); font-weight: 600; }
 .dk-ed-group { margin-bottom: var(--space-lg); }
-.dk-ed-group h3 { display: flex; justify-content: space-between; margin: 0; padding-bottom: 6px; font: 700 var(--text-sm) var(--font-body); color: var(--color-ink-2); }
+.dk-ed-group h3 { margin: 0; }
+/* A section header is the button that folds the section; its count stays visible either way. */
+.dk-ed-sec { display: flex; align-items: center; gap: var(--space-xs); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-ink-2); font: 700 var(--text-sm) var(--font-body); text-align: left; cursor: pointer; }
+.dk-ed-sec > span:first-child { flex: 1 1 auto; }
+.dk-ed-sec:hover { color: var(--color-ink); }
+.dk-ed-sec:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.dk-ed-chev { flex: none; transition: transform var(--dur-fast) var(--ease-out); }
+.dk-ed-sec[aria-expanded="false"] .dk-ed-chev { transform: rotate(-90deg); }
+.dk-ed-group:has(.dk-ed-sec[aria-expanded="false"]) { margin-bottom: var(--space-xs); }
+.dk-ed-results[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .dk-ed-chev { transition: none; } }
+/* Search results come in batches; this loads the next one (it also loads on its own when it scrolls into view). */
+.dk-ed-more { display: block; width: 100%; min-height: 44px; margin: var(--space-sm) 0 var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 999px; background: var(--color-stock); color: var(--color-ink); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
+.dk-ed-more:hover { border-color: var(--color-ink); }
+.dk-ed-more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.dk-ed-more[hidden] { display: none; }
 .dk-ed-gone .dk-ed-card-name { color: var(--color-ink-2); }
 .dk-ed-skel { height: 62px; border-radius: 4px; background: var(--color-rule); margin-bottom: 8px; }
 .dk-ed-empty { padding: var(--space-lg) 0 var(--space-xl); max-width: 50ch; }
