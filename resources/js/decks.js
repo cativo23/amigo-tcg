@@ -383,7 +383,9 @@ function boot(page) {
                 return;
             }
             if (!index) {
-                checkEl.hidden = true;
+                // The check panel keeps its place while the index loads, so the cards do not drop when it arrives.
+                checkEl.hidden = deck.cards.length === 0;
+                $('[data-dk-issues]', checkEl).replaceChildren();
                 groupsEl.replaceChildren(...skeleton());
                 emptyEl.hidden = true;
                 const total = deck.cards.reduce((n, e) => n + e.q, 0);
@@ -532,11 +534,33 @@ function boot(page) {
             afterEdit(saved, blocked ? blockedMessage(blocked, card) : null);
         };
 
+        // Roving tabindex: the selected tab is the one stop in the tab order; arrows move between tabs.
+        const tabEls = [...page.querySelectorAll('[data-dk-tab]')];
+        const selectTab = (selected) => tabEls.forEach((b) => {
+            b.setAttribute('aria-selected', String(b === selected));
+            b.tabIndex = b === selected ? 0 : -1;
+        });
+        // The panels sit side by side from 900 px up, with the tabs hidden; only while the tabs show are they tab panels.
+        const panels = [...page.querySelectorAll('[data-dk-ed] > section[id^="dk-panel-"]')];
+        const narrow = window.matchMedia('(max-width: 899.98px)');
+        const syncPanels = () => panels.forEach((panel) => {
+            if (narrow.matches) {
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', panel.id.replace('dk-panel-', 'dk-tab-'));
+            } else {
+                panel.removeAttribute('role');
+                panel.setAttribute('aria-labelledby', panel.querySelector('h2')?.id ?? '');
+            }
+        });
+        selectTab(tabEls.find((b) => b.getAttribute('aria-selected') === 'true') ?? tabEls[0]);
+        syncPanels();
+        narrow.addEventListener('change', syncPanels);
+
         page.addEventListener('click', (event) => {
             const tab = event.target.closest('[data-dk-tab]');
             if (tab) {
                 ed.dataset.tab = tab.dataset.dkTab;
-                page.querySelectorAll('[data-dk-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+                selectTab(tab);
 
                 return;
             }
