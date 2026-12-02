@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Livewire\Auth\InviteRegistration;
 use App\Models\User;
 use App\Modules\Invites\Models\Invite;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\ResetPasswordQueued;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -49,7 +49,7 @@ test('a password reset link can be requested with the email in any case', functi
         ->call('sendPasswordResetLink')
         ->assertHasNoErrors();
 
-    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertSentTo($user, ResetPasswordQueued::class);
 });
 
 test('the password can be reset with the email typed in any case', function () {
@@ -58,7 +58,7 @@ test('the password can be reset with the email typed in any case', function () {
 
     Livewire::test('pages.auth.forgot-password')->set('email', 'ash@example.com')->call('sendPasswordResetLink');
 
-    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+    Notification::assertSentTo($user, ResetPasswordQueued::class, function ($notification) use ($user) {
         Livewire::test('pages.auth.reset-password', ['token' => $notification->token])
             ->set('email', 'Ash@EXAMPLE.com')
             ->set('password', 'new-password-123')

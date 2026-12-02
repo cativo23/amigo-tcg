@@ -38,16 +38,18 @@
     <ul>
         <li><strong>Hosting:</strong> the app, its database and your photos run on a server rented from Hetzner Online GmbH in Nuremberg, Germany (EU).</li>
         <li><strong>Email:</strong> feedback and account emails (such as email address confirmations, password resets and invitations) are sent through Resend, Inc., in the United States.</li>
+        <li><strong>Signup check:</strong> when signup is open to everyone, the signup form runs Cloudflare Turnstile (Cloudflare, Inc., in the United States) to tell people from scripts. Your browser loads it from Cloudflare, which receives your IP address and browser details such as its user agent; the app sends Cloudflare the check’s answer and your IP address to confirm it. Cloudflare says it uses these only to detect bots, not to identify, profile or target anyone.</li>
         <li><strong>Error reports:</strong> when something breaks, a report goes to a self-hosted Bugsink instance on my own server infrastructure. It includes the request that failed, which can contain other things you typed.</li>
         <li><strong>Debug records:</strong> a short-lived log of failed requests and errors, which can include your IP address, account name and email, and the request details. It is deleted within 3 days. Passwords you type are masked before either record is kept.</li>
         <li><strong>Card data and artwork:</strong> card images load directly from tcgdex (<code>assets.tcgdex.net</code>) and, for the few cards tcgdex has no image for, from TCGplayer (<code>tcgplayer-cdn.tcgplayer.com</code>), so your browser contacts their servers and they see your IP address.</li>
     </ul>
-    <p>Where data goes to the United States (Resend), the transfer relies on the EU–US Data Privacy Framework or the provider’s Standard Contractual Clauses. I don’t sell or share your data with anyone else.</p>
+    <p>Where data goes to the United States (Resend, Cloudflare), the transfer relies on the EU–US Data Privacy Framework or the provider’s Standard Contractual Clauses. I don’t sell or share your data with anyone else.</p>
 
     <h2>How long I keep it</h2>
     <ul>
         <li>Your account and collection: until you delete them.</li>
         <li>A login session: up to a year unless you log out; the “Remember me” cookie up to about 400 days.</li>
+        <li>Signup and password-reset limits: to slow down scripts, the app counts signup, password-reset and confirmation-email requests per IP address for up to an hour, then forgets them.</li>
         <li>Debug records: deleted within 3 days. Error reports: kept only as long as needed to fix the problem.</li>
         <li>Feedback emails: kept in my inbox for as long as needed to follow up.</li>
         <li>Reports and the emails about them: kept in my inbox for as long as needed to handle them and any objection.</li>

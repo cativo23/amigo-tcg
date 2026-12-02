@@ -4,11 +4,14 @@ use App\Livewire\Concerns\AcceptsTerms;
 use App\Livewire\Concerns\ScreensAge;
 use App\Models\User;
 use App\Settings\RegistrationSettings;
+use App\Support\SignupGuard;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new #[Layout('layouts.guest')] class extends Component
@@ -23,6 +26,16 @@ new #[Layout('layouts.guest')] class extends Component
     public string $password_confirmation = '';
 
     public bool $registrationOpen;
+
+    /** Hidden from people; a script that fills every field fills this too. */
+    public string $website = '';
+
+    /** When the form was shown; locked so the browser cannot move it. */
+    #[Locked]
+    public int $formStartedAt = 0;
+
+    /** The token the challenge widget hands over; checked on submit. */
+    public ?string $captchaToken = null;
 
     /**
      * The single place this is read in this file — mount() and
@@ -40,6 +53,7 @@ new #[Layout('layouts.guest')] class extends Component
 
     public function mount(): void
     {
+        $this->formStartedAt = now()->getTimestamp();
         $this->registrationOpen = $this->currentRegistrationOpen();
     }
 
@@ -55,15 +69,26 @@ new #[Layout('layouts.guest')] class extends Component
         // re-reads the real setting server-side, every time.
         abort_unless($this->currentRegistrationOpen(), 403);
 
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'username' => User::usernameRules(),
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
-            ...$this->termsRules(),
-        ], $this->termsMessages());
+        // A challenge token works once and is spent by the guard, so any
+        // refusal from here on, the guard's or the form's, needs a new one.
+        try {
+            app(SignupGuard::class)->check((string) request()->ip(), $this->website, $this->formStartedAt, $this->captchaToken);
 
-        $this->screenAge();
+            $validated = $this->validate([
+                'name' => ['required', 'string', 'max:255'],
+                'username' => User::usernameRules(),
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+                'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
+                ...$this->termsRules(),
+            ], $this->termsMessages());
+
+            $this->screenAge();
+        } catch (ValidationException $e) {
+            $this->captchaToken = null;
+            $this->dispatch('signup-captcha-reset');
+
+            throw $e;
+        }
 
         unset($validated['terms_accepted']);
         $validated['password'] = Hash::make($validated['password']);
@@ -131,7 +156,13 @@ new #[Layout('layouts.guest')] class extends Component
 
             @include('partials.signup-age-fields')
 
+            @include('partials.signup-honeypot')
+
+            @include('partials.signup-captcha')
+
             @include('partials.signup-terms-acceptance')
+
+            <x-input-error :messages="$errors->get('form')" class="mt-4" />
 
             <div class="flex items-center justify-end mt-4">
                 <a class="nw-link underline text-sm rounded-md" href="{{ route('login') }}" wire:navigate>

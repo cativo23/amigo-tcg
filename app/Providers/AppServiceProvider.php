@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Support\Captcha\CaptchaVerifier;
+use App\Support\Captcha\PassThroughCaptchaVerifier;
+use App\Support\Captcha\TurnstileVerifier;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -23,7 +26,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The secret alone turns the check on, so a missing site key can
+        // never switch it off: the form then has no widget to answer and says
+        // signup is unavailable. With no secret there is no check (local,
+        // tests, CI).
+        $this->app->bind(CaptchaVerifier::class, function (): CaptchaVerifier {
+            $secret = config('services.turnstile.secret_key');
+
+            return is_string($secret) && $secret !== ''
+                ? new TurnstileVerifier($secret)
+                : new PassThroughCaptchaVerifier;
+        });
     }
 
     /**

@@ -19,8 +19,14 @@ All notable changes to this project are documented here. Format follows
   minute and 6 an hour per member, 10 an hour per network address); over the
   limit, the page says when to try again and an email change is not saved.
 - The privacy policy lists the terms acceptance record, reports about
-  content and the email address confirmation, with their purpose and how
-  long they are kept.
+  content, the email address confirmation, the Cloudflare Turnstile signup
+  check and the hour-long per-address request counts, with their purpose and
+  how long they are kept.
+- Open signup resists scripts: each network address gets 5 signup attempts
+  an hour (every attempt counts), a hidden field and a minimum fill time
+  catch simple bots, and, once its keys are set, a Cloudflare Turnstile check
+  must pass. Forgot-password is limited to 5 requests an hour per network
+  address. Refusals say when to try again; no limit locks an account.
 - Signing up now needs a tick in "I accept the Terms of use and have read the
   Privacy policy", on both the open and the invite form. The account records
   which terms version was accepted, when, and how (at signup, or by notice for
@@ -28,6 +34,9 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
+- Forgot-password gives the same answer, just as fast, whether or not an
+  account uses the address (the reset email is now sent from the queue), so
+  the form no longer tells anyone which addresses have accounts.
 - The terms of use say what is not allowed, how anyone can report content
   (with or without an account), how fast reports are confirmed, how removals
   are explained and can be objected to, and what happens to repeat breaches.
@@ -72,6 +81,11 @@ All notable changes to this project are documented here. Format follows
   goes through the queue (Horizon). The resend limits use the cache store
   (`redis` in production) and can be tuned with
   `TCGVAULT_VERIFY_RESEND_PER_MINUTE`, `_PER_HOUR` and `_PER_IP_HOUR`.
+- New, empty `.env` keys `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`: with
+  no secret the challenge is off, which is fine while registration is closed;
+  set both before it opens (part 5's pre-flight). Limits are tunable with
+  `TCGVAULT_SIGNUP_PER_IP_HOUR`, `TCGVAULT_FORGOT_PER_IP_HOUR` and
+  `TCGVAULT_SIGNUP_MIN_FILL_SECONDS`.
 - Set `amigotcg.terms.version` and `amigotcg.terms.effective_at` (release day
   plus 30) in the release PR, then email members the new terms that day. On
   or after the effective date run
