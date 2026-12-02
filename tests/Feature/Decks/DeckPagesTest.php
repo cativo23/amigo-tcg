@@ -141,3 +141,21 @@ it('gives the deck list a back control to the signed-in user\'s own collection',
 
     expect(backControls($html))->toBe([[route('gallery.index', ['username' => $user->username]), 'Your collection']]);
 });
+
+it('lets the editor import Pokémon TCG Live text to replace the deck, with no name to give', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toMatch('~<button type="button" class="dk-act" data-dk-import>Import from Pokémon TCG Live</button>~')
+        ->and($html)->toMatch('~<dialog[^>]*id="dk-import"~')
+        ->and($html)->toContain('id="dk-import-text"')
+        ->and($html)->toMatch('~data-dk-import-confirm[^>]*>Replace deck</button>~')
+        ->and($html)->not->toContain('id="dk-import-name"');
+});
+
+it('keeps the deck list import creating a new, named deck', function (): void {
+    $html = (string) $this->get('/decks')->getContent();
+
+    expect($html)->toMatch('~<dialog[^>]*id="dk-import"~')
+        ->and($html)->toContain('id="dk-import-name"')
+        ->and($html)->toMatch('~data-dk-import-confirm[^>]*>Create deck</button>~');
+});

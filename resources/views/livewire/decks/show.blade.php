@@ -18,6 +18,7 @@
             <div class="dk-ed-titlerow">
                 <h1 class="dk-title dk-ed-name" data-dk-title></h1>
                 <button type="button" class="dk-act" data-dk-rename>Rename</button>
+                <button type="button" class="dk-act" data-dk-import>Import from Pokémon TCG Live</button>
                 <button type="button" class="dk-act" data-dk-export>Export for Pokémon TCG Live</button>
                 <a class="dk-act" href="{{ route('decks.print', ['id' => $id]) }}">Print</a>
             </div>
@@ -78,6 +79,22 @@
         'groups' => ['P' => 'Pokémon', 'T' => 'Trainer', 'E' => 'Energy', 'gone' => 'No longer in the card list'],
         'nameEmpty' => 'Give the deck a name.',
         'titleSuffix' => ' · Decks · AMIGO TCG',
+        'import' => [
+            'needIndex' => 'The card list is still loading. Try again in a moment.',
+            'errors' => [
+                'empty' => 'Paste the deck text first.',
+                'too-large' => 'That text is too long to be a deck.',
+                'no-cards' => 'No card lines found. A line looks like “4 Ultra Ball MEG 131”.',
+            ],
+            'via' => ['set' => 'Matched by set and number', 'name' => 'Matched by name only, check the printing', 'none' => 'Not matched'],
+            'confirm' => [
+                'nothing' => 'No card matched, so there is nothing to import.',
+                'button' => ['create' => 'Create deck', 'replace' => 'Replace deck'],
+                'replaces' => ['one' => 'Replaces the {n} card in this deck.', 'other' => 'Replaces the {n} cards in this deck.'],
+            ],
+            'announce' => 'Preview ready',
+            'replaced' => 'Deck replaced',
+        ],
         'export' => [
             'needIndex' => 'The card list is still loading. Try again in a moment.',
             'empty' => 'This deck has no cards to export yet.',
@@ -91,6 +108,8 @@
     @auth
         @include('livewire.decks.partials.account')
     @endauth
+
+    @include('livewire.decks.partials.import-dialog', ['mode' => 'replace'])
 
     <x-ui.dialog id="dk-export" title="Export for Pokémon TCG Live">
         <p class="dk-dialog-text" data-dk-export-note hidden></p>

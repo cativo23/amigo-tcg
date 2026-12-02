@@ -5,7 +5,7 @@
 // Every piece of text a visitor saved (a deck name) is written with textContent, never as HTML.
 import { createIndexLoader } from './decks/index-loader.js';
 import { load, update, stash, unstash, startState, shouldReloadOnStorage } from './decks/store.js';
-import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, sortedByEdit } from './decks/reducer.js';
+import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, setCards, sortedByEdit } from './decks/reducer.js';
 import { cleanName } from './decks/limits.js';
 import { deckView, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
 import { searchCards } from './decks/search.js';
@@ -13,7 +13,7 @@ import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
 import { parseImport, importSummary, exportText } from './decks/ptcgl.js';
-import { previewRows } from './decks/import-view.js';
+import { previewRows, confirmCopy } from './decks/import-view.js';
 import { readCache, writeCache, diffDecks, addPending, mergeAccount, mergeCaches, flush, createAccountClient, cacheKey } from './decks/account-store.js';
 import { promptFor, onDeviceOnly, keep, afterAdd, syncPayload } from './decks/sync.js';
 
@@ -333,6 +333,94 @@ function boot(page) {
     if (user) loadAccount();
 
     // ================= /decks =================
+    /**
+     * The import dialog (partials/import-dialog): paste, preview every line, confirm. The form's data-mode says
+     * what confirming does: 'create' a new named deck on the list, 'replace' the open deck's cards in the editor.
+     * Pasted text only reaches the page through textContent.
+     */
+    function wireImport({ deckCards, onConfirm }) {
+        const dialog = $('#dk-import');
+        const form = $('[data-dk-import-form]', dialog);
+        const mode = form.dataset.mode;
+        const text = $('#dk-import-text');
+        const error = $('[data-dk-import-error]', dialog);
+        const result = $('[data-dk-import-result]', dialog);
+        const lines = $('[data-dk-import-lines]', dialog);
+        const name = $('#dk-import-name');
+        const confirm = $('[data-dk-import-confirm]', dialog);
+        let preview = null;
+
+        const fail = (message) => {
+            error.textContent = message;
+            error.hidden = false;
+            result.hidden = true;
+            preview = null;
+        };
+        const runPreview = () => {
+            error.hidden = true;
+            if (!index) {
+                fail(copy.import.needIndex);
+
+                return;
+            }
+            const parsed = parseImport(text.value, index.cards);
+            if (parsed.error && parsed.lines.length === 0) {
+                fail(copy.import.errors[parsed.error]);
+
+                return;
+            }
+            preview = parsed;
+            lines.replaceChildren(...previewRows(parsed, copy.import).map((row) => {
+                const li = document.createElement('li');
+                li.dataset.state = row.state;
+                const qty = document.createElement('span');
+                qty.className = 'dk-import-qty';
+                qty.textContent = row.qty;
+                const label = document.createElement('span');
+                label.className = 'dk-import-name';
+                label.textContent = row.name;
+                const state = document.createElement('span');
+                state.className = 'dk-import-state';
+                state.textContent = row.label;
+                li.append(qty, label, state);
+
+                return li;
+            }));
+            const nothing = parsed.acceptedTotal === 0;
+            const words = confirmCopy(parsed, { mode, deckCards: deckCards() }, copy.import.confirm);
+            $('[data-dk-import-summary]', dialog).textContent = words.summary;
+            confirm.textContent = words.button;
+            confirm.hidden = nothing;
+            if (name) name.closest('.ui-field').hidden = nothing;
+            result.hidden = false;
+            announce(copy.import.announce);
+        };
+        page.addEventListener('click', (event) => {
+            const opener = event.target.closest('[data-dk-import]');
+            if (!opener) return;
+            text.value = '';
+            error.hidden = true;
+            result.hidden = true;
+            if (name) name.value = copy.import.defaultName;
+            preview = null;
+            openDialog(dialog, opener);
+            text.focus();
+        });
+        $('[data-dk-import-preview]', dialog).addEventListener('click', runPreview);
+        text.addEventListener('input', () => {
+            // A preview of text that has since changed would import a different deck from the one shown.
+            preview = null;
+            result.hidden = true;
+        });
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!preview || preview.acceptedTotal === 0) return;
+            const confirmed = preview;
+            closeDialog(dialog);
+            onConfirm(confirmed, name ? name.value : '');
+        });
+    }
+
     function list() {
         const listEl = $('[data-dk-list]');
         const emptyEl = $('[data-dk-empty]');
@@ -469,83 +557,14 @@ function boot(page) {
         });
 
         // ---- import from Pokémon TCG Live: paste, preview every line, then create the deck
-        const importDialog = $('#dk-import');
-        const importText = $('#dk-import-text');
-        const importError = $('[data-dk-import-error]', importDialog);
-        const importResult = $('[data-dk-import-result]', importDialog);
-        const importLines = $('[data-dk-import-lines]', importDialog);
-        const importName = $('#dk-import-name');
-        const importCreate = $('[data-dk-import-create]', importDialog);
-        let preview = null;
-
-        const importFail = (message) => {
-            importError.textContent = message;
-            importError.hidden = false;
-            importResult.hidden = true;
-            preview = null;
-        };
-        const runPreview = () => {
-            importError.hidden = true;
-            if (!index) {
-                importFail(copy.import.needIndex);
-
-                return;
-            }
-            const result = parseImport(importText.value, index.cards);
-            if (result.error && result.lines.length === 0) {
-                importFail(copy.import.errors[result.error]);
-
-                return;
-            }
-            preview = result;
-            importLines.replaceChildren(...previewRows(result, copy.import).map((row) => {
-                const li = document.createElement('li');
-                li.dataset.state = row.state;
-                const qty = document.createElement('span');
-                qty.className = 'dk-import-qty';
-                qty.textContent = row.qty;
-                const name = document.createElement('span');
-                name.className = 'dk-import-name';
-                name.textContent = row.name;
-                const state = document.createElement('span');
-                state.className = 'dk-import-state';
-                state.textContent = row.label;
-                li.append(qty, name, state);
-
-                return li;
-            }));
-            const nothing = result.acceptedTotal === 0;
-            $('[data-dk-import-summary]', importDialog).textContent = nothing ? copy.import.nothing : importSummary(result);
-            importCreate.hidden = nothing;
-            importName.closest('.ui-field').hidden = nothing;
-            importResult.hidden = false;
-            announce(copy.import.announce);
-        };
-        page.addEventListener('click', (event) => {
-            const opener = event.target.closest('[data-dk-import]');
-            if (!opener) return;
-            importText.value = '';
-            importError.hidden = true;
-            importResult.hidden = true;
-            importName.value = copy.import.defaultName;
-            preview = null;
-            openDialog(importDialog, opener);
-            importText.focus();
-        });
-        $('[data-dk-import-preview]', importDialog).addEventListener('click', runPreview);
-        importText.addEventListener('input', () => {
-            // A preview of text that has since changed would create a different deck from the one shown.
-            preview = null;
-            importResult.hidden = true;
-        });
-        $('[data-dk-import-form]', importDialog).addEventListener('submit', (event) => {
-            event.preventDefault();
-            if (!preview || preview.acceptedTotal === 0) return;
-            const id = newId();
-            commit((c) => createDeck(c, { id, name: cleanName(importName.value, copy.import.defaultName), cards: preview.deck }, now()));
-            closeDialog(importDialog);
-            if (!memory.saved) stash(window, memory.collection);
-            window.location.assign(`${page.dataset.editorBase}/${encodeURIComponent(id)}`);
+        wireImport({
+            deckCards: () => 0,
+            onConfirm: (preview, name) => {
+                const id = newId();
+                commit((c) => createDeck(c, { id, name: cleanName(name, copy.import.defaultName), cards: preview.deck }, now()));
+                if (!memory.saved) stash(window, memory.collection);
+                window.location.assign(`${page.dataset.editorBase}/${encodeURIComponent(id)}`);
+            },
         });
 
         $('[data-dk-delete-confirm]', deleteDialog).addEventListener('click', () => {
@@ -916,6 +935,21 @@ function boot(page) {
         input.addEventListener('input', () => {
             query = input.value;
             renderResults();
+        });
+
+        // ---- import from Pokémon TCG Live: the text replaces every card in this deck; its name and link stay
+        wireImport({
+            deckCards: () => {
+                const deck = findDeck(memory.collection, id);
+
+                return deck.found ? deck.deck.cards.reduce((n, e) => n + e.q, 0) : 0;
+            },
+            onConfirm: (preview) => {
+                commit((c) => setCards(c, id, preview.deck, now()));
+                say('');
+                render();
+                announce(copy.import.replaced);
+            },
         });
 
         // ---- export for Pokémon TCG Live
