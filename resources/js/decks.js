@@ -609,7 +609,7 @@ function boot(page) {
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let query = '';
         // The kind filter: '' for every kind, or 'P', 'T', 'E'.
-        let kind = '';
+        let kindFilter = '';
         let issuesOpen = false;
         // The printing just added, so its deck row can be shown and briefly marked.
         let addedKey = null;
@@ -841,12 +841,12 @@ function boot(page) {
 
                 return;
             }
-            if (query.trim() === '' && !kind) {
+            if (query.trim() === '' && !kindFilter) {
                 results.replaceChildren(...emptySearch());
 
                 return;
             }
-            found = searchCards(index.cards, query, { kind });
+            found = searchCards(index.cards, query, { kind: kindFilter });
             drawnQuery = query;
             if (!found.length) {
                 const none = document.createElement('p');
@@ -906,13 +906,13 @@ function boot(page) {
             const badge = $('[data-dk-badge]', li);
             badge.hidden = q === 0;
             if (q) {
-                const shown = document.createElement('span');
-                shown.setAttribute('aria-hidden', 'true');
-                shown.textContent = String(q);
+                const digits = document.createElement('span');
+                digits.setAttribute('aria-hidden', 'true');
+                digits.textContent = String(q);
                 const said = document.createElement('span');
                 said.className = 'sr-only';
                 said.textContent = fill(copy.inDeck, { n: q });
-                badge.replaceChildren(shown, said);
+                badge.replaceChildren(digits, said);
             }
             const sub = $('[data-dk-sub]', li);
             const add = $('[data-dk-add]', li);
@@ -1038,12 +1038,18 @@ function boot(page) {
         };
 
         // ---- the deck actions disclosure (import, export): Escape or a click elsewhere closes it, focus goes back
-        // to its button. It stays open while a dialog it opened is up, so that dialog can return focus to the item.
+        // to its button. It stays open while a dialog it opened is up; when that dialog closes, the menu closes
+        // too and the focus lands on the menu's button (a tick later, after the dialog has handed focus back).
         const setActions = (open, { focus = false } = {}) => {
             actionsList.hidden = !open;
             actionsButton.setAttribute('aria-expanded', String(open));
             if (!open && focus) actionsButton.focus();
         };
+        for (const dialog of [$('#dk-import'), $('#dk-export')]) {
+            dialog?.addEventListener('close', () => setTimeout(() => {
+                if (!actionsList.hidden) setActions(false, { focus: true });
+            }));
+        }
         document.addEventListener('click', (event) => {
             if (!actionsList.hidden && !event.target.closest('.dk-menu') && !event.target.closest('dialog')) setActions(false);
         });
@@ -1053,7 +1059,7 @@ function boot(page) {
         });
 
         const chooseKind = (chip) => {
-            kind = chip.dataset.dkKind;
+            kindFilter = chip.dataset.dkKind;
             page.querySelectorAll('[data-dk-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b === chip)));
             renderResults();
             results.scrollTop = 0;

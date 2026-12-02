@@ -200,7 +200,9 @@ it('shows the count, Print, a status line with a disclosure for more issues, and
     $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
 
     expect($editor)->toMatch('~<p class="dk-total"><strong data-dk-count></strong> <span class="dk-total-of">/ 60</span><span class="sr-only"> cards</span></p>~')
-        ->and($editor)->toMatch('~<p class="dk-status" data-dk-status hidden>.*?<span data-dk-status-text></span>\s*<button type="button" class="dk-status-more" aria-expanded="false" aria-controls="dk-issues" data-dk-status-more hidden></button>\s*</p>\s*<ul class="dk-issues" id="dk-issues" data-dk-issues hidden></ul>~s')
+        // dk-ed-status, not dk-status: that one is the deck list's per-row status, with its own warning colour.
+        ->and($editor)->toMatch('~<p class="dk-ed-status" data-dk-status hidden>.*?<span data-dk-status-text></span>\s*<button type="button" class="dk-ed-status-more" aria-expanded="false" aria-controls="dk-issues" data-dk-status-more hidden></button>\s*</p>\s*<ul class="dk-ed-issues" id="dk-issues" data-dk-issues hidden></ul>~s')
+        ->and($editor)->not->toMatch('~class="dk-status[" ]~')
         ->and($editor)->toMatch('~<div class="dk-strip" aria-hidden="true"><i data-dk-strip></i></div>~');
 });
 
@@ -229,6 +231,38 @@ it('puts the phone view switch in a bottom bar with the count, outside the tabli
     $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
 
     expect($editor)->toMatch('~<div class="dk-ed-dock">\s*<p class="dk-dock-count"><strong data-dk-tab-count></strong><span>/60</span></p>.*?<div class="dk-ed-tabs" role="tablist" aria-label="Builder view">\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-search" aria-selected="true" aria-controls="dk-panel-search" data-dk-tab="search">Search</button>\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-deck" aria-selected="false" aria-controls="dk-panel-deck" data-dk-tab="deck">Deck</button>\s*</div>\s*</div>~s');
+});
+
+it('keeps the "cannot add" note outside both views, so a phone shows it on the Deck view too', function (): void {
+    $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
+
+    expect(substr_count($editor, 'data-dk-flash'))->toBe(1)
+        ->and($editor)->toMatch('~id="dk-panel-deck".*?</section>\s*</div>\s*<div class="dk-ed-flash" data-dk-flash></div>~s');
+});
+
+it('styles every dk- class the deck views use, so a rule removed from one page cannot orphan another', function (): void {
+    $css = file_get_contents(resource_path('css/decks.css')).file_get_contents(resource_path('css/decks-print.css'));
+    $used = [];
+    foreach (glob(resource_path('views/livewire/decks/{,partials/}*.blade.php'), GLOB_BRACE) as $view) {
+        preg_match_all('~class="([^"]*)"~', (string) file_get_contents($view), $m);
+        foreach ($m[1] as $list) {
+            foreach (preg_split('~\s+~', trim($list)) as $class) {
+                if (str_starts_with($class, 'dk-')) {
+                    $used[$class][] = basename($view);
+                }
+            }
+        }
+    }
+
+    // Section names on the print page that only name a region; no rule has ever styled them.
+    $nameOnly = ['dk-pr-player', 'dk-pr-preview'];
+    $unstyled = array_values(array_filter(
+        array_keys($used),
+        fn (string $class): bool => ! in_array($class, $nameOnly, true) && ! preg_match('~\.'.preg_quote($class, '~').'(?![\w-])~', $css),
+    ));
+
+    expect($used)->not->toBeEmpty()
+        ->and($unstyled)->toBe([]);
 });
 
 it('carries the copy the new editor needs', function (): void {

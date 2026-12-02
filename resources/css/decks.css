@@ -22,8 +22,6 @@
 .dk-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
 .dk-act { font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
 .dk-act:hover { color: var(--color-ink); text-decoration-thickness: 2px; }
-/* A link styled as an action (the editor's Print) needs a box for the 44 px target and the shared baseline. */
-a.dk-act { display: inline-flex; align-items: center; }
 .dk-act--danger:hover { color: var(--color-danger); }
 
 .dk-empty { padding: clamp(40px, 8vw, 96px) var(--gutter) clamp(64px, 8vw, 120px); }
@@ -72,6 +70,8 @@ a.dk-act { display: inline-flex; align-items: center; }
 .dk-pip { flex: none; width: 11px; height: 11px; fill: currentColor; opacity: .75; }
 
 .dk-ed-results-wrap { min-height: 202px; margin-top: var(--space-md); }  /* the skeleton's height */
+/* Also the print page's section headings. */
+.dk-ed-h2 { margin: 0 0 var(--space-sm); font: 820 1.15rem/1 var(--font-display); font-variation-settings: "wdth" 70; letter-spacing: -.005em; }
 .dk-ed-hint { margin: var(--space-md) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
 .dk-ed-suggest { margin-top: var(--space-md); }
 .dk-ed-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg) var(--space-sm); }
@@ -124,17 +124,17 @@ a.dk-act { display: inline-flex; align-items: center; }
 .dk-print:hover { background: var(--color-ink-2); }
 .dk-print:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* Legal reads in plain ink (green stays price-only); an issue in the warning colour, as text and icon. */
-.dk-status { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 6px 0 0; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
-.dk-status[hidden] { display: none; }
-.dk-status svg { flex: none; }
-.dk-status[data-state="ok"] .dk-status-warn, .dk-status[data-state="warn"] .dk-status-ok { display: none; }
-.dk-status[data-state="warn"] { color: var(--color-warning); }
-.dk-status-more { position: relative; flex: none; height: 28px; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 var(--text-xs) var(--font-mono); cursor: pointer; }
-.dk-status-more::after { content: ''; position: absolute; inset: -8px; }
-.dk-status-more[hidden] { display: none; }
-.dk-status-more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.dk-issues { margin: 6px 0 0; padding: 10px 12px 10px 30px; border-radius: 10px; background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); }
-.dk-issues[hidden] { display: none; }
+.dk-ed-status { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 6px 0 0; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
+.dk-ed-status[hidden] { display: none; }
+.dk-ed-status svg { flex: none; }
+.dk-ed-status[data-state="ok"] .dk-ed-status-warn, .dk-ed-status[data-state="warn"] .dk-ed-status-ok { display: none; }
+.dk-ed-status[data-state="warn"] { color: var(--color-warning); }
+.dk-ed-status-more { position: relative; flex: none; height: 28px; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 var(--text-xs) var(--font-mono); cursor: pointer; }
+.dk-ed-status-more::after { content: ''; position: absolute; inset: -8px; }
+.dk-ed-status-more[hidden] { display: none; }
+.dk-ed-status-more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.dk-ed-issues { margin: 6px 0 0; padding: 10px 12px 10px 30px; border-radius: 10px; background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); }
+.dk-ed-issues[hidden] { display: none; }
 .dk-strip { height: 3px; margin-top: var(--space-sm); overflow: hidden; border-radius: 2px; background: var(--color-rule); }
 .dk-strip i { display: block; height: 100%; background: var(--color-ink-2); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--ease-out); }
 .dk-panel--full .dk-strip i { background: var(--color-ink); }
@@ -194,8 +194,8 @@ a.dk-act { display: inline-flex; align-items: center; }
 .dk-dock-count span { font-size: .8rem; color: var(--color-muted); letter-spacing: 0; }
 .dk-dock-status { display: inline-flex; }
 .dk-dock-status svg { display: none; }
-.dk-dock-status[data-state="ok"] .dk-status-ok { display: block; color: var(--color-ink); }
-.dk-dock-status[data-state="warn"] .dk-status-warn { display: block; color: var(--color-warning); }
+.dk-dock-status[data-state="ok"] .dk-ed-status-ok { display: block; color: var(--color-ink); }
+.dk-dock-status[data-state="warn"] .dk-ed-status-warn { display: block; color: var(--color-warning); }
 .dk-ed-tabs { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--color-rule-2); border-radius: 999px; }
 .dk-ed-tab { min-width: 84px; min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--color-ink-2); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
 .dk-ed-tab[aria-selected="true"] { background: var(--color-ink); color: var(--color-stock); }
@@ -214,7 +214,10 @@ a.dk-act { display: inline-flex; align-items: center; }
      column where it was. */
   .dk-ed-results-wrap { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scroll-padding-top: var(--space-sm); margin: var(--space-xs) -10px 0; padding: var(--space-sm) 10px var(--space-lg); }
   .dk-ed-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--space-lg) 18px; }
-  .dk-ed-flash { position: absolute; bottom: var(--space-md); }
+  /* Over the foot of the search column: the gutter on the left, the panel and the gap on the right. */
+  .dk-ed-flash { left: var(--gutter); right: calc(var(--gutter) + clamp(380px, 34vw, 480px) + 28px); bottom: var(--space-lg); display: flex; justify-content: center; width: auto; max-width: none; transform: none; pointer-events: none; }
+  .dk-ed-flash:empty { display: none; }
+  .dk-ed-flash .ui-notice { pointer-events: auto; }
   .dk-panel { min-height: 0; }
   .dk-panel-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scroll-padding-top: 52px; }
   .dk-ed-group h3 { position: sticky; top: 0; z-index: 2; }

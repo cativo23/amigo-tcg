@@ -34,7 +34,6 @@
                     </div>
                 </div>
                 <div class="dk-ed-results-wrap" data-dk-results></div>
-                <div class="dk-ed-flash" data-dk-flash></div>
             </section>
 
             <section class="dk-panel" id="dk-panel-deck" aria-labelledby="dk-title">
@@ -61,13 +60,13 @@
                             <span>Print</span>
                         </a>
                     </div>
-                    <p class="dk-status" data-dk-status hidden>
-                        <svg class="dk-status-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-dk-status-ok><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-                        <svg class="dk-status-warn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-dk-status-warn><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>
+                    <p class="dk-ed-status" data-dk-status hidden>
+                        <svg class="dk-ed-status-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-dk-status-ok><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                        <svg class="dk-ed-status-warn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-dk-status-warn><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>
                         <span data-dk-status-text></span>
-                        <button type="button" class="dk-status-more" aria-expanded="false" aria-controls="dk-issues" data-dk-status-more hidden></button>
+                        <button type="button" class="dk-ed-status-more" aria-expanded="false" aria-controls="dk-issues" data-dk-status-more hidden></button>
                     </p>
-                    <ul class="dk-issues" id="dk-issues" data-dk-issues hidden></ul>
+                    <ul class="dk-ed-issues" id="dk-issues" data-dk-issues hidden></ul>
                     <div class="dk-strip" aria-hidden="true"><i data-dk-strip></i></div>
                 </div>
                 <div class="dk-panel-list" data-dk-deck-list>
@@ -76,12 +75,14 @@
                 </div>
             </section>
         </div>
+        {{-- Outside both views, so the note shows whichever one a phone has open. --}}
+        <div class="dk-ed-flash" data-dk-flash></div>
 
         <div class="dk-ed-dock">
             <p class="dk-dock-count"><strong data-dk-tab-count></strong><span>/60</span></p>
             <span class="dk-dock-status" aria-hidden="true" data-dk-dock-status>
-                <svg class="dk-status-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-                <svg class="dk-status-warn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>
+                <svg class="dk-ed-status-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                <svg class="dk-ed-status-warn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>
             </span>
             <div class="dk-ed-tabs" role="tablist" aria-label="Builder view">
                 <button type="button" class="dk-ed-tab" role="tab" id="dk-tab-search" aria-selected="true" aria-controls="dk-panel-search" data-dk-tab="search">Search</button>
