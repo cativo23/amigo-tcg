@@ -10,6 +10,8 @@ import { searchCards } from './decks/search.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
+import { parseImport, importSummary, exportText } from './decks/ptcgl.js';
+import { previewRows } from './decks/import-view.js';
 
 const IMAGE_BASE = 'https://assets.tcgdex.net/en/';
 const SAFE_IMAGE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
@@ -256,6 +258,86 @@ function boot(page) {
             commit((c) => createDeck(c, { id, name: cleanName(newInput.value, copy.newDeckName) }, now()));
             closeDialog(newDialog);
             // Storage that cannot keep the deck still has to reach the editor page: hand it over.
+            if (!memory.saved) stash(window, memory.collection);
+            window.location.assign(`${page.dataset.editorBase}/${encodeURIComponent(id)}`);
+        });
+
+        // ---- import from Pokémon TCG Live: paste, preview every line, then create the deck
+        const importDialog = $('#dk-import');
+        const importText = $('#dk-import-text');
+        const importError = $('[data-dk-import-error]', importDialog);
+        const importResult = $('[data-dk-import-result]', importDialog);
+        const importLines = $('[data-dk-import-lines]', importDialog);
+        const importName = $('#dk-import-name');
+        const importCreate = $('[data-dk-import-create]', importDialog);
+        let preview = null;
+
+        const importFail = (message) => {
+            importError.textContent = message;
+            importError.hidden = false;
+            importResult.hidden = true;
+            preview = null;
+        };
+        const runPreview = () => {
+            importError.hidden = true;
+            if (!index) {
+                importFail(copy.import.needIndex);
+
+                return;
+            }
+            const result = parseImport(importText.value, index.cards);
+            if (result.error && result.lines.length === 0) {
+                importFail(copy.import.errors[result.error]);
+
+                return;
+            }
+            preview = result;
+            importLines.replaceChildren(...previewRows(result, copy.import).map((row) => {
+                const li = document.createElement('li');
+                li.dataset.state = row.state;
+                const qty = document.createElement('span');
+                qty.className = 'dk-import-qty';
+                qty.textContent = row.qty;
+                const name = document.createElement('span');
+                name.className = 'dk-import-name';
+                name.textContent = row.name;
+                const state = document.createElement('span');
+                state.className = 'dk-import-state';
+                state.textContent = row.label;
+                li.append(qty, name, state);
+
+                return li;
+            }));
+            const nothing = result.acceptedTotal === 0;
+            $('[data-dk-import-summary]', importDialog).textContent = nothing ? copy.import.nothing : importSummary(result);
+            importCreate.hidden = nothing;
+            importName.closest('.ui-field').hidden = nothing;
+            importResult.hidden = false;
+            announce(copy.import.announce);
+        };
+        page.addEventListener('click', (event) => {
+            const opener = event.target.closest('[data-dk-import]');
+            if (!opener) return;
+            importText.value = '';
+            importError.hidden = true;
+            importResult.hidden = true;
+            importName.value = copy.import.defaultName;
+            preview = null;
+            openDialog(importDialog, opener);
+            importText.focus();
+        });
+        $('[data-dk-import-preview]', importDialog).addEventListener('click', runPreview);
+        importText.addEventListener('input', () => {
+            // A preview of text that has since changed would create a different deck from the one shown.
+            preview = null;
+            importResult.hidden = true;
+        });
+        $('[data-dk-import-form]', importDialog).addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!preview || preview.acceptedTotal === 0) return;
+            const id = newId();
+            commit((c) => createDeck(c, { id, name: cleanName(importName.value, copy.import.defaultName), cards: preview.deck }, now()));
+            closeDialog(importDialog);
             if (!memory.saved) stash(window, memory.collection);
             window.location.assign(`${page.dataset.editorBase}/${encodeURIComponent(id)}`);
         });
@@ -621,6 +703,46 @@ function boot(page) {
         input.addEventListener('input', () => {
             query = input.value;
             renderResults();
+        });
+
+        // ---- export for Pokémon TCG Live
+        const exportDialog = $('#dk-export');
+        const exportBox = $('[data-dk-export-text]', exportDialog);
+        const exportNote = $('[data-dk-export-note]', exportDialog);
+        page.addEventListener('click', (event) => {
+            const opener = event.target.closest('[data-dk-export]');
+            if (!opener) return;
+            const deck = findDeck(memory.collection, id);
+            if (!deck.found) return;
+            if (!index) {
+                say(copy.export.needIndex);
+
+                return;
+            }
+            const { text, omitted } = exportText(deck.deck.cards, index.lookup);
+            if (!text) {
+                say(copy.export.empty);
+
+                return;
+            }
+            say('');
+            exportBox.value = text;
+            const gone = omitted.reduce((n, e) => n + e.q, 0);
+            exportNote.textContent = gone ? fill(copy.export.omitted, { n: gone }) : '';
+            exportNote.hidden = gone === 0;
+            openDialog(exportDialog, opener);
+            exportBox.focus();
+            exportBox.select();
+        });
+        $('[data-dk-export-copy]', exportDialog).addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(exportBox.value);
+                announce(copy.export.copied);
+            } catch {
+                exportBox.focus();
+                exportBox.select();
+                announce(copy.export.selected);
+            }
         });
 
         $('[data-dk-tab-count]').closest('[role="tablist"]').addEventListener('keydown', (event) => {

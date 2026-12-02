@@ -18,6 +18,7 @@
             <div class="dk-ed-titlerow">
                 <h1 class="dk-title dk-ed-name" data-dk-title></h1>
                 <button type="button" class="dk-act" data-dk-rename>Rename</button>
+                <button type="button" class="dk-act" data-dk-export>Export for Pokémon TCG Live</button>
             </div>
             <p class="dk-ed-count"><strong class="dk-mono" data-dk-count></strong></p>
         </div>
@@ -76,9 +77,27 @@
         'groups' => ['P' => 'Pokémon', 'T' => 'Trainer', 'E' => 'Energy', 'gone' => 'No longer in the card list'],
         'nameEmpty' => 'Give the deck a name.',
         'titleSuffix' => ' · Decks · AMIGO TCG',
+        'export' => [
+            'needIndex' => 'The card list is still loading. Try again in a moment.',
+            'empty' => 'This deck has no cards to export yet.',
+            'omitted' => '{n} cards are no longer in the Standard card list and are not in this text.',
+            'copied' => 'Copied to the clipboard',
+            'selected' => 'Could not copy automatically. The text is selected, copy it with your keyboard.',
+        ],
     ]])
     @include('livewire.decks.partials.chrome')
     @include('livewire.decks.partials.notices')
+
+    <x-ui.dialog id="dk-export" title="Export for Pokémon TCG Live">
+        <p class="dk-dialog-text" data-dk-export-note hidden></p>
+        <x-ui.field label="Deck text" for="dk-export-text" hint="In the game, choose Import and paste this text.">
+            <textarea id="dk-export-text" class="dk-import-text" rows="12" readonly spellcheck="false" aria-describedby="dk-export-text-hint" data-dk-export-text></textarea>
+        </x-ui.field>
+        <div class="dk-form-actions">
+            <button type="button" class="btn dk-btn-small" data-dk-export-copy>Copy text</button>
+            <button type="button" class="dk-act" data-dialog-close>Close</button>
+        </div>
+    </x-ui.dialog>
 
     <template data-dk-result-row>
         <li class="dk-ed-row">
