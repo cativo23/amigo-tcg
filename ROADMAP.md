@@ -66,9 +66,15 @@ collection (D4); a deck card **can later be linked to a collection card**
 (D17), which needs the Decklist-index to catalogue mapping and is not in this
 phase (the deck tables reserve nothing for it).
 
-Parts 3 to 5 (builder, sync and PTCGL text, print sheet) are merged and wait
-for their 🚀 **Minor** release together; `CHANGELOG.md [Unreleased]` holds them.
+Parts 3 to 5 (builder, sync and PTCGL text, print sheet) are live as v1.15.0.
 
+5b. **Deck pages polish.** `M` — the owner's feedback after v1.15.0 (D29),
+    spec `specs/007-deck-polish/` (local): one back control on every deck
+    page; PTCGL import from the editor, replacing the open deck; a reusable
+    birthdate component (month list, typed day and year) on the print page;
+    editor panes that scroll alone on desktop, collapsible Pokémon, Trainer
+    and Energy sections, and search that shows every match in batches.
+    🚀 **Minor**.
 6. **Retire Decklist.** `S` — ✋ take `decklist.cativo.dev` down (D6); declare
    that `/deck/[id]` links stop working and local decks need export/import.
 
