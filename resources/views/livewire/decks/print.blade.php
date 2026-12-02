@@ -1,5 +1,5 @@
 {{-- A shell: the deck id names a deck in the visitor's browser; the script looks it up and builds the sheet. --}}
-<div class="dk-page dk-pr" wire:ignore data-dk-page="print" data-deck-id="{{ $id }}" data-index-url="{{ route('decks.index-file') }}" data-editor-url="{{ route('decks.show', ['id' => $id]) }}" data-list-url="{{ route('decks.index') }}" @if ($indexDate) data-index-date="{{ $indexDate }}" @endif @auth data-account="{{ auth()->id() }}" @endauth>
+<div class="dk-page dk-pr" wire:ignore data-dk-page="print" data-deck-id="{{ $id }}" data-index-url="{{ route('decks.index-file') }}" data-editor-url="{{ route('decks.show', ['id' => $id]) }}" data-list-url="{{ route('decks.index') }}" @if ($indexDate) data-index-date="{{ $indexDate }}" @endif @if (auth()->user()?->hasVerifiedEmail()) data-account="{{ auth()->id() }}" @endif>
     <div class="dk-notices" data-dk-notices data-dk-print-controls></div>
 
     <div data-dk-missing hidden>

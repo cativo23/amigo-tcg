@@ -1,5 +1,5 @@
 {{-- A shell: the deck id names a deck in the visitor's browser; the script looks it up. --}}
-<div class="dk-page" wire:ignore data-dk-page="editor" data-deck-id="{{ $id }}" data-index-url="{{ route('decks.index-file') }}" data-list-url="{{ route('decks.index') }}" data-decks-base="{{ url('/decks') }}" @auth data-account="{{ auth()->id() }}" @endauth>
+<div class="dk-page" wire:ignore data-dk-page="editor" data-deck-id="{{ $id }}" data-index-url="{{ route('decks.index-file') }}" data-list-url="{{ route('decks.index') }}" data-decks-base="{{ url('/decks') }}" @if (auth()->user()?->hasVerifiedEmail()) data-account="{{ auth()->id() }}" @endif>
     {{-- Outside both panels: a storage problem has to be explained whether or not the deck was found. --}}
     <div class="dk-notices" data-dk-notices></div>
 
@@ -147,9 +147,9 @@
     ]])
     @include('livewire.decks.partials.chrome')
     @include('livewire.decks.partials.notices')
-    @auth
+    @if (auth()->user()?->hasVerifiedEmail())
         @include('livewire.decks.partials.account')
-    @endauth
+    @endif
 
     @include('livewire.decks.partials.import-dialog', ['mode' => 'replace'])
 

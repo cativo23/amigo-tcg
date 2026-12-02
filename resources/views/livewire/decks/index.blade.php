@@ -1,5 +1,5 @@
 {{-- A shell: the decks live in the visitor's browser, so nothing about a deck is rendered here. --}}
-<div class="dk-page" wire:ignore data-dk-page="list" data-index-url="{{ route('decks.index-file') }}" data-editor-base="{{ url('/decks') }}" data-decks-base="{{ url('/decks') }}" @auth data-account="{{ auth()->id() }}" @endauth>
+<div class="dk-page" wire:ignore data-dk-page="list" data-index-url="{{ route('decks.index-file') }}" data-editor-base="{{ url('/decks') }}" data-decks-base="{{ url('/decks') }}" @if (auth()->user()?->hasVerifiedEmail()) data-account="{{ auth()->id() }}" @endif>
     <div class="dk-head">
         <div>
             @if ($username = auth()->user()?->username)
@@ -8,11 +8,13 @@
                 <x-ui.back :href="route('home')" label="Home" />
             @endif
             <h1 class="dk-title">Decks</h1>
-            @auth
+            @if (auth()->user()?->hasVerifiedEmail())
                 <p class="dk-intro">Build 60-card Standard decks. They are saved on your account, so they follow you to any device.</p>
+            @elseif (auth()->check())
+                <p class="dk-intro">Build 60-card Standard decks. They are kept in this browser until you confirm your email address; then they are saved on your account and follow you to any device.</p>
             @else
                 <p class="dk-intro">Build 60-card Standard decks. They are saved in this browser, so you do not need an account.</p>
-            @endauth
+            @endif
         </div>
         <div class="dk-head-acts">
             <button type="button" class="dk-act" data-dk-import>Import from Pokémon TCG Live</button>
@@ -69,9 +71,9 @@
     ]])
     @include('livewire.decks.partials.chrome')
     @include('livewire.decks.partials.notices')
-    @auth
+    @if (auth()->user()?->hasVerifiedEmail())
         @include('livewire.decks.partials.account')
-    @endauth
+    @endif
 
     <template data-dk-row>
         <li class="dk-row">
