@@ -73,13 +73,18 @@ function updateFirstComponentOn(string $html): TestResponse
 {
     preg_match('/wire:snapshot="([^"]+)"/', $html, $match);
 
-    return test()->withHeader('X-Livewire', 'true')->postJson(EndpointResolver::updatePath(), [
+    // Sent the way the browser sends it: a JSON body without asking for
+    // a JSON answer, so a refusal is a redirect the client follows.
+    return test()->call('POST', EndpointResolver::updatePath(), server: [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_LIVEWIRE' => 'true',
+    ], content: json_encode([
         'components' => [[
             'snapshot' => html_entity_decode($match[1]),
             'updates' => (object) [],
             'calls' => [['path' => '', 'method' => '$refresh', 'params' => []]],
         ]],
-    ]);
+    ], JSON_THROW_ON_ERROR));
 }
 
 test('a component on a gated page still works for a verified member', function () {
@@ -94,5 +99,5 @@ test('a component already open on a gated page refuses an unverified member’s 
 
     $user->forceFill(['email_verified_at' => null])->save();
 
-    expect(updateFirstComponentOn($html)->status())->toBeIn([302, 403]);
+    updateFirstComponentOn($html)->assertRedirect(route('verification.notice'));
 });
