@@ -23,11 +23,11 @@ final class TcgLiveParser
 
     /** Whitespace Decklist turns into a plain space before parsing a line. */
     /**
-     * `^(\d{1,3})\s+(.+?)(?:\s+([A-Z0-9:-]+)\s+(\d+[A-Za-z]*))?$` with JavaScript's `\s`. The
+     * `^(\d{1,3})\s+(.+?)(?:\s+([A-Z0-9:-]+)\s+([A-Za-z]{0,3}\d+[A-Za-z]*))?$` with JavaScript's `\s`. The
      * possessive runs and the look-behind only stop a long run of whitespace from being
      * rescanned from every position (quadratic); they do not change what matches.
      */
-    private const CARD_LINE = '/^([0-9]{1,3})['.Fold::WHITESPACE_BODY.']++([^\n\r\x{2028}\x{2029}]+?)(?:(?<!['.Fold::WHITESPACE_BODY.'])['.Fold::WHITESPACE_BODY.']++([A-Z0-9:-]+)['.Fold::WHITESPACE_BODY.']++([0-9]+[A-Za-z]*))?$/uD';
+    private const CARD_LINE = '/^([0-9]{1,3})['.Fold::WHITESPACE_BODY.']++([^\n\r\x{2028}\x{2029}]+?)(?:(?<!['.Fold::WHITESPACE_BODY.'])['.Fold::WHITESPACE_BODY.']++([A-Z0-9:-]+)['.Fold::WHITESPACE_BODY.']++([A-Za-z]{0,3}[0-9]+[A-Za-z]*))?$/uD';
 
     private const FIELD_SPACE = '\t\x{00A0}\x{2000}-\x{200B}\x{202F}\x{3000}\x{FEFF}';
 
@@ -94,6 +94,10 @@ final class TcgLiveParser
             if ($set !== '' && $num !== '') {
                 $key = $set.'-'.(preg_match('/^[0-9]+$/D', $num) === 1 ? str_pad($num, 3, '0', STR_PAD_LEFT) : $num);
                 $card = $bySet[$key] ?? null;
+                // A gallery number ("TG25") belongs to the sub-set the index keeps under "SET:TG".
+                if ($card === null && preg_match('/^([A-Za-z]{1,3})[0-9]+[A-Za-z]*$/D', $num, $gallery) === 1) {
+                    $card = $bySet[$set.':'.strtoupper($gallery[1]).'-'.$num] ?? null;
+                }
                 if ($card !== null) {
                     $via = 'set';
                 }

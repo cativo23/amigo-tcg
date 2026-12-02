@@ -3427,18 +3427,32 @@
    "lines": [
     {
      "raw": "1 Pikachu SVP TG01",
-     "name": "Pikachu SVP TG01",
+     "name": "Pikachu",
      "requested": 1,
-     "accepted": 0,
-     "via": null,
-     "reason": "No card with this name or set and number in the Standard index"
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Pikachu",
+      "f": "pikachu",
+      "s": "SVP",
+      "c": "TG01",
+      "i": "",
+      "k": "T",
+      "m": "I"
+     }
     }
    ],
-   "deck": [],
+   "deck": [
+    {
+     "s": "SVP",
+     "c": "TG01",
+     "q": 1
+    }
+   ],
    "requestedTotal": 1,
-   "acceptedTotal": 0
+   "acceptedTotal": 1
   },
-  "source": "generator"
+  "source": "generator from Decklist; expectation changed in S6: Decklist left a number that starts with letters unmatched, the importer now reads it (D21, gallery and promo numbers)"
  },
  {
   "name": "a header with accents folds like the rest",
@@ -4641,6 +4655,80 @@
    ],
    "requestedTotal": 2,
    "acceptedTotal": 2
+  }
+ },
+ {
+  "name": "matches a Trainer Gallery card by the index set code (synthetic line)",
+  "source": "hand-written line, not from a native export; the index card is real",
+  "input": {
+   "text": "Trainer: 1\n1 Cook LOR:TG TG25",
+   "cards": "golden"
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Cook LOR:TG TG25",
+     "name": "Cook",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Cook",
+      "f": "cook",
+      "s": "LOR:TG",
+      "c": "TG25",
+      "i": "",
+      "k": "T",
+      "m": "E"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "LOR:TG",
+     "c": "TG25",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
+  }
+ },
+ {
+  "name": "a Trainer Gallery line written with the base set code and the TG number matches the :TG set (synthetic line)",
+  "source": "hand-written line, not from a native export; the index card is real",
+  "input": {
+   "text": "Trainer: 1\n1 Cook LOR TG25",
+   "cards": "golden"
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Cook LOR TG25",
+     "name": "Cook",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Cook",
+      "f": "cook",
+      "s": "LOR:TG",
+      "c": "TG25",
+      "i": "",
+      "k": "T",
+      "m": "E"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "LOR:TG",
+     "c": "TG25",
+     "q": 1
+    }
+   ],
+   "requestedTotal": 1,
+   "acceptedTotal": 1
   }
  }
 ]
