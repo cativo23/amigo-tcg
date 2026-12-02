@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-02
+
 ### Added
 
 - The deck builder: `/decks` lists the visitor's decks and `/decks/{id}` edits
@@ -46,6 +48,15 @@ All notable changes to this project are documented here. Format follows
 - The deck importer (PHP and browser) reads a collector number that starts with
   letters, such as a Trainer Gallery `TG25`, instead of reporting the line as
   unmatched.
+
+### Deploy notes
+
+- No migration: the deck tables came with 1.14.2. Not host-changing: no change
+  to `compose.prod.yml`, `.env` or the stock services. No price write, so no
+  `prices:bump-version`.
+- The deck pages are on as soon as this is deployed; there is no switch. A
+  `FEATURE_DECKS` line in the production `.env`, if any, is now read by nothing
+  and can be removed later.
 
 ## [1.14.2] - 2026-12-01
 
