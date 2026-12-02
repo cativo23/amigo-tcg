@@ -34,8 +34,9 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
-- Forgot-password gives the same answer whether or not an account uses the
-  address, so the form no longer tells anyone which addresses have accounts.
+- Forgot-password gives the same answer, just as fast, whether or not an
+  account uses the address (the reset email is now sent from the queue), so
+  the form no longer tells anyone which addresses have accounts.
 - The terms of use say what is not allowed, how anyone can report content
   (with or without an account), how fast reports are confirmed, how removals
   are explained and can be objected to, and what happens to repeat breaches.

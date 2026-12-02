@@ -290,8 +290,8 @@ Parts 1 to 3 are done and ship together as one Minor: terms with real teeth
 (prohibited content, reporting and removal, recorded acceptance), mandatory
 email verification (component requests included; unverified members keep
 decks in the browser) and signup abuse controls (per-IP limits, a honeypot
-and a minimum fill time, Cloudflare Turnstile once its keys are set). The text is
-adapted by the owner, with no lawyer review. ✋ After that release the owner
+and a minimum fill time, Cloudflare Turnstile once its keys are set). The
+terms text is adapted by the owner, with no lawyer review. ✋ After that release the owner
 emails members the new terms; they apply to existing members 30 days later,
 when `terms:record-notice-acceptance` records their acceptance. Both that
 run and the Turnstile keys in production's `.env` are part 5's pre-flight.
