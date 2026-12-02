@@ -88,6 +88,15 @@ test('setting the cards replaces them and moves the edit date', () => {
     assert.equal(next.decks[0].updatedAt, T3);
 });
 
+test('replacing the cards with an import keeps the deck itself: its id, name and creation date', () => {
+    const before = withDeck();
+    const next = setCards(before, 'a', [{ s: 'JTG', c: '097', q: 4 }], T3);
+
+    assert.equal(next.decks[0].id, before.decks[0].id);
+    assert.equal(next.decks[0].name, before.decks[0].name);
+    assert.equal(next.decks[0].createdAt, before.decks[0].createdAt);
+});
+
 test('every operation on an unknown id returns the collection unchanged', () => {
     const before = withDeck();
 

@@ -59,3 +59,19 @@ it('renders a dialog as a native dialog named by its title with a close control'
         ->and($html)->toContain('data-dialog-close')
         ->and($html)->toContain('<p>body</p>');
 });
+
+it('renders a back control as one link to its destination, with a hidden arrow and the label as text', function (): void {
+    $html = Blade::render('<x-ui.back href="/decks" label="All decks" />');
+
+    expect(substr_count($html, '<a '))->toBe(1)
+        ->and($html)->toMatch('~<a[^>]*class="ui-back"[^>]*href="/decks"|<a[^>]*href="/decks"[^>]*class="ui-back"~')
+        ->and($html)->toMatch('~<svg[^>]*aria-hidden="true"~')
+        ->and($html)->toContain('All decks');
+});
+
+it('escapes the back control label', function (): void {
+    $html = Blade::render('<x-ui.back href="/decks" label="<b>x</b>" />');
+
+    expect($html)->not->toContain('<b>x</b>')
+        ->and($html)->toContain('&lt;b&gt;x&lt;/b&gt;');
+});

@@ -1,4 +1,7 @@
-// What the import preview shows for each line of the pasted text. Pure: the page turns these rows into elements.
+// What the import preview shows for each line of the pasted text, and what its confirm step says. Pure: the page
+// turns these into elements.
+import { fill } from './copy.js';
+import { importSummary } from './ptcgl.js';
 
 /**
  * @param {{ lines: object[] }} preview the result of parseImport
@@ -19,4 +22,22 @@ export function previewRows(preview, copy) {
             label: line.reason ? `${copy.via[kind]}. ${line.reason}` : copy.via[kind],
         };
     });
+}
+
+/**
+ * The summary above the confirm button and the button's label. The deck list creates a new deck; the editor
+ * replaces the open deck's cards, so it says how many cards that throws away.
+ *
+ * @param {{ acceptedTotal: number, requestedTotal: number }} preview the result of parseImport
+ * @param {{ mode: 'create' | 'replace', deckCards: number }} context
+ * @param {{ nothing: string, button: { create: string, replace: string }, replaces: { one: string, other: string } }} copy
+ * @returns {{ summary: string, button: string }}
+ */
+export function confirmCopy(preview, { mode, deckCards }, copy) {
+    const button = copy.button[mode];
+    if (preview.acceptedTotal === 0) return { summary: copy.nothing, button };
+    const summary = importSummary(preview);
+    if (mode !== 'replace' || deckCards === 0) return { summary, button };
+
+    return { summary: `${summary}. ${fill(deckCards === 1 ? copy.replaces.one : copy.replaces.other, { n: deckCards })}`, button };
 }

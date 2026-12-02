@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- The deck editor imports Pokémon TCG Live text too: paste the game's export,
+  check the same line-by-line preview as on the deck list, and "Replace deck"
+  swaps every card in the open deck for the imported list. The deck keeps its
+  name and link; the preview says how many cards it replaces.
+
+### Changed
+
+- Every deck page has one clear back control above its title, an arrow and a
+  finger-sized target instead of a small grey link: the editor goes to the
+  deck list, the print page to its deck, and the deck list to your collection
+  when signed in or home otherwise.
+
 ## [1.15.0] - 2026-12-02
 
 ### Added

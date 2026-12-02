@@ -58,3 +58,29 @@
   cursor: pointer;
 }
 .ui-dialog__close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Back control: the one way back on a page, the same everywhere it appears. */
+.ui-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-rule-2);
+  border-radius: 999px;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.ui-back:hover { border-color: var(--color-ink); }
+.ui-back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ui-back__arrow { flex: none; transition: transform var(--dur-fast) var(--ease-out); }
+.ui-back:hover .ui-back__arrow { transform: translateX(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-back, .ui-back__arrow { transition: none; }
+  .ui-back:hover .ui-back__arrow { transform: none; }
+}
