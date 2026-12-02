@@ -43,7 +43,8 @@ final class DeckService
     public function save(string $clientId, string $name, array $cards): Deck
     {
         return DB::transaction(function () use ($clientId, $name, $cards): Deck {
-            $deck = Deck::query()->where('client_id', $clientId)->lockForUpdate()->first();
+            $this->lockUser();
+            $deck = Deck::query()->where('client_id', $clientId)->first();
 
             if ($deck === null) {
                 $this->assertIdFree($clientId);
@@ -78,7 +79,7 @@ final class DeckService
     public function sync(array $sent): array
     {
         return DB::transaction(function () use ($sent): array {
-            User::query()->whereKey(auth()->id())->lockForUpdate()->first();
+            $this->lockUser();
 
             $own = $this->ownDecks();
             $owned = $own->pluck('client_id')->flip()->all();
@@ -132,11 +133,23 @@ final class DeckService
 
     public function delete(string $clientId): void
     {
-        $deck = Deck::query()->where('client_id', $clientId)->first();
-        if ($deck === null) {
-            throw new NotFoundHttpException;
-        }
-        $deck->delete();
+        DB::transaction(function () use ($clientId): void {
+            $this->lockUser();
+            $deck = Deck::query()->where('client_id', $clientId)->first();
+            if ($deck === null) {
+                throw new NotFoundHttpException;
+            }
+            $deck->delete();
+        });
+    }
+
+    /**
+     * Every write of one account runs after the other: the deck cap is counted, and a new id is checked,
+     * with no other save, delete or sync of that account in between.
+     */
+    private function lockUser(): void
+    {
+        User::query()->whereKey(auth()->id())->lockForUpdate()->first();
     }
 
     /** @return AccountDeck */
