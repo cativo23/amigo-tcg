@@ -11,6 +11,7 @@
 @php($minYear ??= now()->year - 99)
 <fieldset class="ui-date" data-ui-date data-min-year="{{ $minYear }}" @if ($next) data-next="{{ $next }}" @endif
     data-hint-example="For example March, 09, 1995"
+    data-hint-year="Type the year in four digits, for example 1995."
     data-hint-invalid="That date does not exist. Check the month and day."
     data-hint-range="Use a date from {{ $minYear }} to today.">
     <legend class="ui-field__label">{{ $label }}</legend>

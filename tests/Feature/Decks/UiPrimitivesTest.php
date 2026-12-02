@@ -90,7 +90,8 @@ it('renders a date picker as a labelled group: a month list and typed day and ye
         ->and($html)->toMatch('~<input[^>]*id="bd-d"[^>]*inputmode="numeric"[^>]*maxlength="2"~')
         ->and($html)->toMatch('~<input[^>]*id="bd-y"[^>]*inputmode="numeric"[^>]*maxlength="4"~')
         ->and($html)->toContain('data-next="division"')
-        ->and($html)->toContain('data-min-year="'.(now()->year - 99).'"');
+        ->and($html)->toContain('data-min-year="'.(now()->year - 99).'"')
+        ->and($html)->toContain('data-hint-year="Type the year in four digits, for example 1995."');
 });
 
 it('reads a date picker warning out as it appears', function (): void {

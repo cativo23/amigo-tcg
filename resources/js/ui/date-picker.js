@@ -26,11 +26,13 @@ export function advance(part, raw, { keyboard = false } = {}) {
  *
  * @param {{ m: string, d: string, y: string }} parts
  * @param {{ y: number, m: number, d: number }} today
- * @returns {{ value: string, state: 'empty' | 'partial' | 'invalid' | 'range' | 'ok' }}
+ * @returns {{ value: string, state: 'empty' | 'partial' | 'year' | 'invalid' | 'range' | 'ok' }}
  */
 export function compose({ m, d, y }, today, minYear = today.y - 99) {
     if (m === '' && d === '' && y === '') return { value: '', state: 'empty' };
-    if (m === '' || d === '' || y.length < 4) return { value: '', state: 'partial' };
+    if (m === '' || d === '' || y === '') return { value: '', state: 'partial' };
+    // A two-digit year would read as either century: the boxes ask for all four digits rather than guess.
+    if (y.length < 4) return { value: '', state: 'year' };
 
     const month = Number(m);
     const day = Number(d);
@@ -84,7 +86,8 @@ export function mountDatePicker(root, { today: now = new Date() } = {}) {
     const show = (state) => {
         boxes.m.classList.toggle('is-hint', boxes.m.value === '');
         const warn = state === 'invalid' || state === 'range';
-        hint.textContent = state === 'invalid' ? root.dataset.hintInvalid : state === 'range' ? root.dataset.hintRange : root.dataset.hintExample;
+        const text = { invalid: root.dataset.hintInvalid, range: root.dataset.hintRange, year: root.dataset.hintYear };
+        hint.textContent = text[state] ?? root.dataset.hintExample;
         hint.classList.toggle('ui-date__hint--warn', warn);
         for (const box of Object.values(boxes)) box.setAttribute('aria-invalid', warn ? 'true' : 'false');
     };

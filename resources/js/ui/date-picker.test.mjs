@@ -31,11 +31,17 @@ test('nothing typed is empty, and so is never a value', () => {
     assert.deepEqual(compose({ m: '', d: '', y: '' }, today), { value: '', state: 'empty' });
 });
 
-test('a date with a part missing, or a year short of four digits, is partial', () => {
+test('a date with a part missing is partial', () => {
     assert.equal(compose({ m: '3', d: '', y: '1995' }, today).state, 'partial');
     assert.equal(compose({ m: '', d: '9', y: '1995' }, today).state, 'partial');
-    assert.equal(compose({ m: '3', d: '9', y: '95' }, today).state, 'partial');
-    assert.equal(compose({ m: '3', d: '9', y: '95' }, today).value, '');
+    assert.equal(compose({ m: '3', d: '9', y: '' }, today).state, 'partial');
+    assert.equal(compose({ m: '', d: '', y: '95' }, today).state, 'partial');
+});
+
+test('a month and day with a year short of four digits ask for the full year, and are never a value', () => {
+    assert.deepEqual(compose({ m: '3', d: '9', y: '1' }, today), { value: '', state: 'year' });
+    assert.deepEqual(compose({ m: '3', d: '9', y: '95' }, today), { value: '', state: 'year' });
+    assert.deepEqual(compose({ m: '3', d: '9', y: '199' }, today), { value: '', state: 'year' });
 });
 
 test('a whole date is kept as MM/DD/YY', () => {
