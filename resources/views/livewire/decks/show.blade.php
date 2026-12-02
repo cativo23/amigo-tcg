@@ -33,12 +33,14 @@
         <div class="dk-ed" data-tab="search" data-dk-ed>
             <section class="dk-ed-search" id="dk-panel-search" aria-labelledby="dk-search-h">
                 <h2 class="dk-ed-h2" id="dk-search-h">Search cards</h2>
-                <div class="dk-ed-field">
-                    <x-ui.field label="Search cards" for="dk-q">
-                        <input id="dk-q" type="search" placeholder="Poké Pad, Boss’s Orders…" autocomplete="off" disabled>
-                    </x-ui.field>
+                <div class="dk-ed-searchbar">
+                    <div class="dk-ed-field">
+                        <x-ui.field label="Search cards" for="dk-q">
+                            <input id="dk-q" type="search" placeholder="Poké Pad, Boss’s Orders…" autocomplete="off" disabled>
+                        </x-ui.field>
+                    </div>
+                    <div class="dk-ed-flash" data-dk-flash></div>
                 </div>
-                <div class="dk-ed-flash" data-dk-flash></div>
                 <div data-dk-results></div>
             </section>
 
@@ -61,6 +63,7 @@
         'typePrompt' => 'Type a card name to search the Standard list.',
         'noMatch' => 'No Standard card matches “{query}”.',
         'found' => '{n} cards found',
+        'showMore' => 'Show more ({n} left)',
         'add' => 'Add',
         'remove' => 'Remove',
         'addLabel' => 'Add {name}, {set} {number}',
@@ -152,7 +155,11 @@
 
     <template data-dk-group>
         <section class="dk-ed-group">
-            <h3><span data-dk-group-name></span><span class="dk-mono" data-dk-group-count></span></h3>
+            <h3>
+                <button type="button" class="dk-ed-sec" aria-expanded="true" data-dk-group-toggle>
+                    <span data-dk-group-name></span><span class="dk-mono" data-dk-group-count></span><svg class="dk-ed-chev" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>
+                </button>
+            </h3>
             <ul class="dk-ed-results" data-dk-group-list></ul>
         </section>
     </template>
