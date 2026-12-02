@@ -107,6 +107,9 @@
         'remove' => 'Remove',
         'addLabel' => 'Add {name}, {set} {number}',
         'addOne' => 'Add one {name}',
+        'zoomLabel' => 'View {name}, {set} {number}, large',
+        'zoomAdd' => 'Add one {name}',
+        'zoomRemove' => 'Remove one {name}',
         'removeOne' => 'Remove one {name}',
         'removeUnavailable' => 'Remove {name}',
         'noImage' => 'No image',
@@ -169,7 +172,7 @@
     <template data-dk-tile>
         <li class="dk-tile">
             <div class="dk-tile-card">
-                <span class="dk-tile-art" data-dk-thumb></span>
+                <button type="button" class="dk-tile-art" data-dk-thumb data-dk-zoom></button>
                 <span class="dk-tile-badge" data-dk-badge hidden></span>
             </div>
             <div class="dk-tile-cap">
@@ -187,7 +190,7 @@
 
     <template data-dk-deck-row>
         <li class="dk-ed-row">
-            <span class="dk-ed-thumb" data-dk-thumb></span>
+            <button type="button" class="dk-ed-thumb" data-dk-thumb data-dk-zoom></button>
             <div>
                 <div class="dk-ed-card-name" data-dk-card-name></div>
                 <div class="dk-ed-meta"><span class="dk-mono" data-dk-code></span><span class="dk-ed-tag" data-dk-mark hidden></span></div>
@@ -212,6 +215,37 @@
             <ul class="dk-ed-results" data-dk-group-list></ul>
         </section>
     </template>
+
+    {{-- The card as large as the window allows, opened from a tile's or a deck row's art. It steps through the list
+         it was opened from and changes the copies in place; resources/js/decks/dialog.js returns the focus. --}}
+    <dialog class="dk-zoom" id="dk-zoom" aria-labelledby="dk-zoom-title">
+        <div class="dk-zoom-grid">
+            <button type="button" class="dk-zoom-nav" aria-label="Previous card" data-dk-zoom-prev>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="dk-zoom-card" data-dk-zoom-card></div>
+            <button type="button" class="dk-zoom-nav" aria-label="Next card" data-dk-zoom-next>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="dk-zoom-side">
+                <div class="dk-zoom-head">
+                    <h2 class="dk-zoom-title" id="dk-zoom-title" data-dk-zoom-title></h2>
+                    <button type="button" class="dk-icon-btn" aria-label="Close" data-dialog-close>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    </button>
+                </div>
+                <p class="dk-ed-meta dk-zoom-meta" data-dk-zoom-meta></p>
+                <p class="dk-zoom-label">In this deck</p>
+                <span class="dk-ed-qty">
+                    <button type="button" class="dk-ed-step" data-dk-zoom-minus>−</button>
+                    <output class="dk-zoom-count" data-dk-zoom-count></output>
+                    <button type="button" class="dk-ed-step" data-dk-zoom-plus>+</button>
+                </span>
+                <p class="dk-zoom-note" role="status" aria-live="polite" data-dk-zoom-note></p>
+                <p class="dk-zoom-hint"><kbd>←</kbd> <kbd>→</kbd> another card · <kbd>Esc</kbd> close</p>
+            </div>
+        </div>
+    </dialog>
 
     <x-ui.dialog id="dk-rename" title="Rename deck">
         <form data-dk-rename-form novalidate>

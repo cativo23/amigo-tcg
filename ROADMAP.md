@@ -71,14 +71,9 @@ Part 5b (deck pages polish) is live as v1.16.0. Decklist is retired:
 `decklist.cativo.dev` is down, and the vectors in `tests/Fixtures/decks/` are
 the only parity source.
 
-7. **Deck editor layout** `M · med` · spec: Speckit
-   `specs/008-deck-editor-layout/` (local); decision D32 in the workspace.
-   The owner's feedback on the v1.16.0 editor: no head band, search as a grid
-   of large card images with a kind filter, the deck as a panel holding the
-   name, count, status, Print and the PTCGL actions, both columns snapping to
-   rows, a bottom bar on phones, and a dialog that shows a card large. Two
-   PRs: the layout, then the card zoom.
-   🚀 **Minor** after part 7 (v1.17.0).
+Part 7 (deck editor layout and card zoom, decision D32 in the workspace) is
+merged and waits for its 🚀 **Minor** release (v1.17.0);
+`CHANGELOG.md [Unreleased]` holds it. No parts left.
 
 ---
 

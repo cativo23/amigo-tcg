@@ -45,6 +45,13 @@ All notable changes to this project are documented here. Format follows
   headers stay in view. On a phone a bottom bar shows the count and switches
   between Search and Deck.
 
+### Added
+
+- Pressing a card's image in the deck editor, in the search results or in the
+  deck, shows the card large. Beside it are its name, set and number, and the
+  copies in the deck with remove and add; the arrow buttons or arrow keys step
+  through the results or the deck, and Escape or Close returns to the card.
+
 ### Removed
 
 - **Breaking:** Decklist is retired and `decklist.cativo.dev` is down, so its
