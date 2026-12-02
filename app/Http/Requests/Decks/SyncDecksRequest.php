@@ -13,6 +13,9 @@ use Illuminate\Validation\Validator;
  */
 final class SyncDecksRequest extends FormRequest
 {
+    /** An ISO-8601 time from 2000 to 2099, the shape `Date.prototype.toISOString()` writes (offsets allowed). */
+    private const ISO_TIME = '/^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$/D';
+
     public function authorize(): bool
     {
         return true;
@@ -48,7 +51,8 @@ final class SyncDecksRequest extends FormRequest
                 $validator->errors()->add((string) $key, "The {$key} field is not accepted.");
             }
             $decks = $this->input('decks');
-            if (! is_array($decks)) {
+            // Over the cap the rules have already failed; scanning thousands of entries would only fill the error bag.
+            if (! is_array($decks) || count($decks) > (int) config('decks.limits.decks')) {
                 return;
             }
             $ids = [];
@@ -65,7 +69,7 @@ final class SyncDecksRequest extends FormRequest
                     $validator->errors()->add("decks.{$i}.id", 'The deck id is not valid.');
                 }
                 $at = $deck['updatedAt'] ?? null;
-                if (! is_string($at) || strtotime($at) === false) {
+                if (! is_string($at) || preg_match(self::ISO_TIME, $at) !== 1 || strtotime($at) === false) {
                     $validator->errors()->add("decks.{$i}.updatedAt", 'The edit time is not a time.');
                 }
                 if (is_string($id) && isset($ids[$id])) {

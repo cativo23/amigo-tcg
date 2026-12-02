@@ -75,7 +75,11 @@ final class DeckPayload
         }
 
         $cards = $deck['cards'] ?? null;
-        if (! is_array($cards)) {
+        if (! is_array($cards) || count($cards) > (int) config('decks.limits.lines')) {
+            if (is_array($cards)) {
+                $validator->errors()->add("{$path}cards", 'A deck holds at most '.config('decks.limits.lines').' card lines.');
+            }
+
             return;
         }
 

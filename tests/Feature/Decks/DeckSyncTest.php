@@ -150,3 +150,15 @@ it('rejects a malformed sync payload and writes nothing', function (array $body)
     'an unknown top-level key' => [['decks' => [], 'user_id' => 1]],
     'no decks key' => [[]],
 ]);
+
+it('rejects an edit time that is not an ISO-8601 time in a sane range, and writes nothing', function (string $at): void {
+    $me = User::factory()->create();
+
+    sync($me, [sent('a', 'x', [], $at)])->assertStatus(422);
+
+    expect(Deck::withoutGlobalScope(TenantScope::class)->count())->toBe(0);
+})->with(['year zero' => '0000-01-01T00:00:00.000Z', 'negative year' => '-0001-01-01T00:00:00Z', 'a word' => 'tomorrow', 'a US date' => '12/01/2026', 'far future' => '2999-01-01T00:00:00Z']);
+
+it('accepts the browser\'s own toISOString format and an offset time', function (string $at): void {
+    sync(User::factory()->create(), [sent('a', 'x', [], $at)])->assertOk();
+})->with(['toISOString' => '2026-11-30T11:00:00.000Z', 'offset' => '2026-11-30T05:00:00-06:00', 'no millis' => '2026-11-30T11:00:00Z']);
