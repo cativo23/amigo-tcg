@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPrintModel, printReadiness, printDeckFor } from './print.js';
+import { buildPrintModel, printReadiness, printState, printDeckFor } from './print.js';
 import { KEY } from './store.js';
 import { cacheKey } from './account-store.js';
 
@@ -83,6 +83,20 @@ test('print readiness: fewer than 60 says how many to add', () => {
 
 test('print readiness: more than 60 says how many to remove', () => {
     assert.deepStrictEqual(printReadiness(61), { ok: false, code: 'remove', n: 1 });
+});
+
+test('print state: while the card list has not arrived, printing waits and says it is loading', () => {
+    assert.deepStrictEqual(printState('idle', 60), { ok: false, code: 'loading' });
+    assert.deepStrictEqual(printState('loading', 60), { ok: false, code: 'loading' });
+});
+
+test('print state: a card list that failed to load blocks printing and says so, not "loading"', () => {
+    assert.deepStrictEqual(printState('failed', 60), { ok: false, code: 'failed' });
+});
+
+test('print state: once the card list is in, the 60-card rule decides', () => {
+    assert.deepStrictEqual(printState('ready', 60), { ok: true });
+    assert.deepStrictEqual(printState('ready', 59), { ok: false, code: 'add', n: 1 });
 });
 
 // ---- where the print page finds the deck

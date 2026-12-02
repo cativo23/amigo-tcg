@@ -5,7 +5,7 @@
 import { createIndexLoader } from './decks/index-loader.js';
 import { KEY } from './decks/store.js';
 import { cacheKey } from './decks/account-store.js';
-import { buildPrintModel, printReadiness, printDeckFor } from './decks/print.js';
+import { buildPrintModel, printState, printDeckFor } from './decks/print.js';
 import { loadPlayer, savePlayer, clearPlayer, emptyPlayer, isValidBirthdate, PLAYER_KEY } from './decks/player.js';
 import { validateDeck } from './decks/validate.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
@@ -139,12 +139,13 @@ function boot(page) {
         $('[data-dk-s-all-row]').hidden = empty || index === null;
         $('[data-dk-s-all]').textContent = String(model.totals.all);
 
+        // The deck size is what the Print button's reason says; only the other rule problems need the warning.
         notices.issues = index ? validateDeck(deck.cards, index.lookup).filter((issue) => issue.code !== 'size') : [];
         renderNotices();
 
-        const state = indexState === 'ready' ? printReadiness(model.totals.all) : { ok: false, code: 'loading' };
+        const state = printState(indexState, model.totals.all);
         printButton.disabled = !state.ok;
-        reason.textContent = state.ok ? copy.ready : (state.code === 'loading' ? copy.loading : plural(copy[state.code], state.n));
+        reason.textContent = state.ok ? copy.ready : (typeof copy[state.code] === 'string' ? copy[state.code] : plural(copy[state.code], state.n));
     }
 
     // ---- player details: typed here, shown on the sheet, kept only in this browser

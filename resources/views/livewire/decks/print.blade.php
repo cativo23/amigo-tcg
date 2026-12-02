@@ -110,6 +110,7 @@
 
     @include('livewire.decks.partials.copy', ['copy' => [
         'loading' => 'Loading cards…',
+        'failed' => 'The card list did not load, so the deck cannot be printed yet.',
         'add' => ['one' => 'Add {n} more card to print', 'other' => 'Add {n} more cards to print'],
         'remove' => ['one' => 'Remove {n} card to print', 'other' => 'Remove {n} cards to print'],
         'ready' => 'Ready to print: 60 cards.',

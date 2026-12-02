@@ -50,6 +50,16 @@ export function printReadiness(total) {
 }
 
 /**
+ * What the Print button says, given where the card list is ('idle' | 'loading' | 'failed' | 'ready') and the
+ * printed total: a failed list is its own state, so the page never shows "loading" beside the retry notice.
+ */
+export function printState(indexState, total) {
+    if (indexState === 'ready') return printReadiness(total);
+
+    return { ok: false, code: indexState === 'failed' ? 'failed' : 'loading' };
+}
+
+/**
  * Finds the deck where the editor keeps it: this browser's own decks when signed out, the account's cache
  * (queued edits included) when signed in. Read only: the print page never writes a deck, the cache or the queue.
  * @returns {{ found: false } | { found: true, deck: object }}
