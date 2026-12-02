@@ -120,6 +120,17 @@ return [
     ],
 
     /**
+     * Limits on the open signup form and on forgot-password, per IP address
+     * per hour, and the fewest seconds a person takes to fill the signup
+     * form (faster is treated as a script). Every attempt counts.
+     */
+    'signup' => [
+        'attempts_per_ip_hour' => (int) env('TCGVAULT_SIGNUP_PER_IP_HOUR', 5),
+        'forgot_per_ip_hour' => (int) env('TCGVAULT_FORGOT_PER_IP_HOUR', 5),
+        'min_fill_seconds' => (int) env('TCGVAULT_SIGNUP_MIN_FILL_SECONDS', 3),
+    ],
+
+    /**
      * The terms of use in force. A signup records `version` as accepted;
      * members who joined earlier accept by notice once `effective_at` has
      * passed (terms:record-notice-acceptance). Both change together with

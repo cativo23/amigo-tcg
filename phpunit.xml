@@ -43,6 +43,9 @@
              "off" regression test in RegistrationTest.php flips this back
              off for itself via putenv()+refreshApplication(). -->
         <env name="TCGVAULT_ALLOW_REGISTRATION" value="true"/>
+        <!-- Signup tests submit the form the instant it mounts; the minimum
+             fill time is tested on its own in SignupAbuseTest. -->
+        <env name="TCGVAULT_SIGNUP_MIN_FILL_SECONDS" value="0"/>
         <!-- Forced empty so the test suite never inherits whatever real
              admin username is set in a developer's local .env — several
              DatabaseSeederTest cases specifically test the email-derived
