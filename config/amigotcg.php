@@ -107,4 +107,15 @@ return [
         'path' => env('TCGVAULT_BACKUP_PATH'),
         'min_free_bytes' => 5 * 1024 ** 3,
     ],
+
+    /**
+     * The terms of use in force. A signup records `version` as accepted;
+     * members who joined earlier accept by notice once `effective_at` has
+     * passed (terms:record-notice-acceptance). Both change together with
+     * the text in resources/views/legal/terms.blade.php.
+     */
+    'terms' => [
+        'version' => '2026-12',
+        'effective_at' => null,
+    ],
 ];

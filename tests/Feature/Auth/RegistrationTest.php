@@ -34,7 +34,8 @@ test('new users can register', function () {
         ->set('password', 'password')
         ->set('password_confirmation', 'password')
         ->set('birth_month', 1)
-        ->set('birth_year', 1990);
+        ->set('birth_year', 1990)
+        ->set('terms_accepted', true);
 
     $component->call('register');
 

@@ -26,7 +26,8 @@ function openSignup(int $month, int $year): Testable
     return Livewire::test('pages.auth.register')
         ->set('name', 'Test User')->set('username', 'testuser')->set('email', 'test@example.com')
         ->set('password', 'password')->set('password_confirmation', 'password')
-        ->set('birth_month', $month)->set('birth_year', $year);
+        ->set('birth_month', $month)->set('birth_year', $year)
+        ->set('terms_accepted', true);
 }
 
 test('an adult signs up without a guardian box', function () {
@@ -85,7 +86,8 @@ test('the invite signup applies the same age screen', function () {
     $invite = Invite::factory()->create(['email' => 'kid@example.com']);
     $component = fn () => Livewire::test(InviteRegistration::class, ['invite' => $invite, 'hash' => sha1('kid@example.com')])
         ->set('name', 'Kid')->set('username', 'kid')
-        ->set('password', 'a-real-password')->set('password_confirmation', 'a-real-password');
+        ->set('password', 'a-real-password')->set('password_confirmation', 'a-real-password')
+        ->set('terms_accepted', true);
 
     $component()->set('birth_month', 9)->set('birth_year', 2013)->call('register')->assertHasErrors('birth_year');
     $component()->set('birth_month', 8)->set('birth_year', 2012)->call('register')->assertHasErrors('guardian_consent');

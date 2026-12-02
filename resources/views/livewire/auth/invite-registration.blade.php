@@ -44,7 +44,7 @@
 
         @include('partials.signup-age-fields')
 
-        @include('partials.signup-legal-notice')
+        @include('partials.signup-terms-acceptance')
 
         <div class="flex items-center justify-end mt-4">
             <x-primary-button>{{ __('Create account') }}</x-primary-button>

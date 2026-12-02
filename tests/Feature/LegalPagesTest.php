@@ -46,7 +46,7 @@ test('nobody can claim privacy or terms as a username', function (string $userna
         ->assertHasErrors('username');
 })->with(['privacy', 'terms']);
 
-test('the invite signup form says that creating an account accepts the terms', function () {
+test('the invite signup form asks to accept the terms', function () {
     $invite = Invite::factory()->create(['email' => 'invitee@example.com']);
     $url = URL::temporarySignedRoute('invite.accept', $invite->expires_at, [
         'invite' => $invite->id, 'hash' => sha1($invite->email),
@@ -54,18 +54,18 @@ test('the invite signup form says that creating an account accepts the terms', f
 
     $this->get($url)
         ->assertOk()
-        ->assertSee('By creating an account you agree to the')
+        ->assertSee('I accept the')
         ->assertSee(route('terms'))
         ->assertSee(route('privacy'));
 });
 
-test('the open signup form says that creating an account accepts the terms', function () {
+test('the open signup form asks to accept the terms', function () {
     app(RegistrationSettings::class)->open = true;
     app(RegistrationSettings::class)->save();
 
     $this->get(route('register'))
         ->assertOk()
-        ->assertSee('By creating an account you agree to the');
+        ->assertSee('I accept the');
 });
 
 test('the terms and the privacy policy both state the minimum age', function () {
