@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Decks\Services;
 
+use App\Models\User;
 use App\Modules\Collection\Scopes\TenantScope;
 use App\Modules\Decks\Models\Deck;
 use App\Modules\Decks\Models\DeckCard;
+use App\Modules\Decks\Rules\DeckSyncMerge;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -18,6 +22,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * @phpstan-type CardEntry array{s: string, c: string, q: int}
  * @phpstan-type AccountDeck array{id: string, name: string, cards: list<CardEntry>, updatedAt: string}
+ * @phpstan-type Report array{added: list<string>, earlierCopies: list<array{id: string, copyOf: string}>, unchanged: list<string>, movedIds: array<string, string>}
+ *
+ * @phpstan-import-type SyncDeck from DeckSyncMerge
  */
 final class DeckService
 {
@@ -60,6 +67,64 @@ final class DeckService
         });
     }
 
+    /**
+     * Merges the browser's decks into the account (DeckSyncMerge) in one transaction, with the user's row
+     * locked so two syncs from one account run one after the other. A deck whose id another account holds
+     * is added under a new id, so nothing is lost and nothing about the other deck shows.
+     *
+     * @param  list<SyncDeck>  $sent
+     * @return array{decks: list<AccountDeck>, report: Report}
+     */
+    public function sync(array $sent): array
+    {
+        return DB::transaction(function () use ($sent): array {
+            User::query()->whereKey(auth()->id())->lockForUpdate()->first();
+
+            $own = $this->list();
+            $owned = $own->pluck('client_id')->flip()->all();
+            $moved = [];
+            foreach ($sent as $i => $deck) {
+                if (! isset($owned[$deck['id']]) && Deck::withoutGlobalScope(TenantScope::class)->where('client_id', $deck['id'])->exists()) {
+                    $moved[$deck['id']] = $this->newId();
+                    $sent[$i]['id'] = $moved[$deck['id']];
+                }
+            }
+
+            $server = array_values($own->map(fn (Deck $deck): array => self::present($deck))->all());
+            $plan = DeckSyncMerge::plan($server, $sent, CarbonImmutable::now(), fn (): string => $this->newId());
+
+            $max = (int) config('decks.limits.decks');
+            if (DeckSyncMerge::totalAfter($server, $plan) > $max) {
+                throw ValidationException::withMessages(['decks' => "An account holds at most {$max} decks. Delete some first, then add these."]);
+            }
+
+            foreach ([...$plan['add'], ...$plan['copies']] as $deck) {
+                $created = Deck::create(['user_id' => (int) auth()->id(), 'client_id' => $deck['id'], 'name' => $deck['name']]);
+                $this->writeCards($created, $deck['cards']);
+                $created->forceFill(['updated_at' => CarbonImmutable::parse($deck['updatedAt'])])->save();
+            }
+            foreach ($plan['update'] as $deck) {
+                $existing = $own->firstWhere('client_id', $deck['id']);
+                if (! $existing instanceof Deck) {
+                    continue;
+                }
+                $existing->cards()->delete();
+                $this->writeCards($existing, $deck['cards']);
+                $existing->forceFill(['name' => $deck['name'], 'updated_at' => CarbonImmutable::parse($deck['updatedAt'])])->save();
+            }
+
+            return [
+                'decks' => array_values($this->list()->map(fn (Deck $deck): array => self::present($deck))->all()),
+                'report' => [
+                    'added' => array_column($plan['add'], 'id'),
+                    'earlierCopies' => array_map(fn (array $c): array => ['id' => $c['id'], 'copyOf' => $c['copyOf']], $plan['copies']),
+                    'unchanged' => $plan['unchanged'],
+                    'movedIds' => $moved,
+                ],
+            ];
+        });
+    }
+
     public function delete(string $clientId): void
     {
         $deck = Deck::query()->where('client_id', $clientId)->first();
@@ -78,6 +143,16 @@ final class DeckService
             'cards' => array_values($deck->cards->sortBy('id')->map(fn (DeckCard $card): array => ['s' => $card->set_code, 'c' => $card->number, 'q' => $card->quantity])->all()),
             'updatedAt' => $deck->updated_at->copy()->utc()->format('Y-m-d\TH:i:s.v\Z'),
         ];
+    }
+
+    /** 12 url-safe characters, like the browser's ids, never one already taken. */
+    private function newId(): string
+    {
+        do {
+            $id = Str::random(12);
+        } while (Deck::withoutGlobalScope(TenantScope::class)->where('client_id', $id)->exists());
+
+        return $id;
     }
 
     /** An id another user owns is indistinguishable from a missing deck. */

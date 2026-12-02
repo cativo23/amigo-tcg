@@ -111,6 +111,7 @@ Route::get('/decks/index.json', StandardIndexController::class)
 // they sit before /{username}/{setTcgdexId}.
 Route::middleware(['auth', 'throttle:deck-sync'])->group(function () {
     Route::get('/decks/account.json', [DeckSyncController::class, 'index'])->name('decks.account.index');
+    Route::post('/decks/sync.json', [DeckSyncController::class, 'sync'])->name('decks.account.sync');
     Route::put('/decks/{id}.json', [DeckSyncController::class, 'upsert'])
         ->where('id', '[A-Za-z0-9_-]{1,64}')->name('decks.account.upsert');
     Route::delete('/decks/{id}.json', [DeckSyncController::class, 'destroy'])

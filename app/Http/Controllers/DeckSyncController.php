@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Decks\SaveDeckRequest;
+use App\Http\Requests\Decks\SyncDecksRequest;
 use App\Modules\Decks\Models\Deck;
 use App\Modules\Decks\Services\DeckService;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,11 @@ final class DeckSyncController extends Controller
         $deck = $request->deck();
 
         return response()->json(DeckService::present($this->decks->save($id, $deck['name'], $deck['cards'])));
+    }
+
+    public function sync(SyncDecksRequest $request): JsonResponse
+    {
+        return response()->json($this->decks->sync($request->decks()));
     }
 
     public function destroy(string $id): JsonResponse

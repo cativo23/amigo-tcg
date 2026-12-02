@@ -55,7 +55,7 @@ it('has no write route under /decks except the account ones, and each of those n
         ->filter(fn ($route): bool => array_diff($route->methods(), ['GET', 'HEAD']) !== []);
 
     expect($writes->map(fn ($route): string => implode('|', $route->methods()).' '.$route->uri())->sort()->values()->all())
-        ->toBe(['DELETE decks/{id}.json', 'PUT decks/{id}.json']);
+        ->toBe(['DELETE decks/{id}.json', 'POST decks/sync.json', 'PUT decks/{id}.json']);
 
     foreach ($writes as $route) {
         expect($route->gatherMiddleware())->toContain('auth')->toContain('throttle:deck-sync');
