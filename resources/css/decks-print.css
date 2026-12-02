@@ -70,5 +70,10 @@
   .skip, .bar, .foot, [data-dk-print-controls], .dk-noscript, [data-dk-live] { display: none !important; }
   .dk-page { padding: 0; min-height: 0; }
   .dk-pr-body { display: block; padding: 0; max-width: none; }
-  .dk-sheet { padding: 10pt; }
+  .dk-sheet { padding: 10pt; line-height: 1.15; }
+  /* Tighter rows on paper so a Pokémon-heavy deck still fits one page; a list that cannot fit continues on the
+     next page instead of moving whole and leaving the first page empty. */
+  .dk-sheet th, .dk-sheet td { padding: 1.5pt 4pt; }
+  .dk-sheet-blk { break-inside: auto; }
+  .dk-sheet tr { break-inside: avoid; }
 }
