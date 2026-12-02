@@ -208,8 +208,8 @@ button.dk-tile-art:focus-visible, button.dk-ed-thumb:focus-visible { outline: 2p
 
 /* Card zoom: the card as tall as the window allows, beside a stock panel with its name, code and copies control.
    The previous and next controls flank the card; the backdrop is the page's own paper, frosted, so it reads in both
-   themes. A phone held upright (under 900 px, portrait) puts the panel under the card and its controls, full width;
-   held sideways it keeps the card and panel side by side. */
+   themes. On a phone held upright (under 900 px, portrait) the arrows float on the card's edges and the panel goes
+   under it, full width; held sideways it keeps the card and panel side by side. */
 .dk-zoom { padding: 0; border: 0; background: transparent; color: var(--color-ink); max-width: calc(100vw - 2 * var(--gutter)); max-height: calc(100svh - 24px); overflow: visible; }
 .dk-zoom::backdrop { background: color-mix(in oklch, var(--color-paper) 84%, transparent); backdrop-filter: blur(8px); }
 .dk-zoom[open] { animation: dk-zoom-in var(--dur-base) var(--ease-out); }
@@ -239,12 +239,14 @@ button.dk-tile-art:focus-visible, button.dk-ed-thumb:focus-visible { outline: 2p
 @media (hover: none) { .dk-zoom-hint { display: none; } }
 @media (max-width: 899.98px) and (orientation: portrait) {
   .dk-zoom { width: calc(100vw - 2 * var(--gutter)); }
-  .dk-zoom-grid { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "prev card next" "side side side"; gap: var(--space-sm) var(--space-xs); }
-  .dk-zoom-card { grid-area: card; justify-self: center; height: auto; width: min(100%, 420px, calc((100svh - 300px) * 63 / 88)); aspect-ratio: 63 / 88; }
+  /* The card's own column, centred, so the arrows that float on it sit on its edges whatever its width. */
+  .dk-zoom-grid { grid-template-columns: 1fr min(100%, 420px, calc((100svh - 300px) * 63 / 88)) 1fr; grid-template-areas: ". card ." "side side side"; gap: var(--space-sm) 0; }
+  .dk-zoom-card { grid-area: card; height: auto; width: 100%; aspect-ratio: 63 / 88; }
   .dk-zoom-side { grid-area: side; margin-left: 0; }
-  .dk-zoom-nav { width: 44px; height: 44px; }
-  .dk-zoom-nav[data-dk-zoom-prev] { grid-area: prev; }
-  .dk-zoom-nav[data-dk-zoom-next] { grid-area: next; }
+  /* Over the card, frosted stock so they read on any art, in both themes. */
+  .dk-zoom-nav { grid-area: card; z-index: 1; width: 44px; height: 44px; margin: 0 var(--space-xs); background: color-mix(in oklch, var(--color-stock) 72%, transparent); backdrop-filter: blur(6px); }
+  .dk-zoom-nav[data-dk-zoom-prev] { justify-self: start; }
+  .dk-zoom-nav[data-dk-zoom-next] { justify-self: end; }
   .dk-zoom-hint { display: none; }
 }
 
