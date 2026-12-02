@@ -150,3 +150,22 @@ test('the privacy policy says how long the email provider keeps sent emails', fu
     $this->get('/privacy')
         ->assertSee('Emails the app sends (invites, password resets, feedback): the email provider keeps a copy for 30 days.', false);
 });
+
+test('the privacy policy lists the terms acceptance record and how long it is kept', function () {
+    $this->get('/privacy')
+        ->assertSee('Terms acceptance:')
+        ->assertSee('which version of the terms of use you accepted, when, and whether at signup or by notice');
+});
+
+test('the privacy policy covers reports about content, from anyone', function () {
+    $this->get('/privacy')
+        ->assertSee('Reports about content:')
+        ->assertSee('Reports and the emails about them: kept in my inbox for as long as needed to handle them and any objection.');
+});
+
+test('the terms only promise to restore what can be restored', function () {
+    $this->get('/terms')
+        ->assertDontSee('hidden at once')
+        ->assertDontSee('restrict,')
+        ->assertSee('I lift the suspension');
+});

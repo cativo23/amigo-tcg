@@ -2,7 +2,7 @@
 <article class="nw-wrap nw-legal py-10">
     <p class="nw-eyebrow">{{ config('brand.name') }} · legal</p>
     <h1 class="nw-display nw-h1 nw-h1--sm">Privacy policy</h1>
-    <p class="nw-legal-meta">Last updated November 2026</p>
+    <p class="nw-legal-meta">Last updated December 2026</p>
 
     <p>{{ config('brand.name') }} is a small, independent Pokémon TCG collection tracker run by one person, Carlos Cativo (“I”), from El Salvador. I am the controller of the data described here. This page explains what the app stores about you, why, and what you can do about it. It is written to meet the EU General Data Protection Regulation (GDPR) as well as Salvadoran law, since anyone can visit the public galleries.</p>
 
@@ -11,6 +11,8 @@
         <li><strong>Your account:</strong> name, username, email address, and your password (stored only as a one-way hash, never readable). Name, email and password are needed to have an account.</li>
         <li><strong>Your collection:</strong> the cards you add and everything you enter about them — variant, condition, grade, quantity, notes and photos. Location and other details your phone embeds in a photo (such as the device and when it was taken) are removed before the photo is stored; only its rotation and colour profile are kept.</li>
         <li><strong>Invites:</strong> the email address an invite was created for, and who created, accepted or revoked it. The invited address receives the invite by email, once when it is created and again only if staff resend it; nothing else is sent to it unless an account is created.</li>
+        <li><strong>Terms acceptance:</strong> which version of the terms of use you accepted, when, and whether at signup or by notice (members who joined earlier accept a new version by its email notice).</li>
+        <li><strong>Reports about content:</strong> when anyone (with or without an account) reports something to admin@cativo.dev, the report as sent: usually a name, an email address, the web address reported and the reason. When I remove something of yours, the email I send you about it and your reply.</li>
         <li><strong>Feedback you send:</strong> your message, its type, your username and email, and the page you were on.</li>
         <li><strong>Cookies:</strong> a session cookie and a security (CSRF) cookie, plus — only if you tick “Remember me” — a login cookie that lasts up to about 400 days; and, only if the age check at signup fails, a cookie that blocks another attempt (see “Children”). All are strictly necessary for the app to work, so no consent is asked. Your light/dark theme choice is saved in your own browser only.</li>
         <li><strong>Error and debug records:</strong> see “Where your data lives” below.</li>
@@ -22,6 +24,7 @@
         <li>To run your account and show your collection — <em>performance of the service you signed up for</em>.</li>
         <li>To keep the app secure and fix errors — <em>legitimate interest</em> in a working, safe service.</li>
         <li>To read and answer your feedback — <em>legitimate interest</em>, and your choice to send it.</li>
+        <li>To record which terms you accepted and to handle reports about content — <em>legitimate interest</em> in being able to show what was agreed and to keep the service lawful and safe.</li>
     </ul>
 
     <h2>Children</h2>
@@ -47,6 +50,7 @@
         <li>A login session: up to a year unless you log out; the “Remember me” cookie up to about 400 days.</li>
         <li>Debug records: deleted within 3 days. Error reports: kept only as long as needed to fix the problem.</li>
         <li>Feedback emails: kept in my inbox for as long as needed to follow up.</li>
+        <li>Reports and the emails about them: kept in my inbox for as long as needed to handle them and any objection.</li>
         <li>An invite nobody accepted: deleted within 31 days of expiring or being revoked. An accepted invite is deleted with the account it created.</li>
         <li>Password reset links: expire after an hour and are deleted within a day.</li>
         <li>Emails the app sends (invites, password resets, feedback): the email provider keeps a copy for 30 days.</li>

@@ -25,7 +25,7 @@
     </ul>
 
     <h2>Your content</h2>
-    <p>The notes, photos and decks you add stay yours. You let me store, back up, process and display them only to run the service: on your pages, and publicly only while your collection is public. This permission ends when you delete the content or your account, apart from copies that remain for a short time in routine logs and backups (see the privacy policy).</p>
+    <p>The notes, photos and decks you add stay yours. You let me store, back up, process and display them only to run the service: notes and photos on your pages, and publicly only while your collection is public; decks only to you. This permission ends when you delete the content or your account, apart from copies that remain for a short time in routine logs and backups (see the privacy policy).</p>
     <p>Only upload photos you took or have the right to use. Photos can be JPEG, PNG or WebP, up to 5&nbsp;MB, and are stored at unguessable web addresses — anyone who already has a photo’s exact address can still open it. I don’t review content before it appears; I act on reports (below).</p>
 
     <h2>What is not allowed</h2>
@@ -51,14 +51,14 @@
         <li>for a copyright or trademark complaint: what work or mark is yours, and a statement that you own it or act for the owner;</li>
         <li>your name and email, so I can tell you what I decided (you can stay anonymous for content that sexualises minors).</li>
     </ul>
-    <p>I confirm a report within 7 days and decide on it as fast as I can. Clearly illegal or harmful content may be hidden at once while I look at it. I tell the person who reported it what I decided. Knowingly false or abusive reports are ignored, and repeating them can get your account suspended.</p>
+    <p>I confirm a report within 7 days and decide on it as fast as I can. Clearly illegal or harmful content may be removed at once, before I finish looking at the report. I tell the person who reported it what I decided. Knowingly false or abusive reports are ignored, and repeating them can get your account suspended.</p>
 
     <h2>Removing content and accounts</h2>
-    <p>I may remove or hide any content, and restrict, suspend or delete any account, that breaks these terms or the law. When I remove something of yours I email you which item, which rule it broke and why, unless the law forbids telling you or the content puts someone at risk. You can reply within 14 days to explain or object; if I got it wrong, I restore it.</p>
+    <p>I may remove any content, and suspend or delete any account, that breaks these terms or the law. A suspended account cannot sign in and its public page is hidden. When I act on something of yours I email you what I did, which rule it broke and why, unless the law forbids telling you or doing so puts someone at risk. You can reply within 14 days to explain or object. If I got it wrong, I lift the suspension; a removed photo cannot be recovered, so you can upload it again.</p>
     <ul>
         <li>A first ordinary breach: the content is removed and you get a warning.</li>
-        <li>Repeated breaches: your account is suspended, and after that deleted.</li>
-        <li>Serious breaches (content that sexualises minors, threats, illegal content shared on purpose): the account is deleted at once, without a warning.</li>
+        <li>Repeated breaches: your account is suspended, and deleted if they continue.</li>
+        <li>Serious breaches (content that sexualises minors, threats, illegal content shared on purpose): the content is removed and the account suspended at once, without a warning, and deleted once the 14 days to object have passed.</li>
     </ul>
     <p>Apart from those serious cases, before I suspend or delete an account I’ll email you, explain why and give you a chance to respond and export your data.</p>
 

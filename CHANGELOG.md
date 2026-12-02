@@ -8,6 +8,8 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- The privacy policy lists the terms acceptance record and reports about
+  content, with their purpose and how long they are kept.
 - Signing up now needs a tick in "I accept the Terms of use and have read the
   Privacy policy", on both the open and the invite form. The account records
   which terms version was accepted, when, and how (at signup, or by notice for
@@ -18,8 +20,8 @@ All notable changes to this project are documented here. Format follows
 - The terms of use say what is not allowed, how anyone can report content
   (with or without an account), how fast reports are confirmed, how removals
   are explained and can be objected to, and what happens to repeat breaches.
-  They carry a version and no longer call the service invite-only. Members
-  are emailed the new terms 30 days before they apply to them.
+  They carry a version and no longer call the service invite-only. Existing
+  members will be emailed the new terms 30 days before they apply to them.
 
 - The deck editor has a new layout. The head band is gone: the back control,
   the search box and a new kind filter (All, Pokémon, Trainer, Energy) share
