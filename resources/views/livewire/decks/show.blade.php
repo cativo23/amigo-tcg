@@ -33,12 +33,14 @@
         <div class="dk-ed" data-tab="search" data-dk-ed>
             <section class="dk-ed-search" id="dk-panel-search" aria-labelledby="dk-search-h">
                 <h2 class="dk-ed-h2" id="dk-search-h">Search cards</h2>
-                <div class="dk-ed-field">
-                    <x-ui.field label="Search cards" for="dk-q">
-                        <input id="dk-q" type="search" placeholder="Poké Pad, Boss’s Orders…" autocomplete="off" disabled>
-                    </x-ui.field>
+                <div class="dk-ed-searchbar">
+                    <div class="dk-ed-field">
+                        <x-ui.field label="Search cards" for="dk-q">
+                            <input id="dk-q" type="search" placeholder="Poké Pad, Boss’s Orders…" autocomplete="off" disabled>
+                        </x-ui.field>
+                    </div>
+                    <div class="dk-ed-flash" data-dk-flash></div>
                 </div>
-                <div class="dk-ed-flash" data-dk-flash></div>
                 <div data-dk-results></div>
             </section>
 

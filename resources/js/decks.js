@@ -603,6 +603,7 @@ function boot(page) {
         // Every match of the current query, and how many of them are drawn so far.
         let found = [];
         let shown = 0;
+        let drawnQuery = null;
         let moreObserver = null;
         // Deck sections the player folded away. Not kept between visits: every page load starts with all open.
         const collapsed = new Set();
@@ -753,6 +754,13 @@ function boot(page) {
         }
 
         const renderResults = () => {
+            // A redraw of the same query (the index arrived again, another tab changed the decks) keeps the depth the
+            // player had scrolled to; a new query starts at the first batch.
+            const keep = query === drawnQuery ? shown : 0;
+            moreObserver?.disconnect();
+            found = [];
+            shown = 0;
+            drawnQuery = null;
             if (notices.index) {
                 results.replaceChildren();
 
@@ -772,7 +780,7 @@ function boot(page) {
                 return;
             }
             found = searchCards(index.cards, query);
-            shown = 0;
+            drawnQuery = query;
             if (!found.length) {
                 const none = document.createElement('p');
                 none.className = 'dk-ed-hint';
@@ -791,7 +799,7 @@ function boot(page) {
             status.className = 'sr-only';
             status.setAttribute('role', 'status');
             results.replaceChildren(status, ul, more);
-            drawMore();
+            do drawMore(); while (shown < keep && shown < found.length);
             clearTimeout(foundTimer);
             const total = found.length;
             foundTimer = setTimeout(() => { status.textContent = fill(copy.found, { n: total }); }, 400);
@@ -1001,9 +1009,12 @@ function boot(page) {
             afterEdit(saved, blocked ? fill(copy.setTo, { q: final, reason: blockedMessage(blocked, card) }) : null);
         });
 
+        const searchPane = $('#dk-panel-search');
         input.addEventListener('input', () => {
             query = input.value;
             renderResults();
+            // On a desktop the results scroll inside their pane: a new query starts at its top.
+            searchPane.scrollTop = 0;
         });
 
         // ---- import from Pokémon TCG Live: the text replaces every card in this deck; its name and link stay

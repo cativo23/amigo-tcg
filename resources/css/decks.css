@@ -66,8 +66,11 @@ a.dk-act { display: inline-flex; align-items: center; }
   .dk-ed[data-tab] .dk-ed-deck, .dk-ed[data-tab] .dk-ed-search { display: block; }
   /* The inline padding keeps focus rings inside the scroll box; the negative margin keeps the columns where they were. */
   .dk-ed-search, .dk-ed-deck { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px; margin: 0 -6px; }
-  /* The search box stays at the top of its pane; it is opaque, so the results slide under it with no band to match. */
-  .dk-ed-search .dk-ed-field { position: sticky; top: 0; z-index: 2; }
+  /* The search box, and a "cannot add" notice under it, stay at the top of their pane, so the notice is seen from any
+     depth of the list. A frosted paper backdrop keeps the results from showing between them without a hard band
+     against the page's paper wash, and leaves room above the box for its focus ring. */
+  .dk-ed-searchbar { position: sticky; top: 0; z-index: 2; padding: 4px 0 var(--space-xs); background: color-mix(in oklch, var(--color-paper) 82%, transparent); backdrop-filter: blur(6px); }
+  .dk-ed-searchbar .dk-ed-flash { margin-top: var(--space-xs); }
 }
 
 .dk-ed-h2 { margin: 0 0 var(--space-sm); font: 820 1.15rem/1 var(--font-display); font-variation-settings: "wdth" 70; letter-spacing: -.005em; }
