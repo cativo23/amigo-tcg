@@ -24,6 +24,15 @@ All notable changes to this project are documented here. Format follows
   becomes one entry. The editor exports a deck in the game's own format
   (section headers count lines, the footer counts cards) and says when a card
   no longer in the card list was left out.
+- Decks follow a signed-in account (still behind `features.decks`). At login,
+  decks already in the browser are offered once ("Add N decks from this
+  browser to your account?"); Add merges them by deck id, and when both sides
+  hold a deck the newer stays and the older is kept as "(earlier copy)", so
+  nothing is lost. Keep leaves them on the device, listed under "On this device
+  only" with an Add to account button. Edits show at once and are sent in the
+  background; unsent changes survive a reload and are retried. Logging out
+  clears the account's decks from the browser. Limits: 50 decks per account,
+  60 cards per deck.
 
 ### Changed
 

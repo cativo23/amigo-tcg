@@ -66,10 +66,6 @@ collection (D4); a deck card **can later be linked to a collection card**
 (D17), which needs the Decklist-index to catalogue mapping and is not in this
 phase (the deck tables reserve nothing for it).
 
-4. **Sync and PTCGL text.** `M–L` — decks sync with an account (ask once at
-   login, union, no silent loss, D19); PTCGL import and export with no silent
-   losses. ✋ Carlos supplies one fresh native PTCGL export before this part
-   starts (D21).
 5. **Print sheet and deck order.** `M` — `/decks/{id}/print` with player fields
    kept in the browser (D5), and Decklist's deck order (D23). 🚀 **Minor**
    (parts 3, 4 and 5 ship together).
