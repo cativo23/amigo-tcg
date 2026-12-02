@@ -945,10 +945,11 @@ function boot(page) {
                 return deck.found ? deck.deck.cards.reduce((n, e) => n + e.q, 0) : 0;
             },
             onConfirm: (preview) => {
-                commit((c) => setCards(c, id, preview.deck, now()));
+                const saved = commit((c) => setCards(c, id, preview.deck, now()));
                 say('');
                 render();
-                announce(copy.import.replaced);
+                // "Deck replaced" would contradict the notice that nothing was kept.
+                if (saved) announce(copy.import.replaced);
             },
         });
 
