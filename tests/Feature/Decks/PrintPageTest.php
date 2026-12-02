@@ -116,3 +116,10 @@ it('pins the paper rules in the print stylesheet: page margins and only the shee
     expect($css)->toMatch('~@page\s*\{[^}]*margin:\s*12mm~')
         ->and($css)->toMatch('~@media print\s*\{.*\.bar.*\.foot.*\[data-dk-print-controls\].*display:\s*none~s');
 });
+
+it('asks the browser not to remember the birthdate or the player ID in its own autofill', function (): void {
+    $html = printPage();
+
+    expect($html)->toMatch('~<input[^>]*id="dk-p-birthdate"[^>]*autocomplete="off"~')
+        ->and($html)->toMatch('~<input[^>]*id="dk-p-id"[^>]*autocomplete="off"~');
+});

@@ -29,7 +29,7 @@
                         <input id="dk-p-id" name="id" class="dk-mono" maxlength="12" inputmode="numeric" autocomplete="off" placeholder="0000000">
                     </x-ui.field>
                     <x-ui.field label="Birthdate" for="dk-p-birthdate" hint="MM/DD/YY">
-                        <input id="dk-p-birthdate" name="birthdate" class="dk-mono" maxlength="8" inputmode="numeric" autocomplete="bday" placeholder="MM/DD/YY" aria-describedby="dk-p-birthdate-hint">
+                        <input id="dk-p-birthdate" name="birthdate" class="dk-mono" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="MM/DD/YY" aria-describedby="dk-p-birthdate-hint">
                     </x-ui.field>
                     <x-ui.field label="Division" for="dk-p-division">
                         <select id="dk-p-division" name="division">
