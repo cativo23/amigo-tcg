@@ -21,12 +21,14 @@ export function advance(part, raw, { keyboard = false } = {}) {
 
 /**
  * The value the three boxes stand for. Only a real date from January 1 of the earliest year up to today is a value.
+ * The earliest year defaults to 99 years before this one: a two-digit year then names exactly one date in range, so
+ * a kept MM/DD/YY always reads back as the same century.
  *
  * @param {{ m: string, d: string, y: string }} parts
  * @param {{ y: number, m: number, d: number }} today
  * @returns {{ value: string, state: 'empty' | 'partial' | 'invalid' | 'range' | 'ok' }}
  */
-export function compose({ m, d, y }, today, minYear = 1920) {
+export function compose({ m, d, y }, today, minYear = today.y - 99) {
     if (m === '' && d === '' && y === '') return { value: '', state: 'empty' };
     if (m === '' || d === '' || y.length < 4) return { value: '', state: 'partial' };
 
@@ -62,7 +64,7 @@ const STEP_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'H
  */
 export function mountDatePicker(root, { today: now = new Date() } = {}) {
     const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
-    const minYear = Number(root.dataset.minYear) || 1920;
+    const minYear = Number(root.dataset.minYear) || today.y - 99;
     const boxes = {
         m: root.querySelector('[data-ui-date-part="m"]'),
         d: root.querySelector('[data-ui-date-part="d"]'),
@@ -74,7 +76,7 @@ export function mountDatePicker(root, { today: now = new Date() } = {}) {
     const next = root.dataset.next ? root.ownerDocument.getElementById(root.dataset.next) : null;
 
     // Today as the hint: the month list's empty choice reads the current month, the boxes show today's day and year.
-    boxes.m.options[0].textContent = MONTHS[today.m - 1];
+    boxes.m.options[0].textContent = `${MONTHS[today.m - 1]} (today)`;
     boxes.d.placeholder = pad(today.d);
     boxes.y.placeholder = String(today.y);
 
@@ -102,10 +104,8 @@ export function mountDatePicker(root, { today: now = new Date() } = {}) {
     let keyed = false;
     boxes.m.addEventListener('keydown', (event) => {
         keyed = STEP_KEYS.has(event.key) || event.key.length === 1;
-        if (event.key === 'Enter' && boxes.m.value !== '') {
-            event.preventDefault();
-            moveOn('m');
-        }
+        // Enter confirms the month: after the browser has handled it, so a choice made in an open list lands first.
+        if (event.key === 'Enter') setTimeout(() => { if (boxes.m.value !== '') moveOn('m'); });
     });
     boxes.m.addEventListener('pointerdown', () => { keyed = false; });
     boxes.m.addEventListener('change', () => {
@@ -114,6 +114,7 @@ export function mountDatePicker(root, { today: now = new Date() } = {}) {
         keyed = false;
     });
 
+    // The boxes' own input events reach an enclosing form too; the hidden field's event is the one carrying the value.
     for (const part of ['d', 'y']) {
         const box = boxes[part];
         // A full box would ignore typing (maxlength), so arriving in one selects what it holds: typing replaces it.

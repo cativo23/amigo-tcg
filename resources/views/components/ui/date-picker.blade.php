@@ -2,11 +2,13 @@
     'id',
     'name',
     'label',
-    'minYear' => 1920,
+    'minYear' => null,
     'next' => null,
 ])
 
-{{-- A month list plus a typed day and year; resources/js/ui/date-picker.js moves between them and keeps the hidden value. --}}
+{{-- A month list plus a typed day and year; resources/js/ui/date-picker.js moves between them and keeps the hidden value.
+     The earliest year defaults to 99 years ago, so the two-digit year of MM/DD/YY names one century. --}}
+@php($minYear ??= now()->year - 99)
 <fieldset class="ui-date" data-ui-date data-min-year="{{ $minYear }}" @if ($next) data-next="{{ $next }}" @endif
     data-hint-example="For example March, 09, 1995"
     data-hint-invalid="That date does not exist. Check the month and day."
@@ -31,6 +33,6 @@
             <input id="{{ $id }}-y" class="ui-date__year" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="{{ $id }}-hint" data-ui-date-part="y">
         </div>
     </div>
-    <p class="ui-field__hint" id="{{ $id }}-hint" data-ui-date-hint>For example March, 09, 1995</p>
+    <p class="ui-field__hint" id="{{ $id }}-hint" aria-live="polite" data-ui-date-hint>For example March, 09, 1995</p>
     <input type="hidden" id="{{ $id }}" name="{{ $name }}" maxlength="8" autocomplete="off" data-ui-date-value>
 </fieldset>

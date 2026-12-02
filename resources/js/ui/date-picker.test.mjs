@@ -51,16 +51,24 @@ test('a day that month does not have is invalid', () => {
     assert.equal(compose({ m: '4', d: '0', y: '1995' }, today).state, 'invalid');
 });
 
-test('a date before 1920 or after today is out of range', () => {
-    assert.deepEqual(compose({ m: '12', d: '31', y: '1919' }, today), { value: '', state: 'range' });
-    assert.equal(compose({ m: '1', d: '1', y: '1920' }, today).state, 'ok');
+test('by default a date is in range from 99 years before this year up to today', () => {
+    assert.deepEqual(compose({ m: '12', d: '31', y: '1926' }, today), { value: '', state: 'range' });
+    assert.equal(compose({ m: '1', d: '1', y: '1927' }, today).state, 'ok');
     assert.equal(compose({ m: '12', d: '2', y: '2026' }, today).state, 'ok');
     assert.equal(compose({ m: '12', d: '3', y: '2026' }, today).state, 'range');
     assert.equal(compose({ m: '1', d: '1', y: '2027' }, today).state, 'range');
 });
 
-test('the earliest year can be set', () => {
-    assert.equal(compose({ m: '1', d: '1', y: '1950' }, today, 1960).state, 'range');
+test('the earliest year can be set, and is itself in range', () => {
+    assert.equal(compose({ m: '12', d: '31', y: '1959' }, today, 1960).state, 'range');
+    assert.equal(compose({ m: '1', d: '1', y: '1960' }, today, 1960).state, 'ok');
+});
+
+test('every date in the default range reads back as the same date from its two-digit year', () => {
+    for (const y of ['1927', '1999', '2000', '2026']) {
+        const kept = compose({ m: '1', d: '1', y }, today).value;
+        assert.deepEqual(split(kept, today.y), { m: '1', d: '01', y }, y);
+    }
 });
 
 test('a stored MM/DD/YY fills the three boxes, with the same two-digit year rule as before', () => {

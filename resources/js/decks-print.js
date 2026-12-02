@@ -160,9 +160,11 @@ function boot(page) {
         for (const field of ['name', 'id', 'birthdate', 'comment']) $(`[data-dk-s-${field}]`).textContent = player[field];
         for (const box of $$('[data-dk-s-division]')) box.classList.toggle('is-on', box.dataset.dkSDivision === player.division);
     };
-    const fillForm = (stored) => {
-        // A stored birthdate that is not a real date (typed in the old free-text field) shows as not set.
-        const player = { ...stored, birthdate: birthdate.set(stored.birthdate) };
+    const fillForm = (stored, { keepTyping = false } = {}) => {
+        // A stored birthdate that is not a real date (typed in the old free-text field) shows as not set. Another
+        // tab's edit to other details leaves a date still being typed here alone: a partial date is never stored.
+        const unchanged = keepTyping && stored.birthdate === input('birthdate').value;
+        const player = { ...stored, birthdate: unchanged ? stored.birthdate : birthdate.set(stored.birthdate) };
         for (const field of fields) if (field !== 'birthdate') input(field).value = player[field];
         showPlayer(player);
     };
@@ -195,7 +197,7 @@ function boot(page) {
             render();
             if (deck && indexState === 'idle') loadIndex();
         }
-        if (event.key === null || event.key === PLAYER_KEY) fillForm(loadPlayer(storage));
+        if (event.key === null || event.key === PLAYER_KEY) fillForm(loadPlayer(storage), { keepTyping: true });
     });
 
     readDeck();

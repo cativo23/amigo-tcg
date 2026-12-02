@@ -90,7 +90,13 @@ it('renders a date picker as a labelled group: a month list and typed day and ye
         ->and($html)->toMatch('~<input[^>]*id="bd-d"[^>]*inputmode="numeric"[^>]*maxlength="2"~')
         ->and($html)->toMatch('~<input[^>]*id="bd-y"[^>]*inputmode="numeric"[^>]*maxlength="4"~')
         ->and($html)->toContain('data-next="division"')
-        ->and($html)->toContain('data-min-year="1920"');
+        ->and($html)->toContain('data-min-year="'.(now()->year - 99).'"');
+});
+
+it('reads a date picker warning out as it appears', function (): void {
+    $html = Blade::render('<x-ui.date-picker id="bd" name="birthdate" label="Birthdate" />');
+
+    expect($html)->toMatch('~<p[^>]*id="bd-hint"[^>]*aria-live="polite"~');
 });
 
 it('carries the date picker value in one hidden field, named for the form, and describes the boxes with its hint', function (): void {
