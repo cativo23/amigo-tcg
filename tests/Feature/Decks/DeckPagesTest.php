@@ -222,7 +222,7 @@ it('filters the search by kind with four toggle buttons, neutral shapes and no c
 it('draws a search result as a tile: the art with a count badge, then the name, code and its own add and remove', function (): void {
     $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
 
-    expect($html)->toMatch('~<template data-dk-tile>\s*<li class="dk-tile">\s*<div class="dk-tile-card">\s*<span class="dk-tile-art" data-dk-thumb></span>\s*<span class="dk-tile-badge" data-dk-badge hidden></span>\s*</div>~')
+    expect($html)->toMatch('~<template data-dk-tile>\s*<li class="dk-tile">\s*<div class="dk-tile-card">\s*<button type="button" class="dk-tile-art" data-dk-thumb data-dk-zoom></button>\s*<span class="dk-tile-badge" data-dk-badge hidden></span>\s*</div>~')
         ->and($html)->toMatch('~<div class="dk-tile-cap">.*?data-dk-card-name.*?data-dk-code.*?data-dk-mark hidden.*?<button type="button" class="dk-tile-btn" data-dk-sub hidden>−</button>\s*<button type="button" class="dk-tile-btn dk-tile-btn--add" data-dk-add>\+</button>~s')
         ->and($html)->not->toContain('data-dk-result-row');
 });
@@ -265,8 +265,33 @@ it('styles every dk- class the deck views use, so a rule removed from one page c
         ->and($unstyled)->toBe([]);
 });
 
+it('gives the editor a card zoom dialog with its title, close, previous and next, and the copies control', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toMatch('~<dialog class="dk-zoom" id="dk-zoom" aria-labelledby="dk-zoom-title">~')
+        ->and($html)->toMatch('~<button type="button" class="dk-zoom-nav" aria-label="Previous card" data-dk-zoom-prev>~')
+        ->and($html)->toMatch('~<button type="button" class="dk-zoom-nav" aria-label="Next card" data-dk-zoom-next>~')
+        ->and($html)->toMatch('~<div class="dk-zoom-card" data-dk-zoom-card></div>~')
+        // The arrows flank the card and the panel comes after them, so the focus order follows what is on screen.
+        ->and($html)->toMatch('~data-dk-zoom-prev>.*?</button>\s*<div class="dk-zoom-card" data-dk-zoom-card></div>\s*<button type="button" class="dk-zoom-nav" aria-label="Next card" data-dk-zoom-next>.*?</button>\s*<div class="dk-zoom-side">~s')
+        ->and($html)->toMatch('~<h2 class="dk-zoom-title" id="dk-zoom-title" data-dk-zoom-title></h2>\s*<button type="button" class="dk-icon-btn" aria-label="Close" data-dialog-close>~')
+        ->and($html)->toMatch('~<span class="dk-ed-qty">\s*<button type="button" class="dk-ed-step" data-dk-zoom-minus>−</button>\s*<output class="dk-zoom-count" data-dk-zoom-count></output>\s*<button type="button" class="dk-ed-step" data-dk-zoom-plus>\+</button>\s*</span>~')
+        // A modal makes the page behind it inert, so the zoom says "cannot add" in its own live region.
+        ->and($html)->toMatch('~<p class="dk-zoom-note" role="status" aria-live="polite" data-dk-zoom-note></p>~');
+});
+
+it('makes the art of a deck row a button that opens the zoom', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toMatch('~<template data-dk-deck-row>\s*<li class="dk-ed-row">\s*<button type="button" class="dk-ed-thumb" data-dk-thumb data-dk-zoom></button>~');
+});
+
 it('carries the copy the new editor needs', function (): void {
     $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toContain('"zoomLabel":"View {name}, {set} {number}, large"')
+        ->and($html)->toContain('"zoomRemove":"Remove one {name}"')
+        ->and($html)->toContain('"zoomAdd":"Add one {name}"');
 
     expect($html)->toContain('"inDeck":"{n} in the deck"')
         ->and($html)->toContain('"statusMore":"+{n}"')

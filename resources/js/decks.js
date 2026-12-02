@@ -9,6 +9,7 @@ import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, setCards, sor
 import { cleanName } from './decks/limits.js';
 import { deckView, deckStatus, addBlocked, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
 import { searchCards, nextBatch, keptDepth } from './decks/search.js';
+import { zoomStep } from './decks/zoom.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
@@ -695,7 +696,18 @@ function boot(page) {
             const label = card ? card.n : `${entry.s} ${entry.c}`;
             $('[data-dk-card-name]', li).textContent = label;
             markAndCode(li, card, entry);
-            thumb($('[data-dk-thumb]', li), card);
+            const art = $('[data-dk-thumb]', li);
+            thumb(art, card);
+            if (card) {
+                art.dataset.dkZoom = li.dataset.key;
+                art.setAttribute('aria-label', fill(copy.zoomLabel, { name: card.n, set: card.s, number: card.c }));
+            } else {
+                // A card the index lost has nothing to show large: its art is a picture, not a control.
+                const still = document.createElement('span');
+                still.className = art.className;
+                still.replaceChildren(...art.childNodes);
+                art.replaceWith(still);
+            }
             if (card) {
                 const qty = $('[data-dk-qty-input]', li);
                 qty.value = String(entry.q);
@@ -937,7 +949,10 @@ function boot(page) {
             li.dataset.c = card.c;
             $('[data-dk-card-name]', li).textContent = card.n;
             markAndCode(li, card, card);
-            thumb($('[data-dk-thumb]', li), card);
+            const art = $('[data-dk-thumb]', li);
+            thumb(art, card);
+            art.dataset.dkZoom = `${card.s}|${card.c}`;
+            art.setAttribute('aria-label', fill(copy.zoomLabel, { name: card.n, set: card.s, number: card.c }));
             $('[data-dk-add]', li).setAttribute('aria-label', fill(copy.addLabel, { name: card.n, set: card.s, number: card.c }));
             $('[data-dk-sub]', li).setAttribute('aria-label', fill(copy.removeOne, { name: card.n }));
             syncTile(li, cardsOf());
@@ -1037,7 +1052,125 @@ function boot(page) {
             if (blocked) shake(tile ?? li);
             else addedKey = `${card.s}|${card.c}`;
             afterEdit(saved, blocked ? blockedMessage(blocked, card) : null);
+
+            return blocked;
         };
+
+        // ---- the card zoom: the card large, stepping through the list it was opened from (the drawn results, or
+        // the deck in its order), with the copies control. Edits redraw the panes behind it as usual.
+        const zoomDialog = $('#dk-zoom');
+        const zoomCard = $('[data-dk-zoom-card]', zoomDialog);
+        const zoomTitle = $('[data-dk-zoom-title]', zoomDialog);
+        const zoomMeta = $('[data-dk-zoom-meta]', zoomDialog);
+        const zoomCount = $('[data-dk-zoom-count]', zoomDialog);
+        const zoomMinus = $('[data-dk-zoom-minus]', zoomDialog);
+        const zoomPlus = $('[data-dk-zoom-plus]', zoomDialog);
+        const zoomNote = $('[data-dk-zoom-note]', zoomDialog);
+        const zoomPrev = $('[data-dk-zoom-prev]', zoomDialog);
+        const zoomNext = $('[data-dk-zoom-next]', zoomDialog);
+        let zoomList = [];
+        let zoomAt = 0;
+        let zoomOpenerKey = null;
+        const keyOf = (card) => `${card.s}|${card.c}`;
+        const highSrc = (card) => (card?.i && SAFE_IMAGE.test(card.i) ? `${IMAGE_BASE}${card.i}/high.webp` : null);
+
+        const showZoomImage = (card) => {
+            zoomCard.replaceChildren();
+            if (!card.i || !SAFE_IMAGE.test(card.i)) {
+                zoomCard.textContent = copy.noImage;
+
+                return;
+            }
+            // The small image is in the cache already and shows at once; the large one replaces it when it arrives.
+            const img = document.createElement('img');
+            img.alt = card.n;
+            img.decoding = 'async';
+            img.src = `${IMAGE_BASE}${card.i}/low.webp`;
+            img.addEventListener('error', () => { if (img.isConnected) zoomCard.textContent = copy.noImage; }, { once: true });
+            zoomCard.append(img);
+            const large = new Image();
+            large.addEventListener('load', () => { if (img.isConnected && zoomList[zoomAt] === card) img.src = large.src; });
+            large.src = highSrc(card);
+        };
+
+        const renderZoom = () => {
+            const card = zoomList[zoomAt];
+            if (!card) return;
+            const { hasPrev, hasNext } = zoomStep(zoomList.length, zoomAt, 0);
+            zoomPrev.hidden = !hasPrev;
+            zoomNext.hidden = !hasNext;
+            zoomTitle.textContent = card.n;
+            const kind = document.createElement('span');
+            kind.textContent = copy.groups[card.k] ?? '';
+            const code = document.createElement('span');
+            code.className = 'dk-mono';
+            code.textContent = `${card.s} ${card.c}`;
+            const parts = [kind, code];
+            if (card.m) {
+                const mark = document.createElement('span');
+                mark.className = 'dk-ed-tag';
+                mark.textContent = card.m;
+                parts.push(mark);
+            }
+            zoomMeta.replaceChildren(...parts);
+            const cards = cardsOf();
+            const q = cards.find((e) => e.s === card.s && e.c === card.c)?.q ?? 0;
+            zoomCount.textContent = String(q);
+            zoomMinus.setAttribute('aria-label', fill(copy.zoomRemove, { name: card.n }));
+            zoomPlus.setAttribute('aria-label', fill(copy.zoomAdd, { name: card.n }));
+            if (q === 0) zoomMinus.setAttribute('aria-disabled', 'true');
+            else zoomMinus.removeAttribute('aria-disabled');
+            if (addBlocked(cards, card, index.lookup)) zoomPlus.setAttribute('aria-disabled', 'true');
+            else zoomPlus.removeAttribute('aria-disabled');
+        };
+
+        const showZoomCard = (at) => {
+            zoomAt = at;
+            zoomNote.textContent = '';
+            showZoomImage(zoomList[zoomAt]);
+            renderZoom();
+            for (const neighbour of [zoomList[zoomAt - 1], zoomList[zoomAt + 1]]) {
+                const src = highSrc(neighbour);
+                if (src) new Image().src = src;
+            }
+        };
+
+        const openZoom = (art) => {
+            const fromDeck = !!art.closest('[data-dk-groups]');
+            zoomList = fromDeck
+                ? (() => {
+                    const view = deckView(cardsOf(), index.lookup);
+
+                    return [...view.sorted.pokemon, ...view.sorted.trainer, ...view.sorted.energy].map((e) => index.lookup(e.s, e.c)).filter(Boolean);
+                })()
+                : found.slice(0, shown);
+            const at = zoomList.findIndex((card) => keyOf(card) === art.dataset.dkZoom);
+            if (at < 0) return;
+            zoomOpenerKey = art.dataset.dkZoom;
+            showZoomCard(at);
+            openDialog(zoomDialog, art);
+        };
+        const stepZoom = (delta) => {
+            const { index: at } = zoomStep(zoomList.length, zoomAt, delta);
+            if (at !== zoomAt) showZoomCard(at);
+        };
+
+        zoomDialog.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                // Arrow keys inside the copies control stay with it.
+                if (event.target.closest('input')) return;
+                event.preventDefault();
+                stepZoom(event.key === 'ArrowRight' ? 1 : -1);
+            }
+        });
+        // A deck row redrawn while the zoom was open is a new element, so the browser cannot return the focus to it
+        // and leaves it on a control of the closed dialog (or the body): hand it to the redrawn art instead.
+        zoomDialog.addEventListener('close', () => setTimeout(() => {
+            const active = document.activeElement;
+            if (active && active !== document.body && !zoomDialog.contains(active)) return;
+            const again = [...page.querySelectorAll('[data-dk-zoom]')].find((el) => el.dataset.dkZoom === zoomOpenerKey && el.getClientRects().length);
+            (again ?? input).focus();
+        }));
 
         // ---- the deck actions disclosure (import, export): choosing an item, Escape or a click elsewhere closes it
         // and focus goes back to its button. The item that opened a dialog is hidden by then, so when that dialog
@@ -1159,6 +1292,39 @@ function boot(page) {
                 return;
             }
             if (!index) return;
+            const art = event.target.closest('[data-dk-zoom]');
+            if (art) {
+                openZoom(art);
+
+                return;
+            }
+            if (event.target.closest('[data-dk-zoom-prev]')) {
+                stepZoom(-1);
+
+                return;
+            }
+            if (event.target.closest('[data-dk-zoom-next]')) {
+                stepZoom(1);
+
+                return;
+            }
+            if (event.target.closest('[data-dk-zoom-plus]')) {
+                const card = zoomList[zoomAt];
+                const blocked = card ? add(card) : null;
+                // The page behind a modal is inert, so the zoom says why in its own live region.
+                zoomNote.textContent = blocked ? blockedMessage(blocked, card) : '';
+                renderZoom();
+
+                return;
+            }
+            if (event.target.closest('[data-dk-zoom-minus]')) {
+                const card = zoomList[zoomAt];
+                if (card) afterEdit(commit((all) => removeFromDeck(all, id, card.s, card.c, now())), null);
+                zoomNote.textContent = '';
+                renderZoom();
+
+                return;
+            }
             const result = event.target.closest('li[data-s]');
             if (result) {
                 const card = index.lookup(result.dataset.s, result.dataset.c);
