@@ -8,8 +8,18 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
-- The privacy policy lists the terms acceptance record and reports about
-  content, with their purpose and how long they are kept.
+- Email addresses are confirmed. An account created through open signup gets
+  a "Confirm your email address" email and can open its collection and the
+  staff pages only after clicking the link; profile, the resend button,
+  logging out and deleting the account keep working before that. Changing the
+  email on the profile asks for a new confirmation, sent to the new address.
+  Accounts created from an invite are confirmed already. Until the address is
+  confirmed, decks stay in that browser, as for a visitor. Resending is
+  limited (by default once a minute and 6 times an hour per member, 10 an hour
+  per network address) and says when to try again.
+- The privacy policy lists the terms acceptance record, reports about
+  content and the email address confirmation, with their purpose and how
+  long they are kept.
 - Signing up now needs a tick in "I accept the Terms of use and have read the
   Privacy policy", on both the open and the invite form. The account records
   which terms version was accepted, when, and how (at signup, or by notice for
@@ -49,6 +59,11 @@ All notable changes to this project are documented here. Format follows
   `terms_accepted_via`). Run it by hand before the deploy (`deploy/README.md`,
   "A release with a migration"); `down()` drops them and loses only the
   acceptance records. Not host-changing; no price write.
+- One production member has an unconfirmed address (counted read-only before
+  this change); after the deploy they are asked to confirm it by email, which
+  goes through the queue (Horizon). The resend limits use the cache store
+  (`redis` in production) and can be tuned with
+  `TCGVAULT_VERIFY_RESEND_PER_MINUTE`, `_PER_HOUR` and `_PER_IP_HOUR`.
 - Set `amigotcg.terms.version` and `amigotcg.terms.effective_at` (release day
   plus 30) in the release PR, then email members the new terms that day. On
   or after the effective date run

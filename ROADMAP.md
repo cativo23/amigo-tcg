@@ -287,14 +287,14 @@ each part starts.
 workspace.
 
 Part 1 (terms with real teeth: prohibited content, reporting and removal,
-recorded acceptance) is merged and ships with parts 2 and 3. The text is
+recorded acceptance) and part 2 (mandatory email verification, including
+component requests; unverified members keep decks in the browser) are merged
+and ship with part 3. The text is
 adapted by the owner, with no lawyer review. ✋ After that release the owner
 emails members the new terms; they apply to existing members 30 days later,
 when `terms:record-notice-acceptance` records their acceptance (part 5's
 pre-flight).
 
-2. **Mandatory email verification.** `M` — the `verified` gate covers
-   Livewire requests too; an email change unverifies today.
 3. **Signup abuse controls.** `S–M` — per-IP limits, a honeypot, limits on
    forgot-password and resend.
 4. **Photo moderation.** `M` — a report button, a staff queue, one-click
