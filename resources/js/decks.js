@@ -9,7 +9,7 @@ import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, setCards, sor
 import { cleanName } from './decks/limits.js';
 import { deckView, deckStatus, addBlocked, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
 import { searchCards, nextBatch, keptDepth } from './decks/search.js';
-import { zoomStep } from './decks/zoom.js';
+import { zoomStep, zoomControls } from './decks/zoom.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
@@ -1122,14 +1122,13 @@ function boot(page) {
                 parts.push(mark);
             }
             zoomMeta.replaceChildren(...parts);
-            const cards = cardsOf();
-            const q = cards.find((e) => e.s === card.s && e.c === card.c)?.q ?? 0;
-            zoomCount.textContent = String(q);
+            const { count, canRemove, blocked } = zoomControls(cardsOf(), card, index.lookup);
+            zoomCount.textContent = String(count);
             zoomMinus.setAttribute('aria-label', fill(copy.zoomRemove, { name: card.n }));
             zoomPlus.setAttribute('aria-label', fill(copy.zoomAdd, { name: card.n }));
-            if (q === 0) zoomMinus.setAttribute('aria-disabled', 'true');
-            else zoomMinus.removeAttribute('aria-disabled');
-            if (addBlocked(cards, card, index.lookup)) zoomPlus.setAttribute('aria-disabled', 'true');
+            if (canRemove) zoomMinus.removeAttribute('aria-disabled');
+            else zoomMinus.setAttribute('aria-disabled', 'true');
+            if (blocked) zoomPlus.setAttribute('aria-disabled', 'true');
             else zoomPlus.removeAttribute('aria-disabled');
         };
 
@@ -1331,9 +1330,9 @@ function boot(page) {
                 return;
             }
             if (event.target.closest('[data-dk-zoom-minus]')) {
-                if (zoomMinus.getAttribute('aria-disabled') === 'true') return;
                 const card = zoomList[zoomAt];
-                if (card) afterEdit(commit((all) => removeFromDeck(all, id, card.s, card.c, now())), null);
+                if (!card || !zoomControls(cardsOf(), card, index.lookup).canRemove) return;
+                afterEdit(commit((all) => removeFromDeck(all, id, card.s, card.c, now())), null);
                 zoomNote.textContent = '';
                 renderZoom();
 
