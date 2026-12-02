@@ -6,8 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-02
+
 ### Added
 
+- Pressing a card's image in the deck editor, in the search results or in the
+  deck, shows the card large. Beside it are its name, set and number, and the
+  copies in the deck with remove and add; the arrow buttons or arrow keys step
+  through the results or the deck, and Escape or Close returns to the card.
 - Email addresses are confirmed. An account created through open signup gets
   a "Confirm your email address" email and can open its collection and the
   staff pages only after clicking the link; profile, the resend button,
@@ -42,7 +48,6 @@ All notable changes to this project are documented here. Format follows
   are explained and can be objected to, and what happens to repeat breaches.
   They carry a version and no longer call the service invite-only. Existing
   members will be emailed the new terms 30 days before they apply to them.
-
 - The deck editor has a new layout. The head band is gone: the back control,
   the search box and a new kind filter (All, Pokémon, Trainer, Energy) share
   one row, and search results are large card images, four to a row on a
@@ -53,13 +58,6 @@ All notable changes to this project are documented here. Format follows
   Both columns settle on whole rows when scrolled, and the deck's section
   headers stay in view. On a phone a bottom bar shows the count and switches
   between Search and Deck.
-
-### Added
-
-- Pressing a card's image in the deck editor, in the search results or in the
-  deck, shows the card large. Beside it are its name, set and number, and the
-  copies in the deck with remove and add; the arrow buttons or arrow keys step
-  through the results or the deck, and Escape or Close returns to the card.
 
 ### Removed
 
@@ -86,11 +84,11 @@ All notable changes to this project are documented here. Format follows
   set both before it opens (part 5's pre-flight). Limits are tunable with
   `TCGVAULT_SIGNUP_PER_IP_HOUR`, `TCGVAULT_FORGOT_PER_IP_HOUR` and
   `TCGVAULT_SIGNUP_MIN_FILL_SECONDS`.
-- Set `amigotcg.terms.version` and `amigotcg.terms.effective_at` (release day
-  plus 30) in the release PR, then email members the new terms that day. On
-  or after the effective date run
-  `php artisan terms:record-notice-acceptance` (it refuses earlier, prints
-  counts only and is safe to repeat; `--dry-run` writes nothing).
+- Terms version `2027-01`, in effect for existing members from 1 January
+  2027 (release day plus 30). Email members the new terms on release day. On
+  or after 1 January 2027 run `php artisan terms:record-notice-acceptance`
+  (it refuses earlier, prints counts only and is safe to repeat; `--dry-run`
+  writes nothing).
 
 ## [1.16.0] - 2026-12-02
 
