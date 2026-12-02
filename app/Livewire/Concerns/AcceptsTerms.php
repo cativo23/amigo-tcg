@@ -35,12 +35,16 @@ trait AcceptsTerms
         return ['terms_accepted.accepted' => 'Please accept the Terms of use and the Privacy policy.'];
     }
 
-    protected function recordTermsAcceptance(User $user): void
+    /**
+     * Sets the acceptance on the unsaved or about-to-be-saved account, so it
+     * lands in the same write as the account itself.
+     */
+    protected function fillTermsAcceptance(User $user): void
     {
         $user->forceFill([
             'terms_version' => config('amigotcg.terms.version'),
             'terms_accepted_at' => now(),
             'terms_accepted_via' => 'signup',
-        ])->save();
+        ]);
     }
 }

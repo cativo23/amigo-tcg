@@ -126,8 +126,9 @@ final class InviteRegistration extends Component
             // server-side write: an invite is proof of email ownership
             // (the invite was sent TO this address), so marking it
             // verified here is correct, not a shortcut.
-            $user->forceFill(['email_verified_at' => now()])->save();
-            $this->recordTermsAcceptance($user);
+            $user->forceFill(['email_verified_at' => now()]);
+            $this->fillTermsAcceptance($user);
+            $user->save();
 
             $user->assignRole('user');
 

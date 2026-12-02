@@ -68,8 +68,9 @@ new #[Layout('layouts.guest')] class extends Component
         unset($validated['terms_accepted']);
         $validated['password'] = Hash::make($validated['password']);
 
-        $user = User::create($validated);
-        $this->recordTermsAcceptance($user);
+        $user = new User($validated);
+        $this->fillTermsAcceptance($user);
+        $user->save();
 
         event(new Registered($user));
 
