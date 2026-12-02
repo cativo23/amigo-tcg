@@ -1,0 +1,74 @@
+/* The deck print sheet (.dk-pr, .dk-sheet). Loaded after revamp.css, ui.css and decks.css, on /decks/{id}/print only.
+   The sheet is a picture of paper: black ink on white in both themes, so the two raw colours below are deliberate
+   (design.md, "Print sheet"). Everything around it uses the binder tokens. */
+.dk-pr { --dk-paper: #fff; --dk-ink: #000; --dk-ink-soft: #777; }
+
+.dk-pr-title { overflow-wrap: anywhere; }
+.dk-pr-verb { color: var(--color-muted); }
+.dk-pr-body {
+  display: grid; gap: var(--space-lg) var(--space-xl); align-items: start;
+  padding: 0 var(--gutter) clamp(64px, 8vw, 120px); max-width: calc(1180px + 2 * var(--gutter));
+}
+@media (min-width: 960px) { .dk-pr-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); } }
+
+.dk-pr-note { margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.dk-pr-form { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); }
+.dk-pr-wide { grid-column: 1 / -1; }
+.dk-pr-form input, .dk-pr-form select, .dk-pr-form textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.dk-pr-form textarea { resize: vertical; }
+
+.dk-pr-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); margin: 0 0 var(--space-md); }
+.dk-pr-reason { font-size: var(--text-sm); color: var(--color-ink-2); }
+.dk-pr .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+.dk-pr .btn[disabled]::after { opacity: 0; }
+.dk-pr-warn { color: var(--color-warning); }
+.dk-pr-issues { margin: var(--space-xs) 0 0; padding-left: 1.2em; }
+
+/* ---------- the sheet ---------- */
+.dk-sheet {
+  box-sizing: border-box; width: 100%; border: 1.5pt solid var(--dk-ink); padding: 10pt; color: var(--dk-ink); background: var(--dk-paper);
+  font-family: var(--font-body); font-size: 9.5pt; line-height: 1.25; color-scheme: light;
+}
+.dk-sheet-h1 { margin: 0 0 6pt; font-size: 16pt; font-weight: 800; }
+.dk-sheet-player { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 8pt; border: 1pt solid var(--dk-ink); }
+.dk-sheet-player > div { display: flex; flex-direction: column; gap: 1pt; min-height: 26pt; padding: 3pt 6pt 4pt; border-right: .75pt solid var(--dk-ink); border-bottom: .75pt solid var(--dk-ink); }
+.dk-sheet-player > div:nth-child(2n) { border-right: 0; }
+.dk-sheet-player > .dk-sheet-wide { grid-column: 1 / -1; border-right: 0; border-bottom: 0; }
+.dk-sheet dt { font-size: 7pt; text-transform: uppercase; letter-spacing: .05em; }
+.dk-sheet dd { margin: 0; min-height: 12pt; font-size: 10.5pt; font-weight: 600; overflow-wrap: anywhere; }
+.dk-sheet-div { display: flex; flex-wrap: wrap; gap: 10pt; font-size: 9.5pt !important; font-weight: 500 !important; }
+.dk-sheet-div span { display: inline-flex; align-items: center; gap: 3pt; }
+.dk-sheet-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 10pt; align-items: start; }
+.dk-sheet-right { display: grid; gap: 8pt; }
+.dk-sheet-blk { border: 1pt solid var(--dk-ink); break-inside: avoid; }
+.dk-sheet-blk[hidden] { display: none; }
+.dk-sheet h2 {
+  display: flex; justify-content: space-between; margin: 0; padding: 3pt 6pt; font-size: 10pt; text-transform: uppercase; letter-spacing: .06em;
+  background: var(--dk-ink); color: var(--dk-paper); -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.dk-sheet table { width: 100%; border-collapse: collapse; }
+.dk-sheet th { text-align: left; font-size: 7pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1pt solid var(--dk-ink); }
+.dk-sheet th, .dk-sheet td { padding: 2.5pt 5pt; border-right: .5pt solid var(--dk-ink-soft); }
+.dk-sheet th:last-child, .dk-sheet td:last-child { border-right: 0; }
+.dk-sheet td { border-bottom: .5pt solid var(--dk-ink-soft); overflow-wrap: anywhere; }
+.dk-sheet tr:last-child td { border-bottom: 0; }
+.dk-sheet .dk-q { width: 2.4em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dk-boxes { white-space: nowrap; }
+.dk-box { display: inline-block; width: 8pt; height: 8pt; margin-right: 2.5pt; border: .9pt solid var(--dk-ink); vertical-align: middle; }
+.dk-box.is-on { background: var(--dk-ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.dk-sheet-total { display: flex; justify-content: flex-end; gap: 8pt; margin: 8pt 0 0; font-size: 10.5pt; }
+.dk-sheet-total b { font-variant-numeric: tabular-nums; }
+.dk-sheet-foot { margin: 4pt 0 0; font-size: 7pt; }
+.dk-sheet-empty { margin: 16pt 0; }
+
+/* On a phone the two blocks stack; on paper they always sit side by side. */
+@media screen and (max-width: 560px) { .dk-sheet-cols { grid-template-columns: minmax(0, 1fr); gap: 8pt; } }
+
+@page { margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; background-image: none !important; color: #000; }
+  .skip, .bar, .foot, [data-dk-print-controls], .dk-noscript, [data-dk-live] { display: none !important; }
+  .dk-page { padding: 0; min-height: 0; }
+  .dk-pr-body { display: block; padding: 0; max-width: none; }
+  .dk-sheet { padding: 10pt; }
+}
