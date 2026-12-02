@@ -6,7 +6,8 @@ import { createIndexLoader } from './decks/index-loader.js';
 import { KEY } from './decks/store.js';
 import { cacheKey } from './decks/account-store.js';
 import { buildPrintModel, printState, printDeckFor } from './decks/print.js';
-import { loadPlayer, savePlayer, clearPlayer, emptyPlayer, isValidBirthdate, PLAYER_KEY } from './decks/player.js';
+import { loadPlayer, savePlayer, clearPlayer, emptyPlayer, PLAYER_KEY } from './decks/player.js';
+import { mountDatePicker } from './ui/date-picker.js';
 import { validateDeck } from './decks/validate.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
@@ -152,18 +153,19 @@ function boot(page) {
     const form = $('[data-dk-player]');
     const fields = ['name', 'id', 'birthdate', 'division', 'comment'];
     const input = (field) => form.elements.namedItem(field);
-    const birthdateHint = $('#dk-p-birthdate-hint');
+    // The birthdate is the date picker: its hidden field holds MM/DD/YY only once the boxes form a real date.
+    const birthdate = mountDatePicker($('[data-ui-date]', form));
 
     const showPlayer = (player) => {
         for (const field of ['name', 'id', 'birthdate', 'comment']) $(`[data-dk-s-${field}]`).textContent = player[field];
         for (const box of $$('[data-dk-s-division]')) box.classList.toggle('is-on', box.dataset.dkSDivision === player.division);
-        const bad = !isValidBirthdate(player.birthdate);
-        input('birthdate').setAttribute('aria-invalid', bad ? 'true' : 'false');
-        birthdateHint.textContent = bad ? copy.badBirthdate : copy.birthdateHint;
-        birthdateHint.classList.toggle('dk-pr-warn', bad);
     };
-    const fillForm = (player) => {
-        for (const field of fields) input(field).value = player[field];
+    const fillForm = (stored, { keepTyping = false } = {}) => {
+        // A stored birthdate that is not a real date (typed in the old free-text field) shows as not set. Another
+        // tab's edit to other details leaves a date still being typed here alone: a partial date is never stored.
+        const unchanged = keepTyping && stored.birthdate === input('birthdate').value;
+        const player = { ...stored, birthdate: unchanged ? stored.birthdate : birthdate.set(stored.birthdate) };
+        for (const field of fields) if (field !== 'birthdate') input(field).value = player[field];
         showPlayer(player);
     };
     const fromForm = () => Object.fromEntries(fields.map((field) => [field, input(field).value]));
@@ -195,7 +197,7 @@ function boot(page) {
             render();
             if (deck && indexState === 'idle') loadIndex();
         }
-        if (event.key === null || event.key === PLAYER_KEY) fillForm(loadPlayer(storage));
+        if (event.key === null || event.key === PLAYER_KEY) fillForm(loadPlayer(storage), { keepTyping: true });
     });
 
     readDeck();

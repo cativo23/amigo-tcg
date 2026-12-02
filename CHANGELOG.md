@@ -15,6 +15,11 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
+- The print page's birthdate is a month list plus a typed day and year that
+  move to the next box on their own, with today shown as a hint. Nothing
+  prints or is kept until the three boxes form a real date; it is still kept
+  only in this browser, as MM/DD/YY. A birthdate typed in the old free-text
+  field that is not a real date shows as not set.
 - Every deck page has one clear back control above its title, an arrow and a
   finger-sized target instead of a small grey link: the editor goes to the
   deck list, the print page to its deck, and the deck list to your collection

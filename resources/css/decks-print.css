@@ -21,7 +21,6 @@
 .dk-pr-reason { font-size: var(--text-sm); color: var(--color-ink-2); }
 .dk-pr .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
 .dk-pr .btn[disabled]::after { opacity: 0; }
-.dk-pr-warn { color: var(--color-warning); }
 .dk-pr-issues { margin: var(--space-xs) 0 0; padding-left: 1.2em; }
 
 /* ---------- the sheet ---------- */

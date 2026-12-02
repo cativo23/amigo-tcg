@@ -75,3 +75,46 @@ it('escapes the back control label', function (): void {
     expect($html)->not->toContain('<b>x</b>')
         ->and($html)->toContain('&lt;b&gt;x&lt;/b&gt;');
 });
+
+it('renders a date picker as a labelled group: a month list and typed day and year, each with its own label', function (): void {
+    $html = Blade::render('<x-ui.date-picker id="bd" name="birthdate" label="Birthdate" next="division" />');
+
+    expect($html)->toMatch('~<fieldset[^>]*class="ui-date"[^>]*data-ui-date~')
+        ->and($html)->toMatch('~<legend[^>]*>Birthdate</legend>~')
+        ->and($html)->toMatch('~<label[^>]*for="bd-m"[^>]*>Month</label>~')
+        ->and($html)->toMatch('~<label[^>]*for="bd-d"[^>]*>Day</label>~')
+        ->and($html)->toMatch('~<label[^>]*for="bd-y"[^>]*>Year</label>~')
+        ->and($html)->toMatch('~<select[^>]*id="bd-m"~')
+        ->and(substr_count($html, '<option'))->toBe(13)
+        ->and($html)->toMatch('~<option value="12">12 · December</option>~')
+        ->and($html)->toMatch('~<input[^>]*id="bd-d"[^>]*inputmode="numeric"[^>]*maxlength="2"~')
+        ->and($html)->toMatch('~<input[^>]*id="bd-y"[^>]*inputmode="numeric"[^>]*maxlength="4"~')
+        ->and($html)->toContain('data-next="division"')
+        ->and($html)->toContain('data-min-year="'.(now()->year - 99).'"')
+        ->and($html)->toContain('data-hint-year="Type the year in four digits, for example 1995."');
+});
+
+it('reads a date picker warning out as it appears', function (): void {
+    $html = Blade::render('<x-ui.date-picker id="bd" name="birthdate" label="Birthdate" />');
+
+    expect($html)->toMatch('~<p[^>]*id="bd-hint"[^>]*aria-live="polite"~');
+});
+
+it('carries the date picker value in one hidden field, named for the form, and describes the boxes with its hint', function (): void {
+    $html = Blade::render('<x-ui.date-picker id="bd" name="birthdate" label="Birthdate" />');
+
+    expect($html)->toMatch('~<input type="hidden" id="bd" name="birthdate" maxlength="8"[^>]*>~')
+        ->and($html)->toMatch('~<p[^>]*class="ui-field__hint"[^>]*id="bd-hint"~')
+        ->and(substr_count($html, 'aria-describedby="bd-hint"'))->toBe(3)
+        ->and($html)->not->toMatch('~<(select|input)[^>]*id="bd-[mdy]"[^>]*\bname=~');
+});
+
+it('asks the browser not to autofill any part of the date picker', function (): void {
+    $html = Blade::render('<x-ui.date-picker id="bd" name="birthdate" label="Birthdate" />');
+
+    preg_match_all('~<(?:select|input)\b[^>]*>~', $html, $controls);
+
+    expect($controls[0])->toHaveCount(4)
+        ->and(array_filter($controls[0], fn (string $tag): bool => ! str_contains($tag, 'autocomplete="off"')))->toBe([])
+        ->and($html)->not->toContain('bday');
+});

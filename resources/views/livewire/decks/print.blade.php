@@ -28,9 +28,9 @@
                     <x-ui.field label="Play! Pokémon ID" for="dk-p-id">
                         <input id="dk-p-id" name="id" class="dk-mono" maxlength="12" inputmode="numeric" autocomplete="off" placeholder="0000000">
                     </x-ui.field>
-                    <x-ui.field label="Birthdate" for="dk-p-birthdate" hint="MM/DD/YY">
-                        <input id="dk-p-birthdate" name="birthdate" class="dk-mono" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="MM/DD/YY" aria-describedby="dk-p-birthdate-hint">
-                    </x-ui.field>
+                    <div class="dk-pr-wide">
+                        <x-ui.date-picker id="dk-p-birthdate" name="birthdate" label="Birthdate" next="dk-p-division" />
+                    </div>
                     <x-ui.field label="Division" for="dk-p-division">
                         <select id="dk-p-division" name="division">
                             <option value="">Select division</option>
@@ -115,8 +115,6 @@
         'remove' => ['one' => 'Remove {n} card to print', 'other' => 'Remove {n} cards to print'],
         'ready' => 'Ready to print: 60 cards.',
         'issuesTitle' => 'This deck breaks a deck rule. You can still print it.',
-        'badBirthdate' => 'Use MM/DD/YY, for example 03/09/95. You can still print.',
-        'birthdateHint' => 'MM/DD/YY',
         'titleSuffix' => ' · Print · AMIGO TCG',
         'cleared' => 'Player details cleared',
     ]])

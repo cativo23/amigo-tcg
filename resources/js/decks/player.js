@@ -71,6 +71,3 @@ export function parseBirthdate(value, currentYear = new Date().getFullYear()) {
 
     return { y, m, d };
 }
-
-/** Empty is fine (the field is optional); anything else must be a real calendar date. */
-export const isValidBirthdate = (value) => !value || parseBirthdate(value) !== null;
