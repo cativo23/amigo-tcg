@@ -143,12 +143,12 @@ test('the privacy policy says invites are emailed to the invited address', funct
     $this->get('/privacy')
         ->assertDontSee('The app does not email invites')
         ->assertSee('The invited address receives the invite by email')
-        ->assertSee('such as password resets and invitations');
+        ->assertSee('such as email address confirmations, password resets and invitations');
 });
 
 test('the privacy policy says how long the email provider keeps sent emails', function () {
     $this->get('/privacy')
-        ->assertSee('Emails the app sends (invites, password resets, feedback): the email provider keeps a copy for 30 days.', false);
+        ->assertSee('Emails the app sends (invites, email address confirmations, password resets, feedback): the email provider keeps a copy for 30 days.', false);
 });
 
 test('the privacy policy lists the terms acceptance record and how long it is kept', function () {
@@ -168,4 +168,10 @@ test('the terms only promise to restore what can be restored', function () {
         ->assertDontSee('hidden at once')
         ->assertDontSee('restrict,')
         ->assertSee('I lift the suspension');
+});
+
+test('the privacy policy names the verification email among the emails the app sends', function () {
+    $this->get('/privacy')
+        ->assertSee('such as email address confirmations, password resets and invitations')
+        ->assertSee('Emails the app sends (invites, email address confirmations, password resets, feedback)');
 });
