@@ -17,3 +17,18 @@
 <template data-dk-notice="index-failed">
     <x-ui.notice tone="danger">The card list did not load. <button type="button" class="dk-act" data-dk-retry>Try again</button></x-ui.notice>
 </template>
+<template data-dk-notice="account-offline">
+    <x-ui.notice tone="warning">Not saved to your account yet. Your changes are kept in this browser and are sent when the connection is back. <button type="button" class="dk-act" data-dk-account-retry>Try now</button></x-ui.notice>
+</template>
+<template data-dk-notice="account-signed-out">
+    <x-ui.notice tone="warning">Your session has ended. Log in again to send your latest changes to your account; they are kept in this browser until then.</x-ui.notice>
+</template>
+<template data-dk-notice="account-rejected">
+    <x-ui.notice tone="danger">A deck could not be saved to your account: <span data-dk-msg></span> It is kept in this browser.</x-ui.notice>
+</template>
+<template data-dk-notice="account-load">
+    <x-ui.notice tone="warning">Your decks could not be loaded from your account. You are seeing the copy kept in this browser. <button type="button" class="dk-act" data-dk-account-reload>Try again</button></x-ui.notice>
+</template>
+<template data-dk-notice="account-message">
+    <x-ui.notice tone="info"><span data-dk-msg></span></x-ui.notice>
+</template>

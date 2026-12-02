@@ -1,5 +1,7 @@
 // The deck builder's island: wires the server-rendered shells (/decks, /decks/{id}) to the tested modules in
-// ./decks/. The decks live in this browser, so nothing here talks to the server except the card index.
+// ./decks/. Signed out, the decks live in this browser and nothing here talks to the server except the card index.
+// Signed in (the page carries data-account), the decks live on the account: edits land in a per-user cache at once
+// and a queue sends them; the browser's own decks are offered to the account once (D19).
 // Every piece of text a visitor saved (a deck name) is written with textContent, never as HTML.
 import { createIndexLoader } from './decks/index-loader.js';
 import { load, update, stash, unstash, startState, shouldReloadOnStorage } from './decks/store.js';
@@ -12,6 +14,8 @@ import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
 import { parseImport, importSummary, exportText } from './decks/ptcgl.js';
 import { previewRows } from './decks/import-view.js';
+import { readCache, writeCache, diffDecks, addPending, mergeAccount, flush, createAccountClient, cacheKey } from './decks/account-store.js';
+import { promptFor, onDeviceOnly, keep, afterAdd, clearAccountCaches, syncPayload } from './decks/sync.js';
 
 const IMAGE_BASE = 'https://assets.tcgdex.net/en/';
 const SAFE_IMAGE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
@@ -32,12 +36,18 @@ function boot(page) {
         }
     })();
 
-    // ---- the decks: what storage holds, or what is in memory when it cannot hold them
-    const first = load(storage);
-    let memory = startState(first, unstash(window));
+    const user = page.dataset.account || null;
+    if (!user) clearAccountCaches(storage);
+
+    // ---- the decks: what storage holds, or what is in memory when it cannot hold them. Signed in: the account
+    // cache, until the account itself has answered.
+    const cached = user ? readCache(storage, user) : null;
+    const first = user ? { ok: true, collection: cached.collection, dropped: { decks: 0, cards: 0 } } : load(storage);
+    let memory = user ? { collection: cached.collection, saved: true } : startState(first, unstash(window));
+    let pending = user ? cached.pending : null;
 
     // A hand-over means the last page could not save, so say so here as well until a save works.
-    const notices = { load: first.ok ? null : first.reason, dropped: first.ok ? first.dropped.cards + first.dropped.decks : 0, save: memory.saved ? null : (first.ok ? 'unavailable' : null), index: false };
+    const notices = { load: first.ok ? null : first.reason, dropped: first.ok ? first.dropped.cards + first.dropped.decks : 0, save: memory.saved ? null : (first.ok ? 'unavailable' : null), index: false, account: null, messages: {} };
     const noticeBox = $('[data-dk-notices]');
     const renderNotices = () => {
         const keys = [];
@@ -46,11 +56,15 @@ function boot(page) {
         else if (notices.dropped > 1) keys.push('dropped-many');
         if (notices.save && notices.save !== notices.load) keys.push(notices.save);
         if (notices.index) keys.push('index-failed');
+        if (notices.account) keys.push(notices.account);
+        if (notices.messages['account-message']) keys.push('account-message');
 
         noticeBox.replaceChildren(...keys.map((key) => {
             const node = $(`template[data-dk-notice="${key}"]`).content.cloneNode(true);
             const n = node.querySelector('[data-dk-n]');
             if (n) n.textContent = String(notices.dropped);
+            const msg = node.querySelector('[data-dk-msg]');
+            if (msg) msg.textContent = notices.messages[key] ?? '';
 
             return node;
         }));
@@ -58,6 +72,7 @@ function boot(page) {
 
     /** Applies an edit to what storage holds now and keeps the in-memory copy in step. Returns whether it was saved. */
     const commit = (change) => {
+        if (user) return commitToAccount(change);
         const result = update(storage, change, memory);
         memory = { collection: result.collection, saved: result.saved };
         notices.save = result.saved ? null : (result.reason === 'full' ? 'full' : 'unavailable');
@@ -71,6 +86,154 @@ function boot(page) {
         live.textContent = '';
         requestAnimationFrame(() => { live.textContent = text; });
     };
+    const say = (key, text) => {
+        notices.messages[key] = text;
+        renderNotices();
+    };
+
+    // ---- account mode (signed in)
+    const accountCopy = (() => {
+        const el = page.querySelector('[data-dk-account-copy]');
+
+        return el ? JSON.parse(el.textContent) : null;
+    })();
+    const api = user ? createAccountClient({ fetch: (...args) => window.fetch(...args), csrf: document.querySelector('meta[name="csrf-token"]')?.content ?? '', base: page.dataset.decksBase }) : null;
+    let accountReady = !user;
+    let pushTimer = null;
+    let retryTimer = null;
+    let pushing = false;
+    const askedKey = `amigo-tcg-decks:asked:${user}`;
+    const readAsked = () => {
+        try {
+            return JSON.parse(storage?.getItem(askedKey) ?? 'null');
+        } catch {
+            return null;
+        }
+    };
+    const writeAsked = (value) => {
+        try {
+            storage?.setItem(askedKey, JSON.stringify(value));
+        } catch {
+            // the question may come back next time; nothing is lost
+        }
+    };
+    const anonymous = () => load(storage).collection;
+    const saveCache = () => writeCache(storage, user, memory.collection, pending);
+    const plural = (pair, n) => fill(n === 1 ? pair.one : pair.other, { n });
+
+    function commitToAccount(change) {
+        const before = memory.collection;
+        const after = change(before);
+        pending = addPending(pending, diffDecks(before, after));
+        memory = { collection: after, saved: true };
+        // A result line from the last Add is about the past once the decks are edited.
+        if (notices.messages['account-message']) say('account-message', '');
+        saveCache();
+        schedulePush();
+
+        return true;
+    }
+    function schedulePush(delay = 400) {
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(push, delay);
+    }
+    async function push() {
+        if (pushing) {
+            schedulePush();
+
+            return;
+        }
+        if (!pending.save.length && !pending.del.length) return;
+        pushing = true;
+        const sent = memory.collection;
+        const result = await flush(api, sent, pending);
+        pushing = false;
+        // Edits made while the request was out are queued again, so none is lost.
+        pending = addPending(result.pending, diffDecks(sent, memory.collection));
+        saveCache();
+        notices.account = result.error ? `account-${result.error}` : (result.rejected.length ? 'account-rejected' : null);
+        notices.messages['account-rejected'] = result.rejected[0]?.message ?? '';
+        renderNotices();
+        clearTimeout(retryTimer);
+        if (result.error === 'offline') retryTimer = setTimeout(push, 15000);
+    }
+    async function loadAccount() {
+        notices.account = null;
+        const result = await api.list();
+        if (result.ok && Array.isArray(result.data?.decks)) {
+            memory = { collection: mergeAccount(result.data.decks, { collection: memory.collection, pending }), saved: true };
+            saveCache();
+        } else {
+            notices.account = result.status === 401 || result.status === 419 ? 'account-signed-out' : 'account-load';
+        }
+        accountReady = true;
+        renderNotices();
+        page.dispatchEvent(new CustomEvent('dk:reload'));
+        if (result.ok) {
+            askOnce();
+            schedulePush(0);
+        }
+    }
+
+    // Adds browser decks to the account in one request; on success they leave the browser's own store.
+    async function addToAccount(decks) {
+        const result = await api.sync(syncPayload(decks));
+        if (!result.ok || !Array.isArray(result.data?.decks)) {
+            say('account-message', result.status === 422 && typeof result.data?.message === 'string' ? result.data.message : accountCopy.addFailed);
+
+            return false;
+        }
+        memory = { collection: mergeAccount(result.data.decks, { collection: memory.collection, pending }), saved: true };
+        saveCache();
+        update(storage, (c) => afterAdd(c, decks.map((d) => d.id)), null);
+        const report = result.data.report ?? { added: [], earlierCopies: [] };
+        const text = plural(accountCopy.added, report.added.length) + (report.earlierCopies.length ? plural(accountCopy.copies, report.earlierCopies.length) : '');
+        say('account-message', text);
+        announce(text);
+        page.dispatchEvent(new CustomEvent('dk:reload'));
+
+        return true;
+    }
+
+    // The question at login, once (D19): nothing is sent before the answer.
+    const askDialog = $('#dk-ask');
+    let offered = [];
+    function askOnce() {
+        if (!askDialog) return;
+        const decision = promptFor(anonymous(), memory.collection, readAsked());
+        if (!decision.ask) return;
+        offered = decision.offer;
+        $('[data-dk-ask-text]', askDialog).textContent = plural(accountCopy.ask, offered.length);
+        $('[data-dk-ask-list]', askDialog).replaceChildren(...offered.map((d) => {
+            const li = document.createElement('li');
+            li.textContent = d.name;
+
+            return li;
+        }));
+        openDialog(askDialog, document.activeElement);
+    }
+    if (askDialog) {
+        const addButton = $('[data-dk-ask-add]', askDialog);
+        addButton.addEventListener('click', async () => {
+            addButton.disabled = true;
+            await addToAccount(offered);
+            addButton.disabled = false;
+            closeDialog(askDialog);
+        });
+        $('[data-dk-ask-keep]', askDialog).addEventListener('click', () => {
+            writeAsked(keep(readAsked(), offered));
+            closeDialog(askDialog);
+            announce(accountCopy.kept);
+            page.dispatchEvent(new CustomEvent('dk:reload'));
+        });
+    }
+    if (user) {
+        page.addEventListener('click', (event) => {
+            if (event.target.closest('[data-dk-account-retry]')) schedulePush(0);
+            if (event.target.closest('[data-dk-account-reload]')) loadAccount();
+        });
+        window.addEventListener('online', () => schedulePush(0));
+    }
 
     // ---- the card index
     const loader = createIndexLoader((url) => fetch(url, { credentials: 'omit' }), page.dataset.indexUrl);
@@ -140,7 +303,19 @@ function boot(page) {
     });
 
     window.addEventListener('storage', (event) => {
-        if (event.storageArea !== storage || !shouldReloadOnStorage(event.key, ready, memory.saved)) return;
+        if (event.storageArea !== storage) return;
+        if (user) {
+            // Another tab of this account changed the cache; take it unless this tab is sending right now.
+            if (event.key === cacheKey(user) && !pushing) {
+                const again = readCache(storage, user);
+                memory = { collection: again.collection, saved: true };
+                pending = again.pending;
+                page.dispatchEvent(new CustomEvent('dk:reload'));
+            }
+
+            return;
+        }
+        if (!shouldReloadOnStorage(event.key, ready, memory.saved)) return;
         const again = load(storage);
         memory = { collection: again.collection, saved: again.ok };
         page.dispatchEvent(new CustomEvent('dk:reload'));
@@ -149,6 +324,7 @@ function boot(page) {
     if (page.dataset.dkPage === 'list') list();
     else editor();
     ready = true;
+    if (user) loadAccount();
 
     // ================= /decks =================
     function list() {
@@ -204,7 +380,31 @@ function boot(page) {
             return li;
         };
 
+        const device = $('[data-dk-device]');
+        const renderDevice = () => {
+            if (!device) return;
+            const decks = accountReady ? onDeviceOnly(anonymous(), memory.collection) : [];
+            device.hidden = decks.length === 0;
+            if (!decks.length) return;
+            $('[data-dk-device-title]', device).textContent = plural(accountCopy.device, decks.length);
+            $('[data-dk-device-list]', device).replaceChildren(...decks.map((d) => {
+                const li = document.createElement('li');
+                li.textContent = d.name;
+
+                return li;
+            }));
+        };
+        if (device) {
+            const deviceAdd = $('[data-dk-device-add]', device);
+            deviceAdd.addEventListener('click', async () => {
+                deviceAdd.disabled = true;
+                await addToAccount(onDeviceOnly(anonymous(), memory.collection));
+                deviceAdd.disabled = false;
+            });
+        }
+
         const render = () => {
+            renderDevice();
             const decks = sortedByEdit(memory.collection);
             headNew.hidden = decks.length === 0;
             emptyEl.hidden = decks.length > 0;
@@ -575,6 +775,13 @@ function boot(page) {
         // focus from the Add button just pressed and announce the result count again.
         const render = ({ results: rebuildResults = true } = {}) => {
             const deck = findDeck(memory.collection, id);
+            if (!deck.found && !accountReady) {
+                // Signed in, the account has not answered yet: the deck may still arrive.
+                missing.hidden = true;
+                editorEl.hidden = true;
+
+                return;
+            }
             missing.hidden = deck.found;
             editorEl.hidden = !deck.found;
             if (!deck.found) {

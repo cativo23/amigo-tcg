@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 function decksOn(bool $on = true): void
@@ -92,3 +93,25 @@ it('announces saves in a polite live region and explains the page needs JavaScri
     expect($html)->toContain('role="status" aria-live="polite" data-dk-live')
         ->and($html)->toMatch('~<noscript>.*The deck builder needs JavaScript\..*</noscript>~s');
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('serves both deck pages to a signed-in user in account mode, with the login question and no deck data', function (string $uri): void {
+    decksOn();
+    $user = User::factory()->create();
+
+    $html = (string) $this->actingAs($user)->get($uri)->assertOk()->getContent();
+
+    expect($html)->toContain('data-account="'.$user->id.'"')
+        ->and($html)->toContain('id="dk-ask"')
+        ->and($html)->toContain('data-dk-account-copy')
+        ->and($html)->not->toContain('data-signed-out');
+})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('marks a signed-out page so the browser clears account caches, and leaves the account attribute off', function (): void {
+    decksOn();
+
+    $html = (string) $this->get('/decks')->assertOk()->getContent();
+
+    expect($html)->toContain('data-signed-out')
+        ->and($html)->not->toContain('data-account=')
+        ->and($html)->not->toContain('id="dk-ask"');
+});
