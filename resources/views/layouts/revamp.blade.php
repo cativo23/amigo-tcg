@@ -65,9 +65,7 @@
                     <a href="{{ route('gallery.index', ['username' => $username]) }}" @if ($isActive('gallery.index', 'gallery.card')) aria-current="page" @endif>Collection</a>
                     <a href="{{ route('gallery.sets', ['username' => $username]) }}" @if ($isActive('gallery.sets', 'gallery.show')) aria-current="page" @endif>Sets</a>
                     <a href="{{ route('gallery.activity', ['username' => $username]) }}" @if ($isActive('gallery.activity')) aria-current="page" @endif>Activity</a>
-                    @if (config('features.decks'))
-                        <a href="{{ route('decks.index') }}" @if ($isActive('decks.index', 'decks.show')) aria-current="page" @endif>Decks</a>
-                    @endif
+                    <a href="{{ route('decks.index') }}" @if ($isActive('decks.index', 'decks.show')) aria-current="page" @endif>Decks</a>
                 </nav>
             @endif
             <div class="bar-end">

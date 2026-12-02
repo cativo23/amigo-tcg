@@ -6,32 +6,15 @@ use App\Livewire\Actions\Logout;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
-function decksOn(bool $on = true): void
-{
-    config(['features.decks' => $on]);
-}
-
-it('serves the deck list and an editor shell to a signed-out visitor when decks are on', function (string $uri): void {
-    decksOn();
-
+it('serves the deck list and an editor shell to a signed-out visitor with no deck setting at all', function (string $uri): void {
     $this->get($uri)->assertOk();
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
 
-it('answers 404 for both deck pages while the flag is off', function (string $uri): void {
-    decksOn(false);
-
-    $this->get($uri)->assertNotFound();
-})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
-
-it('keeps serving the card index whatever the flag says', function (bool $on): void {
-    decksOn($on);
-
+it('serves the card index', function (): void {
     $this->get('/decks/index.json')->assertOk();
-})->with([true, false]);
+});
 
 it('answers 404 for an editor id outside [A-Za-z0-9_-]{1,64}', function (string $id): void {
-    decksOn();
-
     $this->get('/decks/'.$id)->assertNotFound();
 })->with([
     'a dot' => 'has.dot',
@@ -41,8 +24,6 @@ it('answers 404 for an editor id outside [A-Za-z0-9_-]{1,64}', function (string 
 ]);
 
 it('puts no deck data in the HTML and loads no app.css', function (string $uri): void {
-    decksOn();
-
     $html = (string) $this->get($uri)->getContent();
 
     expect($html)->not->toMatch('~/build/assets/app-[^"\']*\.css~')
@@ -72,8 +53,6 @@ it('registers the deck routes before the collector catch-alls', function (): voi
 });
 
 it('has the landmarks: one visible h1, main#main, a skip link and a real title', function (string $uri, string $title, int $headings): void {
-    decksOn();
-
     $html = (string) $this->get($uri)->getContent();
 
     // The editor shell holds two headings, the deck's and the not-found one, each in a hidden panel; only one is ever shown.
@@ -87,8 +66,6 @@ it('has the landmarks: one visible h1, main#main, a skip link and a real title',
 ]);
 
 it('announces saves in a polite live region and explains the page needs JavaScript', function (string $uri): void {
-    decksOn();
-
     $html = (string) $this->get($uri)->getContent();
 
     expect($html)->toContain('role="status" aria-live="polite" data-dk-live')
@@ -96,7 +73,6 @@ it('announces saves in a polite live region and explains the page needs JavaScri
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
 
 it('serves both deck pages to a signed-in user in account mode, with the login question and no deck data', function (string $uri): void {
-    decksOn();
     $user = User::factory()->create();
 
     $html = (string) $this->actingAs($user)->get($uri)->assertOk()->getContent();
@@ -108,7 +84,6 @@ it('serves both deck pages to a signed-in user in account mode, with the login q
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
 
 it('marks only the page right after a logout, so an expired session never clears unsent edits', function (): void {
-    decksOn();
     $user = User::factory()->create();
 
     expect((string) $this->get('/decks')->getContent())->not->toContain('data-signed-out');

@@ -8,8 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
-- The deck builder, behind `features.decks` and off until part 5 ships it with
-  the print sheet: `/decks` lists the visitor's decks and `/decks/{id}` edits
+- The deck builder: `/decks` lists the visitor's decks and `/decks/{id}` edits
   one, searching the Standard card index and checking the deck against the same
   rules as the server. Decks are kept in the browser (`amigo-tcg-decks`), so no
   account is needed; unreadable storage is backed up before it is overwritten,
@@ -17,27 +16,26 @@ All notable changes to this project are documented here. Format follows
   Decklist's deck order, with the `en-US` collation pinned on both sides.
 - Danger and warning colour tokens, and the `x-ui.field`, `x-ui.dialog` and
   `x-ui.notice` primitives.
-- Pokémon TCG Live text on the deck pages (still behind `features.decks`):
-  paste a deck exported from the game and the preview lists every line as
-  matched by set and number, matched by name only, or not matched with the
-  reason, before the deck is created; a card the game exports on two lines
-  becomes one entry. The editor exports a deck in the game's own format
-  (section headers count lines, the footer counts cards) and says when a card
-  no longer in the card list was left out.
-- Decks follow a signed-in account (still behind `features.decks`). At login,
-  decks already in the browser are offered once ("Add N decks from this
-  browser to your account?"); Add merges them by deck id, and when both sides
-  hold a deck the newer stays and the older is kept as "(earlier copy)", so
-  nothing is lost. Keep leaves them on the device, listed under "On this device
-  only" with an Add to account button. Edits show at once and are sent in the
-  background; unsent changes survive a reload and are retried. Logging out
-  clears the account's decks from the browser. Limits: 50 decks per account,
-  60 cards per deck.
+- Pokémon TCG Live text on the deck pages: paste a deck exported from the game
+  and the preview lists every line as matched by set and number, matched by
+  name only, or not matched with the reason, before the deck is created; a
+  card the game exports on two lines becomes one entry. The editor exports a
+  deck in the game's own format (section headers count lines, the footer
+  counts cards) and says when a card no longer in the card list was left out.
+- Decks follow a signed-in account. At login, decks already in the browser are
+  offered once ("Add N decks from this browser to your account?"); Add merges
+  them by deck id, and when both sides hold a deck the newer stays and the
+  older is kept as "(earlier copy)", so nothing is lost. Keep leaves them on
+  the device, listed under "On this device only" with an Add to account
+  button. Edits show at once and are sent in the background; unsent changes
+  survive a reload and are retried. Logging out clears the account's decks
+  from the browser. Limits: 50 decks per account, 60 cards per deck.
 
 ### Changed
 
-- With the flag on, the nav's Decks link goes to `/decks`; it used to need a
-  per-collector route that never existed.
+- The nav shows Decks after Activity on every collector's page and links to
+  `/decks`; it used to need a per-collector route that never existed, behind a
+  switch that is now gone (decks are on for everyone).
 - The deck importer (PHP and browser) reads a collector number that starts with
   letters, such as a Trainer Gallery `TG25`, instead of reporting the line as
   unmatched.

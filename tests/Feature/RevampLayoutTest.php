@@ -53,17 +53,7 @@ test('the wordmark leads the bar, before Collection, Sets and Activity in that o
         ->and($positions)->toBe(collect($positions)->sort()->values()->all());
 });
 
-test('the decks flag is off by default', function () {
-    expect(config('features.decks'))->toBeFalse();
-});
-
-test('the nav does not link Decks while the flag is off', function () {
-    expect(revampPage('/carlos'))->not->toContain('Decks');
-});
-
-test('the nav links Decks to the deck list, after Activity, when the flag is on', function () {
-    config(['features.decks' => true]);
-
+test('the nav links Decks to the deck list, after Activity', function () {
     $html = revampPage('/carlos');
 
     expect($html)->toMatch('~<a href="'.preg_quote(route('decks.index'), '~').'"\s*>Decks</a>~')
@@ -71,8 +61,6 @@ test('the nav links Decks to the deck list, after Activity, when the flag is on'
 });
 
 test('the Decks link does not depend on whose collection is being viewed', function () {
-    config(['features.decks' => true]);
-
     expect(revampPage('/carlos'))->toContain('href="'.route('decks.index').'"')
         ->and(revampPage('/maria'))->toContain('href="'.route('decks.index').'"');
 });

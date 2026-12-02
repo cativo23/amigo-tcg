@@ -203,9 +203,9 @@ Every email renders through `resources/views/mail/layouts/branded.blade.php` (pl
 - `/{u}` — the collection: every owned card, set divider tabs, search, sort.
 - `/{u}/sets` — the Sets list. `/{u}/activity` — the history.
 - `/{u}/{set}` — the set page: owned cards, plus opt-in missing pockets. `/{u}/{set}/{number}` — the card page.
-- `/decks` — the deck list. `/decks/{id}` — the deck editor. Both are shells for the visitor's own decks, saved in the browser; they need no account, and answer 404 while `features.decks` is off. `/decks/index.json` is the static Standard card index the builder reads.
+- `/decks` — the deck list. `/decks/{id}` — the deck editor. Both are shells for the visitor's own decks, saved in the browser (or on the account when signed in); they need no account. `/decks/index.json` is the static Standard card index the builder reads.
 - Two permanent redirects (301): `/{u}/gallery` → `/{u}`, and `/{u}/movimientos` → `/{u}/activity`.
-- Nav is the wordmark, then Collection · Sets · Activity, always all three linked on a collector's pages, with the theme toggle at the right; **Decks** follows them whenever the deck builder is on (`features.decks`) and links to the deck list; it is marked current on `/decks` and `/decks/{id}`, and absent while the flag is off. The landing has the bare bar. The owner also sees "Manage collection" (`/admin`).
+- Nav is the wordmark, then Collection · Sets · Activity, always all three linked on a collector's pages, with the theme toggle at the right; **Decks** follows them and links to the deck list; it is marked current on `/decks` and `/decks/{id}`. The landing has the bare bar. The owner also sees "Manage collection" (`/admin`).
 - Owner and platform screens (`/admin…`, `/staff…`, `/profile`), auth and the legal pages (`/privacy`, `/terms`) are the Legacy surface.
 
 ## Language

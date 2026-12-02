@@ -15,11 +15,6 @@ use Livewire\Component;
 #[Layout('layouts.revamp')]
 final class Index extends Component
 {
-    public function mount(): void
-    {
-        abort_unless(config('features.decks'), 404);
-    }
-
     public function render(): View
     {
         return view('livewire.decks.index')->layoutData([
