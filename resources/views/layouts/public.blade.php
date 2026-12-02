@@ -56,7 +56,7 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="antialiased" @guest data-signed-out @endguest>
+    <body class="antialiased" @include('partials.signed-out-mark')>
         <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-70 focus:m-2 focus:px-3 focus:py-2" style="background: var(--signal); color: var(--ink)">Skip to content</a>
 
         <header class="nw-topbar sticky top-0 z-50" x-data="{ mobileNavOpen: false }">

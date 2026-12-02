@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Livewire\Actions\Logout;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -106,12 +107,24 @@ it('serves both deck pages to a signed-in user in account mode, with the login q
         ->and($html)->not->toContain('data-signed-out');
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
 
-it('marks a signed-out page so the browser clears account caches, and leaves the account attribute off', function (): void {
+it('marks only the page right after a logout, so an expired session never clears unsent edits', function (): void {
     decksOn();
+    $user = User::factory()->create();
+
+    expect((string) $this->get('/decks')->getContent())->not->toContain('data-signed-out');
+
+    $this->actingAs($user);
+    app(Logout::class)();
+    // The end of the (Livewire) request that logged out, which moves the flash to the next request.
+    session()->ageFlashData();
 
     $html = (string) $this->get('/decks')->assertOk()->getContent();
-
     expect($html)->toContain('data-signed-out')
-        ->and($html)->not->toContain('data-account=')
-        ->and($html)->not->toContain('id="dk-ask"');
+        ->and($html)->not->toContain('data-account=');
+
+    expect((string) $this->get('/decks')->getContent())->not->toContain('data-signed-out');
+});
+
+it('marks the login page a suspended account is sent to', function (): void {
+    expect((string) $this->get('/login?suspended=1')->getContent())->toContain('data-signed-out');
 });

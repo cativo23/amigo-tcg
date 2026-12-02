@@ -1,0 +1,1 @@
+{{-- On <body>: marks the one page after an explicit logout (or a suspension), where app.js clears this browser's account deck caches. An expired session renders no mark, so edits still waiting to be sent survive until the same user signs in again. --}}@guest @if (session('decks.signed-out') || request()->boolean('suspended')) data-signed-out @endif @endguest
