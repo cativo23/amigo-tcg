@@ -23,6 +23,29 @@ test('the terms are public', function () {
         ->assertSee('El Salvador');
 });
 
+test('the terms define prohibited content, reporting and takedown, and the removal right', function () {
+    $this->get('/terms')
+        ->assertOk()
+        ->assertSee('What is not allowed')
+        ->assertSee('Reporting content')
+        ->assertSee('Removing content and accounts')
+        ->assertSee('admin@cativo.dev');
+});
+
+test('the terms show the version in force and when it took effect', function () {
+    config(['amigotcg.terms.version' => '2027-01', 'amigotcg.terms.effective_at' => '2027-01-05']);
+
+    $this->get('/terms')
+        ->assertSee('Version 2027-01')
+        ->assertSee('5 January 2027');
+});
+
+test('the terms do not call the service invite-only', function () {
+    $this->get('/terms')
+        ->assertDontSee('invite-only')
+        ->assertDontSee('private beta');
+});
+
 test('the public footer links to both pages', function () {
     $this->get('/')
         ->assertOk()
