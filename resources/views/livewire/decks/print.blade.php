@@ -4,7 +4,7 @@
 
     <div data-dk-missing hidden>
         <div class="dk-ed-head">
-            <a class="dk-ed-back" href="{{ route('decks.index') }}">All decks</a>
+            <x-ui.back :href="route('decks.index')" label="All decks" />
             <h1 class="dk-title">Deck not found</h1>
             <p class="dk-intro">This browser has no deck with that link. Open the deck in the builder first, then print it from there.</p>
             <p class="dk-ed-missing-link"><a class="btn" href="{{ route('decks.index') }}">Back to decks</a></p>
@@ -13,7 +13,7 @@
 
     <div data-dk-sheet-page hidden>
         <div class="dk-ed-head" data-dk-print-controls>
-            <a class="dk-ed-back" href="{{ route('decks.show', ['id' => $id]) }}">Back to the deck</a>
+            <x-ui.back :href="route('decks.show', ['id' => $id])" label="Back to the deck" />
             <h1 class="dk-title dk-pr-title"><span class="dk-pr-verb">Print</span> <span data-dk-title></span></h1>
         </div>
 

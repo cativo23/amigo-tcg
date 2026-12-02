@@ -123,3 +123,14 @@ it('asks the browser not to remember the birthdate or the player ID in its own a
     expect($html)->toMatch('~<input[^>]*id="dk-p-birthdate"[^>]*autocomplete="off"~')
         ->and($html)->toMatch('~<input[^>]*id="dk-p-id"[^>]*autocomplete="off"~');
 });
+
+it('gives the print page the back control to its deck, and its deck-not-found state the one to the deck list', function (): void {
+    $html = printPage();
+
+    preg_match_all('~<a class="ui-back" href="([^"]*)">.*?<span>([^<]*)</span></a>~s', $html, $m, PREG_SET_ORDER);
+
+    expect(array_map(fn (array $match): array => [$match[1], $match[2]], $m))->toBe([
+        [route('decks.index'), 'All decks'],
+        [route('decks.show', ['id' => 'abc_123-XYZ']), 'Back to the deck'],
+    ])->and($html)->not->toContain('dk-ed-back');
+});

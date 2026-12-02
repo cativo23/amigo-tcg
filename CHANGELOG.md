@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every deck page has one clear back control above its title, an arrow and a
+  finger-sized target instead of a small grey link: the editor goes to the
+  deck list, the print page to its deck, and the deck list to your collection
+  when signed in or home otherwise.
+
 ## [1.15.0] - 2026-12-02
 
 ### Added

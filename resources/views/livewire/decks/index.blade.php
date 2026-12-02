@@ -2,6 +2,11 @@
 <div class="dk-page" wire:ignore data-dk-page="list" data-index-url="{{ route('decks.index-file') }}" data-editor-base="{{ url('/decks') }}" data-decks-base="{{ url('/decks') }}" @auth data-account="{{ auth()->id() }}" @endauth>
     <div class="dk-head">
         <div>
+            @if ($username = auth()->user()?->username)
+                <x-ui.back :href="route('gallery.index', ['username' => $username])" label="Your collection" />
+            @else
+                <x-ui.back :href="route('home')" label="Home" />
+            @endif
             <h1 class="dk-title">Decks</h1>
             @auth
                 <p class="dk-intro">Build 60-card Standard decks. They are saved on your account, so they follow you to any device.</p>

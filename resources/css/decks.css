@@ -42,8 +42,8 @@ a.dk-act { display: inline-flex; align-items: center; }
 
 /* The editor: search on one side, the deck on the other; two tabs on a phone. */
 .dk-ed-head { padding: clamp(20px, 4vw, 48px) var(--gutter) var(--space-md); max-width: calc(1180px + 2 * var(--gutter)); }
-.dk-ed-back { display: inline-block; min-height: 44px; line-height: 44px; font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); text-decoration: none; }
-.dk-ed-back:hover { color: var(--color-ink); text-decoration: underline; }
+/* The back control sits above the page title on every deck page. */
+.dk-head .ui-back, .dk-ed-head .ui-back { margin-bottom: var(--space-sm); }
 .dk-ed-titlerow { min-height: 49px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
 .dk-ed-name { overflow-wrap: anywhere; }
 .dk-ed-count { min-height: 1.7em; margin: var(--space-xs) 0 0; font-size: var(--text-md); color: var(--color-ink-2); }

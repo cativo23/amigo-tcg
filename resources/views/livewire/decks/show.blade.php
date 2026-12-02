@@ -5,7 +5,7 @@
 
     <div data-dk-missing hidden>
         <div class="dk-ed-head">
-            <a class="dk-ed-back" href="{{ route('decks.index') }}">All decks</a>
+            <x-ui.back :href="route('decks.index')" label="All decks" />
             <h1 class="dk-title">Deck not found</h1>
             <p class="dk-intro">This browser has no deck with that link. Decks are saved in the browser where they were made.</p>
             <p class="dk-ed-missing-link"><a class="btn" href="{{ route('decks.index') }}">Back to decks</a></p>
@@ -14,7 +14,7 @@
 
     <div data-dk-editor hidden>
         <div class="dk-ed-head">
-            <a class="dk-ed-back" href="{{ route('decks.index') }}">All decks</a>
+            <x-ui.back :href="route('decks.index')" label="All decks" />
             <div class="dk-ed-titlerow">
                 <h1 class="dk-title dk-ed-name" data-dk-title></h1>
                 <button type="button" class="dk-act" data-dk-rename>Rename</button>

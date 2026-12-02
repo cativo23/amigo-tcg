@@ -111,3 +111,33 @@ it('marks only the page right after a logout, so an expired session never clears
 it('marks the login page a suspended account is sent to', function (): void {
     expect((string) $this->get('/login?suspended=1')->getContent())->toContain('data-signed-out');
 });
+
+function backControls(string $html): array
+{
+    preg_match_all('~<a class="ui-back" href="([^"]*)">.*?<span>([^<]*)</span></a>~s', $html, $m, PREG_SET_ORDER);
+
+    return array_map(fn (array $match): array => [$match[1], $match[2]], $m);
+}
+
+it('gives the editor, and its deck-not-found state, the back control to the deck list', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect(backControls($html))->toBe([
+        [route('decks.index'), 'All decks'],
+        [route('decks.index'), 'All decks'],
+    ])->and($html)->not->toContain('dk-ed-back');
+});
+
+it('gives the deck list a back control home for a visitor', function (): void {
+    $html = (string) $this->get('/decks')->getContent();
+
+    expect(backControls($html))->toBe([[route('home'), 'Home']]);
+});
+
+it('gives the deck list a back control to the signed-in user\'s own collection', function (): void {
+    $user = User::factory()->create();
+
+    $html = (string) $this->actingAs($user)->get('/decks')->getContent();
+
+    expect(backControls($html))->toBe([[route('gallery.index', ['username' => $user->username]), 'Your collection']]);
+});
