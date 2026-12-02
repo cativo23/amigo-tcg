@@ -1,5 +1,6 @@
 /* Deck builder pages (.dk-). Loaded after revamp.css and ui.css; tokens only, no raw colours. */
-.dk-page { padding-top: var(--bar-h); }
+/* The page fills the screen before the script fills it in, so the footer does not jump up into view and back down. */
+.dk-page { padding-top: var(--bar-h); min-height: 100svh; box-sizing: border-box; }
 .dk-head, .dk-list, .dk-empty, .dk-notices { max-width: calc(1100px + 2 * var(--gutter)); }
 .dk-head { padding: clamp(28px, 6vw, 72px) var(--gutter) clamp(20px, 3vw, 36px); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md) var(--space-lg); }
 .dk-title { margin: 0; font: 820 var(--text-masthead)/.95 var(--font-display); font-variation-settings: "wdth" 62; letter-spacing: -.02em; }
@@ -41,9 +42,9 @@
 .dk-ed-head { padding: clamp(20px, 4vw, 48px) var(--gutter) var(--space-md); max-width: calc(1180px + 2 * var(--gutter)); }
 .dk-ed-back { display: inline-block; min-height: 44px; line-height: 44px; font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); text-decoration: none; }
 .dk-ed-back:hover { color: var(--color-ink); text-decoration: underline; }
-.dk-ed-titlerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-lg); }
+.dk-ed-titlerow { min-height: 49px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
 .dk-ed-name { overflow-wrap: anywhere; }
-.dk-ed-count { margin: var(--space-xs) 0 0; font-size: var(--text-md); color: var(--color-ink-2); }
+.dk-ed-count { min-height: 1.7em; margin: var(--space-xs) 0 0; font-size: var(--text-md); color: var(--color-ink-2); }
 .dk-ed-count strong { font-weight: 700; color: var(--color-ink); }
 
 .dk-ed-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 var(--gutter); border: 1px solid var(--color-rule-2); border-radius: 999px; padding: 3px; gap: 3px; position: sticky; top: var(--bar-h); z-index: 5; background: var(--color-paper); }
@@ -79,7 +80,7 @@
 .dk-ed-step:hover { border-color: var(--color-ink); }
 .dk-ed-qty input { width: 3.2ch; min-height: 44px; text-align: center; font: 600 var(--text-sm) var(--font-mono); background: transparent; color: var(--color-ink); border: 0; border-bottom: 1px solid var(--color-rule-2); padding: 0; min-width: 44px; }
 .dk-ed-gap { margin-bottom: var(--space-md); }
-.dk-ed-check { margin: 0 0 var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 8px; background: var(--color-stock); }
+.dk-ed-check { min-height: 6.4rem; box-sizing: border-box; margin: 0 0 var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 8px; background: var(--color-stock); }
 .dk-ed-check h2 { margin-bottom: 6px; }
 .dk-ed-check ul { margin: 0; padding-left: 1.1em; font-size: var(--text-sm); }
 .dk-ed-check p { margin: 0; font-size: var(--text-sm); font-weight: 600; }
@@ -98,3 +99,4 @@
 .dk-ed-row[hidden], .dk-ed-gone-note[hidden] { display: none; }
 .dk-ed-gone-note { margin: 4px 0 0; }
 .dk-ed-qty[hidden] { display: none; }
+[data-dk-results] { min-height: 202px; }  /* the skeleton's height: the hint that replaces it does not pull the page up */
