@@ -79,9 +79,9 @@ test('the verifier is Turnstile when both keys are configured, and passes everyt
         ->and(app(CaptchaVerifier::class)->verify(null, '203.0.113.7'))->toBeTrue();
 });
 
-test('a secret without a site key leaves the challenge off, since no widget could produce a token', function () {
+test('a secret without a site key keeps the check on, so a half-set key never opens signup', function () {
     config(['services.turnstile.site_key' => null, 'services.turnstile.secret_key' => 'a-secret']);
     app()->forgetInstance(CaptchaVerifier::class);
 
-    expect(app(CaptchaVerifier::class))->toBeInstanceOf(PassThroughCaptchaVerifier::class);
+    expect(app(CaptchaVerifier::class))->toBeInstanceOf(TurnstileVerifier::class);
 });

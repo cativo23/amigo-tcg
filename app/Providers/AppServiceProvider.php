@@ -26,14 +26,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Turnstile only once both keys are set: the site key draws the
-        // widget, the secret checks its token. With either missing the form
-        // shows no challenge and this check passes.
+        // The secret alone turns the check on, so a missing site key can
+        // never switch it off: the form then has no widget to answer and says
+        // signup is unavailable. With no secret there is no check (local,
+        // tests, CI).
         $this->app->bind(CaptchaVerifier::class, function (): CaptchaVerifier {
-            $siteKey = config('services.turnstile.site_key');
             $secret = config('services.turnstile.secret_key');
 
-            return is_string($siteKey) && $siteKey !== '' && is_string($secret) && $secret !== ''
+            return is_string($secret) && $secret !== ''
                 ? new TurnstileVerifier($secret)
                 : new PassThroughCaptchaVerifier;
         });

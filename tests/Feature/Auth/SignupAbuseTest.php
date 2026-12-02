@@ -141,3 +141,11 @@ test('a refusal after a passed challenge clears the spent token and resets the w
         ->assertSet('captchaToken', null)
         ->assertDispatched('signup-captcha-reset');
 });
+
+test('a secret without a site key says signup is unavailable instead of showing a check nobody can answer', function () {
+    config(['services.turnstile.site_key' => null, 'services.turnstile.secret_key' => 'a-secret']);
+
+    filledSignup()
+        ->assertDontSeeHtml('data-turnstile')
+        ->assertSee('Signup is not available right now');
+});

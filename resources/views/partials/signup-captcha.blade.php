@@ -3,7 +3,10 @@
      token goes to the component's captchaToken and is checked on submit
      (App\Support\SignupGuard). A refused attempt resets the widget, since a
      token works once. --}}
-@if ($turnstileSiteKey = config('services.turnstile.site_key'))
+@php($turnstileSiteKey = config('services.turnstile.site_key'))
+@if (! $turnstileSiteKey && config('services.turnstile.secret_key'))
+    <p class="mt-4 text-sm" role="alert" style="color: var(--ink)">{{ __('Signup is not available right now. Please try again later.') }}</p>
+@elseif ($turnstileSiteKey)
     <div class="mt-4" data-turnstile wire:ignore
          x-data="{
              widget: null,
