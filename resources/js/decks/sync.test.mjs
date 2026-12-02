@@ -70,3 +70,17 @@ test('clearing caches never throws when storage is missing or refuses', () => {
     assert.doesNotThrow(() => clearAccountCaches(null));
     assert.doesNotThrow(() => clearAccountCaches({ get length() { throw new Error('denied'); } }));
 });
+
+test('clearing caches at logout leaves the player details, which belong to the device and not the account', () => {
+    const data = { 'amigo-tcg-decks:player': '{"name":"Ash"}', 'amigo-tcg-decks:account:7': 'cache' };
+    const storage = {
+        get length() { return Object.keys(data).length; },
+        key: (i) => Object.keys(data)[i] ?? null,
+        getItem: (k) => data[k] ?? null,
+        removeItem: (k) => { delete data[k]; },
+    };
+
+    clearAccountCaches(storage);
+
+    assert.deepEqual(Object.keys(data), ['amigo-tcg-decks:player']);
+});
