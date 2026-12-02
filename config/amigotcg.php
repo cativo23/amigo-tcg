@@ -137,7 +137,7 @@ return [
      * the text in resources/views/legal/terms.blade.php.
      */
     'terms' => [
-        'version' => '2026-12',
-        'effective_at' => null,
+        'version' => '2027-01',
+        'effective_at' => '2027-01-01',
     ],
 ];
