@@ -1,4 +1,5 @@
 import { themeAfterNavigation, themeFromSearch } from './theme-helpers.js';
+import { clearAccountCaches } from './decks/sync.js';
 
 // A card image that fails to load (tcgdex outage, a deleted photo) falls
 // back to design.md's empty-image state instead of a blank frame; a
@@ -579,3 +580,20 @@ if (window.Alpine) {
 } else {
     document.addEventListener('alpine:init', registerFocusTrap);
 }
+
+// The page right after an explicit logout (the layouts mark its <body data-signed-out>) clears every account deck
+// cache this browser holds, so the next person at a shared computer finds none. No other page is marked, so an
+// expired session keeps edits still waiting to be sent. Livewire's in-page navigation (logout uses it) swaps <body>,
+// hence both hooks.
+const clearWhenSignedOut = () => {
+    if (!document.body?.hasAttribute('data-signed-out')) return;
+    let storage = null;
+    try {
+        storage = window.localStorage;
+    } catch {
+        storage = null;
+    }
+    clearAccountCaches(storage);
+};
+clearWhenSignedOut();
+document.addEventListener('livewire:navigated', clearWhenSignedOut);

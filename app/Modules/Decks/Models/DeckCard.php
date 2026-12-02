@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One printing of a deck, keyed by official set code and collector number.
  * There is deliberately no link to the catalogue or the collection.
+ *
+ * @property string $set_code
+ * @property string $number
+ * @property int $quantity
  */
 final class DeckCard extends Model
 {

@@ -114,3 +114,10 @@
 .dk-import-state { grid-column: 2; font-size: var(--text-xs); color: var(--color-muted); }
 .dk-import-lines li[data-state="name"] .dk-import-state, .dk-import-lines li[data-state="capped"] .dk-import-state { color: var(--color-warning); font-weight: 600; }
 .dk-import-lines li[data-state="none"] .dk-import-state { color: var(--color-danger); font-weight: 600; }
+
+/* Account mode: decks still only in this browser, and the question at login. */
+.dk-device { max-width: calc(1100px + 2 * var(--gutter)); box-sizing: border-box; margin: 0 0 var(--space-lg); padding: var(--space-md) var(--gutter); border-top: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); }
+.dk-device-h { margin: 0 0 var(--space-xs); font: 700 1.1rem/1.2 var(--font-display); }
+.dk-device-text { margin: 0 0 var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); }
+.dk-device-list, .dk-ask-list { margin: 0 0 var(--space-md); padding-left: 1.2em; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.dk-ask-note { font-size: var(--text-sm); color: var(--color-ink-2); }

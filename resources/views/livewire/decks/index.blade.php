@@ -1,9 +1,13 @@
 {{-- A shell: the decks live in the visitor's browser, so nothing about a deck is rendered here. --}}
-<div class="dk-page" wire:ignore data-dk-page="list" data-index-url="{{ route('decks.index-file') }}" data-editor-base="{{ url('/decks') }}">
+<div class="dk-page" wire:ignore data-dk-page="list" data-index-url="{{ route('decks.index-file') }}" data-editor-base="{{ url('/decks') }}" data-decks-base="{{ url('/decks') }}" @auth data-account="{{ auth()->id() }}" @endauth>
     <div class="dk-head">
         <div>
             <h1 class="dk-title">Decks</h1>
-            <p class="dk-intro">Build 60-card Standard decks. They are saved in this browser, so you do not need an account.</p>
+            @auth
+                <p class="dk-intro">Build 60-card Standard decks. They are saved on your account, so they follow you to any device.</p>
+            @else
+                <p class="dk-intro">Build 60-card Standard decks. They are saved in this browser, so you do not need an account.</p>
+            @endauth
         </div>
         <div class="dk-head-acts">
             <button type="button" class="dk-act" data-dk-import>Import from Pokémon TCG Live</button>
@@ -12,6 +16,15 @@
     </div>
 
     <div class="dk-notices" data-dk-notices></div>
+
+    @auth
+        <section class="dk-device" data-dk-device hidden aria-labelledby="dk-device-h">
+            <h2 class="dk-device-h" id="dk-device-h" data-dk-device-title></h2>
+            <p class="dk-device-text">These decks are saved in this browser, not on your account.</p>
+            <ul class="dk-device-list" data-dk-device-list></ul>
+            <button type="button" class="btn dk-btn-small" data-dk-device-add>Add to account</button>
+        </section>
+    @endauth
 
     <ol class="dk-list" data-dk-list hidden></ol>
 
@@ -47,6 +60,9 @@
     ]])
     @include('livewire.decks.partials.chrome')
     @include('livewire.decks.partials.notices')
+    @auth
+        @include('livewire.decks.partials.account')
+    @endauth
 
     <template data-dk-row>
         <li class="dk-row">

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Livewire\Actions\Logout;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 function decksOn(bool $on = true): void
@@ -49,15 +51,17 @@ it('puts no deck data in the HTML and loads no app.css', function (string $uri):
         ->and($html)->not->toContain('"cards"');
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
 
-it('adds no write route under /decks', function (): void {
+it('has no write route under /decks except the account ones, and each of those needs a session and a throttle', function (): void {
     $writes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route): bool => str_starts_with($route->uri(), 'decks'))
-        ->filter(fn ($route): bool => array_diff($route->methods(), ['GET', 'HEAD']) !== [])
-        ->map(fn ($route): string => implode('|', $route->methods()).' '.$route->uri())
-        ->values()
-        ->all();
+        ->filter(fn ($route): bool => array_diff($route->methods(), ['GET', 'HEAD']) !== []);
 
-    expect($writes)->toBe([]);
+    expect($writes->map(fn ($route): string => implode('|', $route->methods()).' '.$route->uri())->sort()->values()->all())
+        ->toBe(['DELETE decks/{id}.json', 'POST decks/sync.json', 'PUT decks/{id}.json']);
+
+    foreach ($writes as $route) {
+        expect($route->gatherMiddleware())->toContain('auth')->toContain('throttle:deck-sync');
+    }
 });
 
 it('registers the deck routes before the collector catch-alls', function (): void {
@@ -90,3 +94,37 @@ it('announces saves in a polite live region and explains the page needs JavaScri
     expect($html)->toContain('role="status" aria-live="polite" data-dk-live')
         ->and($html)->toMatch('~<noscript>.*The deck builder needs JavaScript\..*</noscript>~s');
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('serves both deck pages to a signed-in user in account mode, with the login question and no deck data', function (string $uri): void {
+    decksOn();
+    $user = User::factory()->create();
+
+    $html = (string) $this->actingAs($user)->get($uri)->assertOk()->getContent();
+
+    expect($html)->toContain('data-account="'.$user->id.'"')
+        ->and($html)->toContain('id="dk-ask"')
+        ->and($html)->toContain('data-dk-account-copy')
+        ->and($html)->not->toContain('data-signed-out');
+})->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
+
+it('marks only the page right after a logout, so an expired session never clears unsent edits', function (): void {
+    decksOn();
+    $user = User::factory()->create();
+
+    expect((string) $this->get('/decks')->getContent())->not->toContain('data-signed-out');
+
+    $this->actingAs($user);
+    app(Logout::class)();
+    // The end of the (Livewire) request that logged out, which moves the flash to the next request.
+    session()->ageFlashData();
+
+    $html = (string) $this->get('/decks')->assertOk()->getContent();
+    expect($html)->toContain('data-signed-out')
+        ->and($html)->not->toContain('data-account=');
+
+    expect((string) $this->get('/decks')->getContent())->not->toContain('data-signed-out');
+});
+
+it('marks the login page a suspended account is sent to', function (): void {
+    expect((string) $this->get('/login?suspended=1')->getContent())->toContain('data-signed-out');
+});

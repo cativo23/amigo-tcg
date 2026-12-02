@@ -22,4 +22,17 @@ return [
     'attempts' => 6,
 
     'backoff_ms' => 1000,
+
+    /*
+    | Caps on what the account deck endpoints accept. A payload over any of
+    | them is rejected whole; nothing is trimmed. The browser store applies
+    | the same name and quantity limits (resources/js/decks/limits.js).
+    */
+    'limits' => [
+        'decks' => 50,
+        'name' => 60,
+        'lines' => 60,
+        'cards' => 60,
+        'per_minute' => 30,
+    ],
 ];

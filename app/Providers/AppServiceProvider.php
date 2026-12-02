@@ -6,6 +6,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\CanResetPassword;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -44,6 +45,10 @@ class AppServiceProvider extends ServiceProvider
         // real throughput no matter how much 'imports' work is pending.
         RateLimiter::for('tcgdex-default', fn () => Limit::perSecond(2));
         RateLimiter::for('tcgdex-imports', fn () => Limit::perSecond(1));
+
+        // The account deck endpoints, per signed-in user.
+        RateLimiter::for('deck-sync', fn (Request $request) => Limit::perMinute((int) config('decks.limits.per_minute'))
+            ->by((string) ($request->user()->id ?? $request->ip())));
 
         if ($this->app->isProduction()) {
             // Always generate URLs (including Breeze's password-reset
