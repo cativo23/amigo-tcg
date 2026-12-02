@@ -46,6 +46,26 @@ export function setQuantityIn(collection, deckId, s, c, wanted, lookup, now) {
     return { collection: setCards(collection, deckId, result.deck, now), ...(result.blocked ? { blocked: result.blocked } : {}) };
 }
 
+/**
+ * Why one more copy of this card cannot go in, without adding it: the same rule addToDeck applies, so a control
+ * drawn as disabled and the message on pressing it always agree.
+ * @returns {'total' | 'copies' | undefined}
+ */
+export function addBlocked(cards, card, lookup) {
+    return addCard(cards, card, lookup).blocked;
+}
+
+/**
+ * The deck's one-line status: legal, or the first rule issue with the rest kept for a disclosure.
+ * @returns {{ legal: true } | { legal: false, first: string, rest: string[] }}
+ */
+export function deckStatus(view) {
+    if (view.legal) return { legal: true };
+    const [first, ...rest] = view.issues.map((issue) => issue.message);
+
+    return { legal: false, first, rest };
+}
+
 /** What the page shows for a deck: its cards in order, the rule issues, the card count and whether it is legal. */
 export function deckView(cards, lookup) {
     const issues = validateDeck(cards, lookup);

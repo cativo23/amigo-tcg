@@ -3,14 +3,20 @@ import { fold } from './fold.js';
 /** Search results are drawn this many at a time; the rest come in as the list is scrolled to its end. */
 export const BATCH = 24;
 
-/** Substring search over folded names, every match; names that start with the query come first. Empty query: nothing. */
-export function searchCards(cards, query) {
+/**
+ * Substring search over folded names, every match; names that start with the query come first.
+ * A kind ('P', 'T' or 'E') keeps only that kind; with an empty query it lists the whole kind in index order.
+ * An empty query and no kind: nothing.
+ */
+export function searchCards(cards, query, { kind = '' } = {}) {
     const q = fold(query);
-    if (!q) return [];
+    if (!q && !kind) return [];
+    if (!q) return cards.filter((card) => card.k === kind);
 
     const starts = [];
     const contains = [];
     for (const card of cards) {
+        if (kind && card.k !== kind) continue;
         const at = card.f.indexOf(q);
         if (at === 0) starts.push(card);
         else if (at > 0) contains.push(card);

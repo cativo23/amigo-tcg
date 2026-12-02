@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findDeck, addToDeck, removeFromDeck, setQuantityIn, deckView } from './editor-state.js';
+import { findDeck, addToDeck, removeFromDeck, setQuantityIn, deckView, addBlocked, deckStatus } from './editor-state.js';
 import { createDeck } from './reducer.js';
 import { emptyCollection } from './store.js';
 import { lookupOf } from './vectors.mjs';
@@ -106,6 +106,48 @@ test('the view lists cards in the deck order', () => {
     assert.deepStrictEqual(view.sorted.pokemon.map((e) => e.c), ['097']);
     assert.deepStrictEqual(view.sorted.trainer.map((e) => e.c), ['131']);
     assert.deepStrictEqual(view.sorted.energy.map((e) => e.c), ['015']);
+});
+
+test('a card with room says nothing blocks it, without changing the deck', () => {
+    const cards = [{ s: 'MEG', c: '131', q: 3 }];
+
+    assert.equal(addBlocked(cards, ball, lookup), undefined);
+    assert.deepStrictEqual(cards, [{ s: 'MEG', c: '131', q: 3 }]);
+});
+
+test('a fourth copy by name across printings blocks a fifth as copies', () => {
+    assert.equal(addBlocked([{ s: 'MEG', c: '131', q: 2 }, { s: 'SVI', c: '196', q: 2 }], ball, lookup), 'copies');
+});
+
+test('Basic Energy is never blocked by copies, only by the 60-card total', () => {
+    assert.equal(addBlocked([{ s: 'MEE', c: '015', q: 20 }], energy, lookup), undefined);
+    assert.equal(addBlocked([{ s: 'MEE', c: '015', q: 60 }], energy, lookup), 'total');
+});
+
+test('a full deck blocks every card as total', () => {
+    assert.equal(addBlocked([{ s: 'MEE', c: '015', q: 60 }], zorua, lookup), 'total');
+});
+
+test('a legal deck has a legal status and nothing else to show', () => {
+    const view = deckView([{ s: 'JTG', c: '097', q: 4 }, { s: 'MEE', c: '015', q: 56 }], lookup);
+
+    assert.deepStrictEqual(deckStatus(view), { legal: true });
+});
+
+test('a deck with issues shows the first one and keeps the rest, in order', () => {
+    const view = deckView([{ s: 'MEG', c: '131', q: 2 }], lookup);
+    const status = deckStatus(view);
+
+    assert.equal(status.legal, false);
+    assert.equal(status.first, view.issues[0].message);
+    assert.deepStrictEqual(status.rest, view.issues.slice(1).map((i) => i.message));
+    assert.ok(status.rest.length >= 1);
+});
+
+test('a deck with one issue has nothing more to disclose', () => {
+    const view = deckView([{ s: 'JTG', c: '097', q: 4 }, { s: 'MEE', c: '015', q: 50 }], lookup);
+
+    assert.deepStrictEqual(deckStatus(view), { legal: false, first: view.issues[0].message, rest: [] });
 });
 
 test('the shown total and the add block agree: a deck that reads full cannot say it has room', () => {

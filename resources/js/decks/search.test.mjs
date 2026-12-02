@@ -75,3 +75,28 @@ test('fewer matches than a batch come in one, and none come as none', () => {
 test('the batch size can be set', () => {
     assert.deepStrictEqual(nextBatch(list, 0, 10), { items: list.slice(0, 10), left: 50 });
 });
+
+const kinds = [
+    { ...mk('Ultra Ball', 'AAA', '001'), k: 'T' },
+    { ...mk('Zoroark', 'AAA', '002'), k: 'P' },
+    { ...mk('Darkness Energy', 'AAA', '003'), k: 'E' },
+    { ...mk('Zorua', 'AAA', '004'), k: 'P' },
+    { ...mk('Zoro Ball', 'AAA', '005'), k: 'T' },
+];
+
+test('a kind narrows the matches to that kind and keeps the starts-first order', () => {
+    assert.deepStrictEqual(searchCards(kinds, 'zor', { kind: 'P' }).map((c) => c.n), ['Zoroark', 'Zorua']);
+    assert.deepStrictEqual(searchCards(kinds, 'ball', { kind: 'T' }).map((c) => c.n), ['Ultra Ball', 'Zoro Ball']);
+});
+
+test('an empty query with a kind lists every card of that kind in index order', () => {
+    assert.deepStrictEqual(searchCards(kinds, '', { kind: 'P' }).map((c) => c.n), ['Zoroark', 'Zorua']);
+    assert.deepStrictEqual(searchCards(kinds, '  ', { kind: 'E' }).map((c) => c.n), ['Darkness Energy']);
+});
+
+test('no kind filters nothing; an empty query with no kind, or an unknown kind, finds nothing', () => {
+    assert.equal(searchCards(kinds, 'zor', { kind: '' }).length, 3);
+    assert.equal(searchCards(kinds, 'zor', {}).length, 3);
+    assert.deepStrictEqual(searchCards(kinds, '', { kind: '' }), []);
+    assert.deepStrictEqual(searchCards(kinds, '', { kind: 'X' }), []);
+});
