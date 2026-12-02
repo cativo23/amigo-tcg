@@ -24,10 +24,6 @@ class VerifyEmailController extends Controller
         }
 
         if ($user->markEmailAsVerified()) {
-            // User has the verification methods (from Authenticatable) but
-            // deliberately doesn't implement MustVerifyEmail, which would
-            // email every new signup a verification link.
-            // @phpstan-ignore argument.type
             event(new Verified($user));
         }
 

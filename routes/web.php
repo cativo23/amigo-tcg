@@ -46,7 +46,7 @@ Route::view('profile', 'profile')
 // platform-management-only admin (content admin, billing admin, when
 // those exist) must not get a personal gallery just by being an admin.
 // super-admin passes regardless via AppServiceProvider's Gate::before.
-Route::middleware(['auth', 'can:use-collection'])->group(function () {
+Route::middleware(['auth', 'verified', 'can:use-collection'])->group(function () {
     Route::get('/admin/add', AddCollectionItem::class)
         ->name('admin.collection.add');
 
@@ -71,15 +71,15 @@ Route::middleware(['auth', 'can:use-collection'])->group(function () {
 // top-level segment from /admin/* so the two concepts (managing the
 // platform vs. managing your own gallery) never share a URL prefix.
 Route::get('/staff/invites', InviteManager::class)
-    ->middleware(['auth', 'can:manage-invites'])
+    ->middleware(['auth', 'verified', 'can:manage-invites'])
     ->name('staff.invites');
 
 Route::get('/staff/settings', PlatformSettings::class)
-    ->middleware(['auth', 'can:manage-platform-settings'])
+    ->middleware(['auth', 'verified', 'can:manage-platform-settings'])
     ->name('staff.settings');
 
 Route::get('/staff/members', MemberManager::class)
-    ->middleware(['auth', 'can:manage-members'])
+    ->middleware(['auth', 'verified', 'can:manage-members'])
     ->name('staff.members');
 
 // Every auth.php route (login, register, forgot-password, the
@@ -110,7 +110,7 @@ Route::get('/decks/index.json', StandardIndexController::class)
 // The signed-in user's decks as JSON (account mode of the deck pages). Dotted
 // paths, because a deck id can never contain a dot: no id can shadow them, and
 // they sit before /{username}/{setTcgdexId}.
-Route::middleware(['auth', 'throttle:deck-sync'])->group(function () {
+Route::middleware(['auth', 'verified', 'throttle:deck-sync'])->group(function () {
     Route::get('/decks/account.json', [DeckSyncController::class, 'index'])->name('decks.account.index');
     Route::post('/decks/sync.json', [DeckSyncController::class, 'sync'])->name('decks.account.sync');
     Route::put('/decks/{id}.json', [DeckSyncController::class, 'upsert'])

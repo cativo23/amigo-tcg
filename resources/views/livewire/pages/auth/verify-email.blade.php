@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Actions\Logout;
+use App\Support\VerificationResendLimiter;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Layout;
@@ -19,7 +20,7 @@ new #[Layout('layouts.guest')] class extends Component
             return;
         }
 
-        Auth::user()->sendEmailVerificationNotification();
+        app(VerificationResendLimiter::class)->send(Auth::user(), (string) request()->ip());
 
         Session::flash('status', 'verification-link-sent');
     }
@@ -45,6 +46,8 @@ new #[Layout('layouts.guest')] class extends Component
             {{ __('A new verification link has been sent to the email address you provided during registration.') }}
         </div>
     @endif
+
+    <x-input-error :messages="$errors->get('resend')" class="mb-4" />
 
     <div class="mt-4 flex items-center justify-between">
         <x-primary-button wire:click="sendVerification">

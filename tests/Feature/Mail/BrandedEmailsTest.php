@@ -6,6 +6,7 @@ use App\Mail\FeedbackSubmitted;
 use App\Mail\InviteSent;
 use App\Models\User;
 use App\Modules\Invites\Models\Invite;
+use App\Notifications\VerifyEmailQueued;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -92,4 +93,18 @@ test('the password reset email still reads correctly when no expiry is configure
     $html = (string) resetMail(User::factory()->create())->render();
 
     expect($html)->toContain('60 minutes');
+});
+
+test('the verification email uses the branded layout, links to a signed verification URL and says when it expires', function () {
+    $user = User::factory()->unverified()->create();
+    $message = (new VerifyEmailQueued)->toMail($user);
+
+    expect($message->subject)->toBe('Confirm your AMIGO TCG email address');
+
+    $html = (string) $message->render();
+    expect($html)->toContain('AMIGO TCG')
+        ->toContain(route('privacy'))
+        ->toContain('60 minutes')
+        ->toContain('/verify-email/'.$user->id.'/'.sha1($user->email))
+        ->toContain('signature=');
 });
