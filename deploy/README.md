@@ -59,7 +59,7 @@ inherited from repo-level) if you want an extra manual-approval gate before
 the deploy job runs.
 
 The app's own secrets (`APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD`,
-`RESEND_KEY`) are **not** GitHub secrets — they stay in
+`RESEND_API_KEY`) are **not** GitHub secrets — they stay in
 `~/deploy/tcg-vault/.env` on the server itself (one-time setup below) and
 are never touched by the deploy workflow, which only re-syncs
 `compose.prod.yml` and re-pulls the image.
@@ -79,7 +79,7 @@ php artisan key:generate --show            # copy the base64:... value into .env
 # on the server:
 chmod 600 ~/deploy/tcg-vault/.env
 ```
-Required `.env` values to fill: `APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD`, `RESEND_KEY`,
+Required `.env` values to fill: `APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD`, `RESEND_API_KEY`,
 and the key in `SENTRY_LARAVEL_DSN` (from the app's Sentry project settings in the
 Bugsink dashboard at `errors.cativo.dev` — VPN required)
 (the rest are pre-filled in the template).

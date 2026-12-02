@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\CanResetPassword;
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -77,6 +80,22 @@ class AppServiceProvider extends ServiceProvider
                 ->subject('Reset your '.config('brand.name').' password')
                 ->view(['mail.reset-password', 'mail.reset-password-text'], $data);
         });
+
+        // The verification email in the same branded layout. The link is the
+        // signed one Laravel builds by default.
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url): MailMessage {
+            return (new MailMessage)
+                ->subject('Confirm your '.config('brand.name').' email address')
+                ->view(['mail.verify-email', 'mail.verify-email-text'], [
+                    'url' => $url,
+                    'minutes' => (int) config('auth.verification.expire', 60),
+                ]);
+        });
+
+        // Livewire re-runs only a fixed list of route middleware on its
+        // update requests; adding the verification check keeps a component
+        // already open on a gated page from acting for an unverified member.
+        Livewire::addPersistentMiddleware([EnsureEmailIsVerified::class]);
 
         // super-admin passes every gate and permission check, present or
         // future, without needing its own explicit permission list kept

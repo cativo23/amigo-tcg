@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\VerificationResendLimiter;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -42,11 +43,20 @@ new class extends Component
 
         $user->fill($validated);
 
-        if ($user->isDirty('email')) {
+        $emailChanged = $user->isDirty('email');
+
+        if ($emailChanged) {
+            // A change mails the new address, so it counts like a resend;
+            // over the limit, the change is refused and nothing is saved.
+            app(VerificationResendLimiter::class)->consume($user, (string) request()->ip(), 'email');
             $user->email_verified_at = null;
         }
 
         $user->save();
+
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+        }
 
         $this->dispatch('profile-updated', name: $user->name);
     }
@@ -64,7 +74,7 @@ new class extends Component
             return;
         }
 
-        $user->sendEmailVerificationNotification();
+        app(VerificationResendLimiter::class)->send($user, (string) request()->ip());
 
         Session::flash('status', 'verification-link-sent');
     }
@@ -100,7 +110,7 @@ new class extends Component
             <x-text-input wire:model="email" id="email" name="email" type="email" class="mt-1 block w-full" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
 
-            @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
+            @if (! auth()->user()->hasVerifiedEmail())
                 <div>
                     <p class="text-sm mt-2" style="color: var(--muted)">
                         {{ __('Your email address is unverified.') }}
@@ -109,6 +119,7 @@ new class extends Component
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>
+                    <x-input-error class="mt-2" :messages="$errors->get('resend')" />
 
                     @if (session('status') === 'verification-link-sent')
                         <p class="mt-2 font-medium text-sm" style="color: var(--signal-deep)">

@@ -109,6 +109,17 @@ return [
     ],
 
     /**
+     * How many verification emails a member can cause, by resending or by
+     * changing their email: per member per minute and per hour, and per IP
+     * address per hour.
+     */
+    'verification' => [
+        'resend_per_minute' => (int) env('TCGVAULT_VERIFY_RESEND_PER_MINUTE', 1),
+        'resend_per_hour' => (int) env('TCGVAULT_VERIFY_RESEND_PER_HOUR', 6),
+        'resend_per_ip_hour' => (int) env('TCGVAULT_VERIFY_RESEND_PER_IP_HOUR', 10),
+    ],
+
+    /**
      * The terms of use in force. A signup records `version` as accepted;
      * members who joined earlier accept by notice once `effective_at` has
      * passed (terms:record-notice-acceptance). Both change together with

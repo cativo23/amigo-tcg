@@ -37,7 +37,7 @@
     <h2>Where your data lives, and who else touches it</h2>
     <ul>
         <li><strong>Hosting:</strong> the app, its database and your photos run on a server rented from Hetzner Online GmbH in Nuremberg, Germany (EU).</li>
-        <li><strong>Email:</strong> feedback and account emails (such as password resets and invitations) are sent through Resend, Inc., in the United States.</li>
+        <li><strong>Email:</strong> feedback and account emails (such as email address confirmations, password resets and invitations) are sent through Resend, Inc., in the United States.</li>
         <li><strong>Error reports:</strong> when something breaks, a report goes to a self-hosted Bugsink instance on my own server infrastructure. It includes the request that failed, which can contain other things you typed.</li>
         <li><strong>Debug records:</strong> a short-lived log of failed requests and errors, which can include your IP address, account name and email, and the request details. It is deleted within 3 days. Passwords you type are masked before either record is kept.</li>
         <li><strong>Card data and artwork:</strong> card images load directly from tcgdex (<code>assets.tcgdex.net</code>) and, for the few cards tcgdex has no image for, from TCGplayer (<code>tcgplayer-cdn.tcgplayer.com</code>), so your browser contacts their servers and they see your IP address.</li>
@@ -53,7 +53,7 @@
         <li>Reports and the emails about them: kept in my inbox for as long as needed to handle them and any objection.</li>
         <li>An invite nobody accepted: deleted within 31 days of expiring or being revoked. An accepted invite is deleted with the account it created.</li>
         <li>Password reset links: expire after an hour and are deleted within a day.</li>
-        <li>Emails the app sends (invites, password resets, feedback): the email provider keeps a copy for 30 days.</li>
+        <li>Emails the app sends (invites, email address confirmations, password resets, feedback): the email provider keeps a copy for 30 days.</li>
         <li>Backups: a copy of the database and your photos is taken every night and kept on the same server for 5 days, then deleted. It exists only to recover from a mistake or a failure, and is not used for anything else.</li>
         <li>If staff suspend or delete an account: a record of that, holding the account’s internal number but not its name or email, kept for a year.</li>
     </ul>
