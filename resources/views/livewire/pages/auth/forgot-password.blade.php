@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -18,23 +19,25 @@ new #[Layout('layouts.guest')] class extends Component
             'email' => ['required', 'string', 'email'],
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        // Accounts are stored lowercase, so the lookup is too.
-        $status = Password::sendResetLink(
-            ['email' => Str::lower($this->email)]
-        );
+        // Per IP across addresses, so one network cannot walk a list of
+        // addresses. Every request counts.
+        $key = 'forgot:ip:'.request()->ip();
 
-        if ($status != Password::RESET_LINK_SENT) {
-            $this->addError('email', __($status));
+        if (RateLimiter::hit($key, 3600) > (int) config('amigotcg.signup.forgot_per_ip_hour')) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+            $this->addError('email', trans_choice('Too many requests from this network. Try again in :count minute.|Too many requests from this network. Try again in :count minutes.', $minutes));
 
             return;
         }
 
+        // Accounts are stored lowercase, so the lookup is too. The answer is
+        // the same whether or not an account uses the address, and whether
+        // or not a link was sent a moment ago, so the form reveals neither.
+        Password::sendResetLink(['email' => Str::lower($this->email)]);
+
         $this->reset('email');
 
-        session()->flash('status', __($status));
+        session()->flash('status', __('If an account uses that address, a link to reset its password is on its way. Check your inbox and spam folder.'));
     }
 }; ?>
 
