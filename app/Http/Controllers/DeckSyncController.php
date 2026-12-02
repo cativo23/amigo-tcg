@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Decks\SaveDeckRequest;
 use App\Http\Requests\Decks\SyncDecksRequest;
-use App\Modules\Decks\Models\Deck;
 use App\Modules\Decks\Services\DeckService;
 use Illuminate\Http\JsonResponse;
 
@@ -17,7 +16,7 @@ final class DeckSyncController extends Controller
 
     public function index(): JsonResponse
     {
-        return response()->json(['decks' => $this->decks->list()->map(fn (Deck $deck): array => DeckService::present($deck))->all()]);
+        return response()->json(['decks' => $this->decks->accountDecks()]);
     }
 
     public function upsert(SaveDeckRequest $request, string $id): JsonResponse

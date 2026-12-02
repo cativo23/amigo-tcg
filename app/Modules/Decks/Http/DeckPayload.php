@@ -17,6 +17,10 @@ final class DeckPayload
 
     public const CARD_KEYS = ['s', 'c', 'q'];
 
+    private const SET_CODE = '/^[A-Za-z0-9:-]{1,16}$/D';
+
+    private const NUMBER = '/^[A-Za-z]{0,3}[0-9]{1,4}[A-Za-z]{0,3}$/D';
+
     /**
      * @return array<string, list<string>|string>
      */
@@ -26,12 +30,30 @@ final class DeckPayload
 
         return [
             $prefix.'name' => ['required', 'string', 'min:1', 'max:'.$limits['name']],
+            // The entries themselves are checked in check(), in one pass: wildcard rules over up to
+            // 3,000 entries made a full sync spend seconds in validation.
             $prefix.'cards' => ['present', 'array', 'max:'.$limits['lines']],
-            $prefix.'cards.*' => ['array'],
-            $prefix.'cards.*.s' => ['required', 'string', 'regex:/^[A-Za-z0-9:-]{1,16}$/D'],
-            $prefix.'cards.*.c' => ['required', 'string', 'regex:/^[A-Za-z]{0,3}[0-9]{1,4}[A-Za-z]{0,3}$/D'],
-            $prefix.'cards.*.q' => ['required', 'integer', 'between:1,'.$limits['cards']],
         ];
+    }
+
+    /**
+     * The name and the card list, for a deck validated without wildcard rules (the sync request).
+     *
+     * @param  array<string, mixed>  $deck
+     */
+    public static function checkShape(Validator $validator, array $deck, string $path): void
+    {
+        $limits = (array) config('decks.limits');
+        $name = $deck['name'] ?? null;
+        if (! is_string($name) || $name === '' || mb_strlen($name) > (int) $limits['name']) {
+            $validator->errors()->add("{$path}name", "The name must be 1 to {$limits['name']} characters.");
+        }
+        $cards = $deck['cards'] ?? null;
+        if (! is_array($cards) || ! array_is_list($cards)) {
+            $validator->errors()->add("{$path}cards", 'The cards must be a list.');
+        } elseif (count($cards) > (int) $limits['lines']) {
+            $validator->errors()->add("{$path}cards", "A deck holds at most {$limits['lines']} card lines.");
+        }
     }
 
     /** Collapses runs of whitespace in the name, the way the browser store does. */
@@ -41,7 +63,7 @@ final class DeckPayload
     }
 
     /**
-     * Unknown keys, repeated printings and more cards than a deck holds.
+     * Each card entry, unknown keys, repeated printings and more cards than a deck holds.
      *
      * @param  array<string, mixed>  $deck
      */
@@ -59,19 +81,36 @@ final class DeckPayload
 
         $seen = [];
         $total = 0;
+        $most = (int) config('decks.limits.cards');
         foreach ($cards as $i => $card) {
+            $at = "{$path}cards.{$i}";
             if (! is_array($card)) {
+                $validator->errors()->add($at, 'Each card must be an object with s, c and q.');
+
                 continue;
             }
             foreach (array_diff(array_keys($card), self::CARD_KEYS) as $key) {
-                $validator->errors()->add("{$path}cards.{$i}.{$key}", "The {$key} field is not accepted.");
+                $validator->errors()->add("{$at}.{$key}", "The {$key} field is not accepted.");
             }
-            $printing = ($card['s'] ?? '').'|'.($card['c'] ?? '');
+            $s = $card['s'] ?? null;
+            $c = $card['c'] ?? null;
+            $q = $card['q'] ?? null;
+            if (! is_string($s) || preg_match(self::SET_CODE, $s) !== 1) {
+                $validator->errors()->add("{$at}.s", 'The set code is not valid.');
+            }
+            if (! is_string($c) || preg_match(self::NUMBER, $c) !== 1) {
+                $validator->errors()->add("{$at}.c", 'The collector number is not valid.');
+            }
+            if (! is_int($q) || $q < 1 || $q > $most) {
+                $validator->errors()->add("{$at}.q", "The quantity must be a whole number from 1 to {$most}.");
+            } else {
+                $total += $q;
+            }
+            $printing = (is_string($s) ? $s : '').'|'.(is_string($c) ? $c : '');
             if (isset($seen[$printing])) {
-                $validator->errors()->add("{$path}cards.{$i}", 'A printing can appear only once in a deck.');
+                $validator->errors()->add($at, 'A printing can appear only once in a deck.');
             }
             $seen[$printing] = true;
-            $total += is_numeric($card['q'] ?? null) ? (int) $card['q'] : 0;
         }
 
         $max = (int) config('decks.limits.cards');

@@ -21,12 +21,10 @@ final class SyncDecksRequest extends FormRequest
     /** @return array<string, list<string>|string> */
     public function rules(): array
     {
+        // Only the list itself: each deck is checked in after(), in one pass, because wildcard rules make
+        // the validator flatten every card of every deck first.
         return [
-            'decks' => ['present', 'array', 'max:'.config('decks.limits.decks')],
-            'decks.*' => ['array'],
-            'decks.*.id' => ['required', 'string', 'distinct', 'regex:/^[A-Za-z0-9_-]{1,64}$/D'],
-            'decks.*.updatedAt' => ['required', 'string', 'date'],
-            ...DeckPayload::rules('decks.*.'),
+            'decks' => ['present', 'array', 'list', 'max:'.config('decks.limits.decks')],
         ];
     }
 
@@ -53,10 +51,27 @@ final class SyncDecksRequest extends FormRequest
             if (! is_array($decks)) {
                 return;
             }
+            $ids = [];
             foreach ($decks as $i => $deck) {
-                if (is_array($deck)) {
-                    DeckPayload::check($validator, $deck, "decks.{$i}.");
+                if (! is_array($deck)) {
+                    $validator->errors()->add("decks.{$i}", 'Each deck must be an object.');
+
+                    continue;
                 }
+                DeckPayload::checkShape($validator, $deck, "decks.{$i}.");
+                DeckPayload::check($validator, $deck, "decks.{$i}.");
+                $id = $deck['id'] ?? null;
+                if (! is_string($id) || preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $id) !== 1) {
+                    $validator->errors()->add("decks.{$i}.id", 'The deck id is not valid.');
+                }
+                $at = $deck['updatedAt'] ?? null;
+                if (! is_string($at) || strtotime($at) === false) {
+                    $validator->errors()->add("decks.{$i}.updatedAt", 'The edit time is not a time.');
+                }
+                if (is_string($id) && isset($ids[$id])) {
+                    $validator->errors()->add("decks.{$i}.id", 'Each deck id can appear only once.');
+                }
+                $ids[is_string($id) ? $id : ''] = true;
             }
         }];
     }

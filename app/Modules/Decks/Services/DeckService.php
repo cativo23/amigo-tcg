@@ -28,10 +28,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class DeckService
 {
-    /** @return Collection<int, Deck> newest edit first */
-    public function list(): Collection
+    /** @return list<AccountDeck> newest edit first */
+    public function accountDecks(): array
     {
-        return Deck::query()->with(['cards' => fn ($q) => $q->orderBy('id')])->orderByDesc('updated_at')->orderByDesc('id')->get();
+        return $this->withCards($this->ownDecks());
     }
 
     /**
@@ -80,7 +80,7 @@ final class DeckService
         return DB::transaction(function () use ($sent): array {
             User::query()->whereKey(auth()->id())->lockForUpdate()->first();
 
-            $own = $this->list();
+            $own = $this->ownDecks();
             $owned = $own->pluck('client_id')->flip()->all();
             $moved = [];
             foreach ($sent as $i => $deck) {
@@ -90,7 +90,7 @@ final class DeckService
                 }
             }
 
-            $server = array_values($own->map(fn (Deck $deck): array => self::present($deck))->all());
+            $server = $this->withCards($own);
             $plan = DeckSyncMerge::plan($server, $sent, CarbonImmutable::now(), fn (): string => $this->newId());
 
             $max = (int) config('decks.limits.decks');
@@ -99,9 +99,14 @@ final class DeckService
             }
 
             foreach ([...$plan['add'], ...$plan['copies']] as $deck) {
-                $created = Deck::create(['user_id' => (int) auth()->id(), 'client_id' => $deck['id'], 'name' => $deck['name']]);
+                $created = (new Deck)->forceFill([
+                    'user_id' => (int) auth()->id(),
+                    'client_id' => $deck['id'],
+                    'name' => $deck['name'],
+                    'updated_at' => CarbonImmutable::parse($deck['updatedAt']),
+                ]);
+                $created->save();
                 $this->writeCards($created, $deck['cards']);
-                $created->forceFill(['updated_at' => CarbonImmutable::parse($deck['updatedAt'])])->save();
             }
             foreach ($plan['update'] as $deck) {
                 $existing = $own->firstWhere('client_id', $deck['id']);
@@ -114,7 +119,7 @@ final class DeckService
             }
 
             return [
-                'decks' => array_values($this->list()->map(fn (Deck $deck): array => self::present($deck))->all()),
+                'decks' => $this->accountDecks(),
                 'report' => [
                     'added' => array_column($plan['add'], 'id'),
                     'earlierCopies' => array_map(fn (array $c): array => ['id' => $c['id'], 'copyOf' => $c['copyOf']], $plan['copies']),
@@ -141,8 +146,43 @@ final class DeckService
             'id' => $deck->client_id,
             'name' => $deck->name,
             'cards' => array_values($deck->cards->sortBy('id')->map(fn (DeckCard $card): array => ['s' => $card->set_code, 'c' => $card->number, 'q' => $card->quantity])->all()),
-            'updatedAt' => $deck->updated_at->copy()->utc()->format('Y-m-d\TH:i:s.v\Z'),
+            'updatedAt' => self::stamp($deck),
         ];
+    }
+
+    /** The edit time the way the browser writes it (`toISOString()`: milliseconds, UTC). */
+    private static function stamp(Deck $deck): string
+    {
+        return $deck->updated_at->copy()->utc()->format('Y-m-d\TH:i:s.v\Z');
+    }
+
+    /** @return Collection<int, Deck> the user's decks without their cards, newest edit first */
+    private function ownDecks(): Collection
+    {
+        return Deck::query()->orderByDesc('updated_at')->orderByDesc('id')->get(['id', 'client_id', 'name', 'updated_at']);
+    }
+
+    /**
+     * The decks with their cards, read as plain rows for the decks' own ids, so a cards row is only ever
+     * reached through a deck the scope already let through.
+     *
+     * @param  Collection<int, Deck>  $decks
+     * @return list<AccountDeck>
+     */
+    private function withCards(Collection $decks): array
+    {
+        $byDeck = [];
+        $rows = DB::table('deck_cards')->whereIn('deck_id', $decks->modelKeys())->orderBy('id')->get(['deck_id', 'set_code', 'number', 'quantity']);
+        foreach ($rows as $row) {
+            $byDeck[(int) $row->deck_id][] = ['s' => (string) $row->set_code, 'c' => (string) $row->number, 'q' => (int) $row->quantity];
+        }
+
+        return array_values($decks->map(fn (Deck $deck): array => [
+            'id' => $deck->client_id,
+            'name' => $deck->name,
+            'cards' => $byDeck[$deck->id] ?? [],
+            'updatedAt' => self::stamp($deck),
+        ])->all());
     }
 
     /** 12 url-safe characters, like the browser's ids, never one already taken. */
