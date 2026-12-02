@@ -134,3 +134,14 @@ it('gives the print page the back control to its deck, and its deck-not-found st
         [route('decks.show', ['id' => 'abc_123-XYZ']), 'Back to the deck'],
     ])->and($html)->not->toContain('dk-ed-back');
 });
+
+it('takes the birthdate with the date picker, which moves on to the division when the year is done', function (): void {
+    $html = printPage();
+
+    expect($html)->toMatch('~<fieldset class="ui-date" data-ui-date data-min-year="1920"\s+data-next="dk-p-division"~')
+        ->and($html)->toMatch('~<legend[^>]*>Birthdate</legend>~')
+        ->and($html)->toMatch('~<input type="hidden" id="dk-p-birthdate" name="birthdate" maxlength="8" autocomplete="off"~')
+        ->and($html)->not->toMatch('~<input(?![^>]*type="hidden")[^>]*id="dk-p-birthdate"~')
+        ->and($html)->not->toContain('bday')
+        ->and($html)->not->toContain('badBirthdate');
+});

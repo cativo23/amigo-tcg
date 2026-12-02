@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAYER_KEY, emptyPlayer, loadPlayer, savePlayer, clearPlayer, parseBirthdate, isValidBirthdate } from './player.js';
+import { PLAYER_KEY, emptyPlayer, loadPlayer, savePlayer, clearPlayer, parseBirthdate } from './player.js';
 
 function memoryStorage(initial = {}) {
     const data = { ...initial };
@@ -88,18 +88,14 @@ test('player: blocked or missing storage never throws', () => {
     assert.doesNotThrow(() => clearPlayer(null));
 });
 
-test('birthdate: empty is valid because the field is optional', () => {
-    assert.equal(isValidBirthdate(''), true);
+test('birthdate: a real MM/DD/YY date reads as a date', () => {
+    assert.deepStrictEqual(parseBirthdate('05/22/97', 2026), { y: 1997, m: 5, d: 22 });
+    assert.deepStrictEqual(parseBirthdate('02/29/24', 2026), { y: 2024, m: 2, d: 29 });
 });
 
-test('birthdate: a real MM/DD/YY date is valid', () => {
-    assert.equal(isValidBirthdate('05/22/97'), true);
-    assert.equal(isValidBirthdate('02/29/24'), true);
-});
-
-test('birthdate: an impossible or wrongly written date is invalid', () => {
-    for (const value of ['13/01/99', '02/30/24', '02/29/23', '00/10/10', '2/3/24', '05-22-97', '05/22/1997']) {
-        assert.equal(isValidBirthdate(value), false, value);
+test('birthdate: an empty, impossible or wrongly written date reads as none', () => {
+    for (const value of ['', '13/01/99', '02/30/24', '02/29/23', '00/10/10', '2/3/24', '05-22-97', '05/22/1997']) {
+        assert.equal(parseBirthdate(value, 2026), null, value);
     }
 });
 

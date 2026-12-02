@@ -84,3 +84,23 @@
   .ui-back, .ui-back__arrow { transition: none; }
   .ui-back:hover .ui-back__arrow { transform: none; }
 }
+
+/* Date picker: a month list plus a typed day and year, the parts side by side under one legend. */
+.ui-date { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 6px; }
+.ui-date legend { padding: 0; margin-bottom: 6px; }
+.ui-date__parts { display: flex; gap: 10px; align-items: end; max-width: 26em; }
+.ui-date__part { gap: 4px; flex: none; }
+.ui-date__part:first-child { flex: 1 1 auto; min-width: 0; }
+.ui-date__part .ui-field__label { font-weight: 500; font-size: 12px; color: var(--color-muted); }
+.ui-date .ui-date__part select { width: 100%; min-width: 0; }
+.ui-date .ui-date__day, .ui-date .ui-date__year { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: center; box-sizing: border-box; }
+.ui-date .ui-date__day { width: 3.6em; }
+.ui-date .ui-date__year { width: 5.2em; }
+.ui-date .is-hint { color: var(--color-muted); }
+.ui-date input::placeholder { color: var(--color-muted); opacity: 1; }
+.ui-date__hint--warn { color: var(--color-warning); font-weight: 600; }
+/* Too narrow for the longest month beside the day and year: the month takes its own row. */
+@media (max-width: 359.98px) {
+  .ui-date__parts { flex-wrap: wrap; }
+  .ui-date__part:first-child { flex-basis: 100%; }
+}
