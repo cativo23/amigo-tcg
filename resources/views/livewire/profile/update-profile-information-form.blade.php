@@ -46,6 +46,9 @@ new class extends Component
         $emailChanged = $user->isDirty('email');
 
         if ($emailChanged) {
+            // A change mails the new address, so it counts like a resend;
+            // over the limit, the change is refused and nothing is saved.
+            app(VerificationResendLimiter::class)->consume($user, (string) request()->ip(), 'email');
             $user->email_verified_at = null;
         }
 

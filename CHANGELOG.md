@@ -14,9 +14,10 @@ All notable changes to this project are documented here. Format follows
   logging out and deleting the account keep working before that. Changing the
   email on the profile asks for a new confirmation, sent to the new address.
   Accounts created from an invite are confirmed already. Until the address is
-  confirmed, decks stay in that browser, as for a visitor. Resending is
-  limited (by default once a minute and 6 times an hour per member, 10 an hour
-  per network address) and says when to try again.
+  confirmed, decks stay in that browser, as for a visitor. Confirmation
+  emails, resent or caused by an email change, are limited (by default one a
+  minute and 6 an hour per member, 10 an hour per network address); over the
+  limit, the page says when to try again and an email change is not saved.
 - The privacy policy lists the terms acceptance record, reports about
   content and the email address confirmation, with their purpose and how
   long they are kept.
