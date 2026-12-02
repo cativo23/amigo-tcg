@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Support\Captcha\CaptchaVerifier;
+use App\Support\Captcha\PassThroughCaptchaVerifier;
+use App\Support\Captcha\TurnstileVerifier;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -23,7 +26,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Turnstile only once its secret is set; until then the signup form
+        // shows no challenge and this check passes.
+        $this->app->bind(CaptchaVerifier::class, function (): CaptchaVerifier {
+            $secret = config('services.turnstile.secret_key');
+
+            return is_string($secret) && $secret !== ''
+                ? new TurnstileVerifier($secret)
+                : new PassThroughCaptchaVerifier;
+        });
     }
 
     /**
