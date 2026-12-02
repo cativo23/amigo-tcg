@@ -69,25 +69,26 @@ new #[Layout('layouts.guest')] class extends Component
         // re-reads the real setting server-side, every time.
         abort_unless($this->currentRegistrationOpen(), 403);
 
+        // A challenge token works once and is spent by the guard, so any
+        // refusal from here on, the guard's or the form's, needs a new one.
         try {
             app(SignupGuard::class)->check((string) request()->ip(), $this->website, $this->formStartedAt, $this->captchaToken);
+
+            $validated = $this->validate([
+                'name' => ['required', 'string', 'max:255'],
+                'username' => User::usernameRules(),
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+                'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
+                ...$this->termsRules(),
+            ], $this->termsMessages());
+
+            $this->screenAge();
         } catch (ValidationException $e) {
-            // A challenge token works once, so a refused attempt needs a new one.
             $this->captchaToken = null;
             $this->dispatch('signup-captcha-reset');
 
             throw $e;
         }
-
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'username' => User::usernameRules(),
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
-            ...$this->termsRules(),
-        ], $this->termsMessages());
-
-        $this->screenAge();
 
         unset($validated['terms_accepted']);
         $validated['password'] = Hash::make($validated['password']);

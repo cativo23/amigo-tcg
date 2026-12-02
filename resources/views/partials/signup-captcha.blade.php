@@ -9,6 +9,7 @@
              widget: null,
              failed: false,
              render() {
+                 if (this.widget !== null || ! this.$refs.box) return
                  this.widget = window.turnstile.render(this.$refs.box, {
                      sitekey: @js($turnstileSiteKey),
                      theme: 'auto',
@@ -20,6 +21,10 @@
              load() {
                  if (window.turnstile) { this.render(); return }
                  let script = document.querySelector('script[data-turnstile-api]')
+                 if (script && script.dataset.turnstileFailed !== undefined) {
+                     script.remove()
+                     script = null
+                 }
                  if (! script) {
                      script = document.createElement('script')
                      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -28,13 +33,13 @@
                      document.head.appendChild(script)
                  }
                  script.addEventListener('load', () => this.render())
-                 script.addEventListener('error', () => { this.failed = true })
+                 script.addEventListener('error', () => { script.dataset.turnstileFailed = ''; this.failed = true })
              },
          }"
          x-init="load()"
          x-on:signup-captcha-reset.window="if (widget !== null) window.turnstile.reset(widget)">
         <div x-ref="box"></div>
-        <p x-show="failed" class="mt-2 text-sm" style="display: none; color: var(--ink)">
+        <p x-show="failed" role="alert" class="mt-2 text-sm" style="display: none; color: var(--ink)">
             {{ __('The check that you’re a person could not load. Allow challenges.cloudflare.com for this page, or try another browser.') }}
         </p>
     </div>

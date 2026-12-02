@@ -9,21 +9,7 @@ use Illuminate\Support\Carbon;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-
-final class FakeCaptchaVerifier implements CaptchaVerifier
-{
-    /** @var list<array{?string, string}> */
-    public array $calls = [];
-
-    public function __construct(private readonly bool $pass) {}
-
-    public function verify(?string $token, string $ip): bool
-    {
-        $this->calls[] = [$token, $ip];
-
-        return $this->pass;
-    }
-}
+use Tests\Support\FakeCaptchaVerifier;
 
 function filledSignup(string $email = 'bot@example.com', string $username = 'botuser'): Testable
 {
@@ -142,4 +128,16 @@ test('with a site key the form renders the challenge for that key', function () 
     config(['services.turnstile.site_key' => '1x00000000000000000000AA']);
 
     filledSignup()->assertSeeHtml('data-turnstile')->assertSeeHtml('1x00000000000000000000AA');
+});
+
+test('a refusal after a passed challenge clears the spent token and resets the widget', function () {
+    app()->instance(CaptchaVerifier::class, new FakeCaptchaVerifier(pass: true));
+
+    $form = filledSignup()->set('username', 'admin')->set('captchaToken', 'a-token');
+    Carbon::setTestNow(now()->addSeconds(10));
+
+    $form->call('register')
+        ->assertHasErrors('username')
+        ->assertSet('captchaToken', null)
+        ->assertDispatched('signup-captcha-reset');
 });

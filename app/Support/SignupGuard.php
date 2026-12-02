@@ -27,15 +27,15 @@ final class SignupGuard
     {
         $key = 'signup:ip:'.$ip;
 
-        if (RateLimiter::tooManyAttempts($key, (int) config('amigotcg.signup.attempts_per_ip_hour'))) {
+        // Counted before compared, which the cache store does atomically, so
+        // parallel requests cannot pass the limit together.
+        if (RateLimiter::hit($key, 3600) > (int) config('amigotcg.signup.attempts_per_ip_hour')) {
             $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
 
             throw ValidationException::withMessages([
                 'form' => trans_choice('Too many signup attempts from this network. Try again in :count minute.|Too many signup attempts from this network. Try again in :count minutes.', $minutes),
             ]);
         }
-
-        RateLimiter::hit($key, 3600);
 
         $tooFast = now()->getTimestamp() - $formStartedAt < (int) config('amigotcg.signup.min_fill_seconds');
 
