@@ -3,6 +3,7 @@
 // input comes back in `lines`, matched or with the reason it was not.
 import { addCard } from './deck.js';
 import { fold } from './fold.js';
+import { sortDeck } from './order.js';
 
 export const MAX_IMPORT_CHARS = 100_000;
 
@@ -108,3 +109,47 @@ export const importSummary = (preview) => `Imported ${preview.acceptedTotal} of 
 
 /** Lines worth keeping in view after an import: unmatched ones and ones cut below the file's quantity. A name-only match shows as `via: 'name'`. */
 export const importIssues = (preview) => preview.lines.filter((l) => l.via === null || l.accepted < l.requested);
+
+// ---- export
+
+const BRACE_OF = Object.fromEntries(Object.entries(ENERGY_TYPES).map(([brace, type]) => [type, brace]));
+const ENERGY_NAME = new RegExp(`\\b(${Object.keys(BRACE_OF).join('|')}) Energy\\b`);
+
+/** "Basic Psychic Energy" -> "Basic {P} Energy": the game writes the type in braces for energy cards only. */
+const gameName = (card) => (card.k === 'E' ? card.n.replace(ENERGY_NAME, (_, type) => `{${BRACE_OF[type]}} Energy`) : card.n);
+
+/** "LOR:TG" -> "LOR": the index keeps a gallery sub-set under its own code, the game writes the base set. */
+const gameSet = (s) => s.split(':')[0];
+
+/** The index pads numbers to three digits ("005"); the game writes "5". A number with letters is left alone. */
+const gameNumber = (c) => (/^\d+$/.test(c) ? String(Number(c)) : c);
+
+const SECTIONS = [['pokemon', 'Pokémon'], ['trainer', 'Trainer'], ['energy', 'Energy']];
+
+/**
+ * The game's text for a deck: a header per section that counts that section's lines, one line per printing in
+ * deck order, and a footer that counts cards. A printing the index no longer has has no known name, so it
+ * cannot be written; it comes back in `omitted` and the caller says so.
+ *
+ * @param {{ s: string, c: string, q: number }[]} deck
+ * @param {(s: string, c: string) => object | undefined} lookup
+ * @returns {{ text: string, omitted: { s: string, c: string, q: number }[] }}
+ */
+export function exportText(deck, lookup) {
+    const sorted = sortDeck(deck, lookup);
+    const blocks = [];
+    let cards = 0;
+
+    for (const [key, title] of SECTIONS) {
+        const entries = sorted[key];
+        if (entries.length === 0) continue;
+        const rows = entries.map((e) => `${e.q} ${gameName(lookup(e.s, e.c))} ${gameSet(e.s)} ${gameNumber(e.c)}`);
+        cards += entries.reduce((n, e) => n + e.q, 0);
+        blocks.push([`${title}: ${rows.length}`, ...rows].join('\n'));
+    }
+
+    return {
+        text: blocks.length ? `${blocks.join('\n\n')}\n\nTotal Cards: ${cards}` : '',
+        omitted: sorted.unavailable,
+    };
+}
