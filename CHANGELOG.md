@@ -6,7 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- The privacy policy lists the terms acceptance record and reports about
+  content, with their purpose and how long they are kept.
+- Signing up now needs a tick in "I accept the Terms of use and have read the
+  Privacy policy", on both the open and the invite form. The account records
+  which terms version was accepted, when, and how (at signup, or by notice for
+  members who joined earlier).
+
 ### Changed
+
+- The terms of use say what is not allowed, how anyone can report content
+  (with or without an account), how fast reports are confirmed, how removals
+  are explained and can be objected to, and what happens to repeat breaches.
+  They carry a version and no longer call the service invite-only. Existing
+  members will be emailed the new terms 30 days before they apply to them.
 
 - The deck editor has a new layout. The head band is gone: the back control,
   the search box and a new kind filter (All, Pokémon, Trainer, Energy) share
@@ -26,6 +41,19 @@ All notable changes to this project are documented here. Format follows
   do not carry over: rebuild them in `/decks`, or import them from Pokémon
   TCG Live. The deck rules' parity source is now only the vectors in
   `tests/Fixtures/decks/`.
+
+### Deploy notes
+
+- **Migration:** `2026_12_02_000001_add_terms_acceptance_to_users_table` adds
+  three nullable columns to `users` (`terms_version`, `terms_accepted_at`,
+  `terms_accepted_via`). Run it by hand before the deploy (`deploy/README.md`,
+  "A release with a migration"); `down()` drops them and loses only the
+  acceptance records. Not host-changing; no price write.
+- Set `amigotcg.terms.version` and `amigotcg.terms.effective_at` (release day
+  plus 30) in the release PR, then email members the new terms that day. On
+  or after the effective date run
+  `php artisan terms:record-notice-acceptance` (it refuses earlier, prints
+  counts only and is safe to repeat; `--dry-run` writes nothing).
 
 ## [1.16.0] - 2026-12-02
 

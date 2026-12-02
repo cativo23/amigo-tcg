@@ -23,6 +23,29 @@ test('the terms are public', function () {
         ->assertSee('El Salvador');
 });
 
+test('the terms define prohibited content, reporting and takedown, and the removal right', function () {
+    $this->get('/terms')
+        ->assertOk()
+        ->assertSee('What is not allowed')
+        ->assertSee('Reporting content')
+        ->assertSee('Removing content and accounts')
+        ->assertSee('admin@cativo.dev');
+});
+
+test('the terms show the version in force and when it took effect', function () {
+    config(['amigotcg.terms.version' => '2027-01', 'amigotcg.terms.effective_at' => '2027-01-05']);
+
+    $this->get('/terms')
+        ->assertSee('Version 2027-01')
+        ->assertSee('5 January 2027');
+});
+
+test('the terms do not call the service invite-only', function () {
+    $this->get('/terms')
+        ->assertDontSee('invite-only')
+        ->assertDontSee('private beta');
+});
+
 test('the public footer links to both pages', function () {
     $this->get('/')
         ->assertOk()
@@ -46,7 +69,7 @@ test('nobody can claim privacy or terms as a username', function (string $userna
         ->assertHasErrors('username');
 })->with(['privacy', 'terms']);
 
-test('the invite signup form says that creating an account accepts the terms', function () {
+test('the invite signup form asks to accept the terms', function () {
     $invite = Invite::factory()->create(['email' => 'invitee@example.com']);
     $url = URL::temporarySignedRoute('invite.accept', $invite->expires_at, [
         'invite' => $invite->id, 'hash' => sha1($invite->email),
@@ -54,18 +77,18 @@ test('the invite signup form says that creating an account accepts the terms', f
 
     $this->get($url)
         ->assertOk()
-        ->assertSee('By creating an account you agree to the')
+        ->assertSee('I accept the')
         ->assertSee(route('terms'))
         ->assertSee(route('privacy'));
 });
 
-test('the open signup form says that creating an account accepts the terms', function () {
+test('the open signup form asks to accept the terms', function () {
     app(RegistrationSettings::class)->open = true;
     app(RegistrationSettings::class)->save();
 
     $this->get(route('register'))
         ->assertOk()
-        ->assertSee('By creating an account you agree to the');
+        ->assertSee('I accept the');
 });
 
 test('the terms and the privacy policy both state the minimum age', function () {
@@ -126,4 +149,23 @@ test('the privacy policy says invites are emailed to the invited address', funct
 test('the privacy policy says how long the email provider keeps sent emails', function () {
     $this->get('/privacy')
         ->assertSee('Emails the app sends (invites, password resets, feedback): the email provider keeps a copy for 30 days.', false);
+});
+
+test('the privacy policy lists the terms acceptance record and how long it is kept', function () {
+    $this->get('/privacy')
+        ->assertSee('Terms acceptance:')
+        ->assertSee('which version of the terms of use you accepted, when, and whether at signup or by notice');
+});
+
+test('the privacy policy covers reports about content, from anyone', function () {
+    $this->get('/privacy')
+        ->assertSee('Reports about content:')
+        ->assertSee('Reports and the emails about them: kept in my inbox for as long as needed to handle them and any objection.');
+});
+
+test('the terms only promise to restore what can be restored', function () {
+    $this->get('/terms')
+        ->assertDontSee('hidden at once')
+        ->assertDontSee('restrict,')
+        ->assertSee('I lift the suspension');
 });

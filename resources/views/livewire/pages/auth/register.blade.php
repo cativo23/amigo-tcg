@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\AcceptsTerms;
 use App\Livewire\Concerns\ScreensAge;
 use App\Models\User;
 use App\Settings\RegistrationSettings;
@@ -12,6 +13,7 @@ use Livewire\Component;
 
 new #[Layout('layouts.guest')] class extends Component
 {
+    use AcceptsTerms;
     use ScreensAge;
 
     public string $name = '';
@@ -58,13 +60,19 @@ new #[Layout('layouts.guest')] class extends Component
             'username' => User::usernameRules(),
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
-        ]);
+            ...$this->termsRules(),
+        ], $this->termsMessages());
 
         $this->screenAge();
 
+        unset($validated['terms_accepted']);
         $validated['password'] = Hash::make($validated['password']);
 
-        event(new Registered($user = User::create($validated)));
+        $user = new User($validated);
+        $this->fillTermsAcceptance($user);
+        $user->save();
+
+        event(new Registered($user));
 
         $user->assignRole('user');
 
@@ -123,7 +131,7 @@ new #[Layout('layouts.guest')] class extends Component
 
             @include('partials.signup-age-fields')
 
-            @include('partials.signup-legal-notice')
+            @include('partials.signup-terms-acceptance')
 
             <div class="flex items-center justify-end mt-4">
                 <a class="nw-link underline text-sm rounded-md" href="{{ route('login') }}" wire:navigate>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Auth;
 
+use App\Livewire\Concerns\AcceptsTerms;
 use App\Livewire\Concerns\ScreensAge;
 use App\Models\User;
 use App\Modules\Invites\Models\Invite;
@@ -22,6 +23,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 #[Layout('layouts.guest')]
 final class InviteRegistration extends Component
 {
+    use AcceptsTerms;
     use ScreensAge;
 
     /**
@@ -92,7 +94,8 @@ final class InviteRegistration extends Component
             'name' => ['required', 'string', 'max:255'],
             'username' => User::usernameRules(),
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
-        ]);
+            ...$this->termsRules(),
+        ], $this->termsMessages());
 
         $this->screenAge();
 
@@ -123,7 +126,9 @@ final class InviteRegistration extends Component
             // server-side write: an invite is proof of email ownership
             // (the invite was sent TO this address), so marking it
             // verified here is correct, not a shortcut.
-            $user->forceFill(['email_verified_at' => now()])->save();
+            $user->forceFill(['email_verified_at' => now()]);
+            $this->fillTermsAcceptance($user);
+            $user->save();
 
             $user->assignRole('user');
 

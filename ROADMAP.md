@@ -282,13 +282,17 @@ each part starts.
 ## Phase I — Public beta
 
 `L · low until registration opens` · spec:
-`phase-18-public-beta-prerequisites.md`. Schedule it when registration is
-about to open; the terms review has the longest wait, so it starts first.
+`phase-18-public-beta-prerequisites.md`; parts 1 to 3 as the Speckit feature
+`specs/009-signup-hardening/` (local), decisions D33 and D34 in the
+workspace.
 
-1. **Terms with real teeth.** `M` — a draft with recorded acceptance
-   (`terms_accepted_at`, `terms_version`). Open: who reviews it (a lawyer,
-   an adapted template, or the draft as is). ✋ Members get the new terms by
-   email 30 days before they apply.
+Part 1 (terms with real teeth: prohibited content, reporting and removal,
+recorded acceptance) is merged and ships with parts 2 and 3. The text is
+adapted by the owner, with no lawyer review. ✋ After that release the owner
+emails members the new terms; they apply to existing members 30 days later,
+when `terms:record-notice-acceptance` records their acceptance (part 5's
+pre-flight).
+
 2. **Mandatory email verification.** `M` — the `verified` gate covers
    Livewire requests too; an email change unverifies today.
 3. **Signup abuse controls.** `S–M` — per-IP limits, a honeypot, limits on

@@ -33,6 +33,7 @@ test('accepting an invite stored with capitals creates the account in lowercase'
         ->set('password_confirmation', 'a-real-password')
         ->set('birth_month', 1)
         ->set('birth_year', 1990)
+        ->set('terms_accepted', true)
         ->call('register')
         ->assertRedirect();
 

@@ -78,6 +78,7 @@ test('completing an invite creates the user with the user role, marks the invite
         ->set('password_confirmation', 'a-real-password')
         ->set('birth_month', 1)
         ->set('birth_year', 1990)
+        ->set('terms_accepted', true)
         ->call('register')
         ->assertRedirect();
 
