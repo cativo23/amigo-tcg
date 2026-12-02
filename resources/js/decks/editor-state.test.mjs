@@ -67,11 +67,11 @@ test('a card the index no longer has stays in the deck when other cards change',
     assert.deepStrictEqual(removed.decks[0].cards, [gone]);
 });
 
-test('an unavailable card is listed as unavailable, reported, and not counted toward 60', () => {
+test('an unavailable card is listed as unavailable and reported, and still counts toward the 60 the add rule enforces', () => {
     const view = deckView([{ s: 'GONE', c: '001', q: 2 }, { s: 'JTG', c: '097', q: 1 }], lookup);
 
     assert.deepStrictEqual(view.sorted.unavailable, [{ s: 'GONE', c: '001', q: 2 }]);
-    assert.equal(view.total, 1);
+    assert.equal(view.total, 3);
     assert.ok(view.issues.some((i) => i.code === 'unavailable'));
     assert.equal(view.legal, false);
 });
@@ -106,4 +106,11 @@ test('the view lists cards in the deck order', () => {
     assert.deepStrictEqual(view.sorted.pokemon.map((e) => e.c), ['097']);
     assert.deepStrictEqual(view.sorted.trainer.map((e) => e.c), ['131']);
     assert.deepStrictEqual(view.sorted.energy.map((e) => e.c), ['015']);
+});
+
+test('the shown total and the add block agree: a deck that reads full cannot say it has room', () => {
+    const full = [{ s: 'GONE', c: '001', q: 5 }, { s: 'JTG', c: '097', q: 4 }, ...Array.from({ length: 51 }, (_, i) => ({ s: 'BSE', c: String(i + 1), q: 1 }))];
+
+    assert.equal(deckView(full, lookup).total, 60);
+    assert.equal(addToDeck({ version: 1, decks: [{ id: 'a', name: 'x', cards: full, createdAt: 't', updatedAt: 't' }] }, 'a', { s: 'JTG', c: '098', n: 'Other', k: 'T' }, lookup, 't').blocked, 'total');
 });

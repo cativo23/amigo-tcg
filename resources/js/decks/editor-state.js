@@ -49,7 +49,6 @@ export function setQuantityIn(collection, deckId, s, c, wanted, lookup, now) {
 /** What the page shows for a deck: its cards in order, the rule issues, the card count and whether it is legal. */
 export function deckView(cards, lookup) {
     const issues = validateDeck(cards, lookup);
-    const known = cards.filter((e) => lookup(e.s, e.c));
-
-    return { sorted: sortDeck(cards, lookup), issues, total: totalOf(known), legal: issues.length === 0 };
+    // Every entry counts, as the add rule counts it, so the number shown and "The deck already has 60 cards" agree.
+    return { sorted: sortDeck(cards, lookup), issues, total: totalOf(cards), legal: issues.length === 0 };
 }
