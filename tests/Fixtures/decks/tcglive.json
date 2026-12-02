@@ -3967,5 +3967,680 @@
    "acceptedTotal": 0
   },
   "source": "generator"
+ },
+ {
+  "name": "parses the fresh native export, every line matched by set",
+  "source": "native PTCGL export supplied by Carlos on 2026-12-01 (D21)",
+  "input": {
+   "text": "Pokémon: 11\n4 Poltchageist PBL 5\n2 Sinistcha PBL 6\n3 Banette PBL 34\n1 Latias ex SSP 76\n4 Dhelmise PBL 39\n2 Dunsparce JTG 120\n1 Dudunsparce ex JTG 121\n1 Dudunsparce TEF 129\n4 Shuppet PBL 33\n1 Bloodmoon Ursaluna ex TWM 141\n2 Lillie's Clefairy ex JTG 56\n\nTrainer: 10\n1 Special Red Card CRI 82\n3 Night Stretcher ASC 196\n3 Explorer's Guidance TEF 147\n4 Lillie's Determination MEG 119\n3 Prism Tower CRI 80\n3 Poké Pad POR 81\n3 Boss's Orders MEG 114\n4 Ultra Ball MEG 131\n1 Gwynn PBL 78\n3 Gwynn PBL 78\n\nEnergy: 4\n3 Telepathic {P} Energy POR 88\n1 Telepathic {P} Energy POR 88\n1 Legacy Energy TWM 167\n2 Basic {P} Energy MEE 13\n\nTotal Cards: 60",
+   "cards": "golden"
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "4 Poltchageist PBL 5",
+     "name": "Poltchageist",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Poltchageist",
+      "f": "poltchageist",
+      "s": "PBL",
+      "c": "005",
+      "i": "me/me05/005",
+      "k": "P",
+      "m": "J",
+      "b": 1
+     }
+    },
+    {
+     "raw": "2 Sinistcha PBL 6",
+     "name": "Sinistcha",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Sinistcha",
+      "f": "sinistcha",
+      "s": "PBL",
+      "c": "006",
+      "i": "me/me05/006",
+      "k": "P",
+      "m": "J",
+      "p": "Poltchageist"
+     }
+    },
+    {
+     "raw": "3 Banette PBL 34",
+     "name": "Banette",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Banette",
+      "f": "banette",
+      "s": "PBL",
+      "c": "034",
+      "i": "me/me05/034",
+      "k": "P",
+      "m": "J",
+      "p": "Shuppet"
+     }
+    },
+    {
+     "raw": "1 Latias ex SSP 76",
+     "name": "Latias ex",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Latias ex",
+      "f": "latias ex",
+      "s": "SSP",
+      "c": "076",
+      "i": "sv/sv08/076",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "4 Dhelmise PBL 39",
+     "name": "Dhelmise",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Dhelmise",
+      "f": "dhelmise",
+      "s": "PBL",
+      "c": "039",
+      "i": "me/me05/039",
+      "k": "P",
+      "m": "J",
+      "b": 1
+     }
+    },
+    {
+     "raw": "2 Dunsparce JTG 120",
+     "name": "Dunsparce",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Dunsparce",
+      "f": "dunsparce",
+      "s": "JTG",
+      "c": "120",
+      "i": "sv/sv09/120",
+      "k": "P",
+      "m": "I",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Dudunsparce ex JTG 121",
+     "name": "Dudunsparce ex",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Dudunsparce ex",
+      "f": "dudunsparce ex",
+      "s": "JTG",
+      "c": "121",
+      "i": "sv/sv09/121",
+      "k": "P",
+      "m": "I",
+      "p": "Dunsparce"
+     }
+    },
+    {
+     "raw": "1 Dudunsparce TEF 129",
+     "name": "Dudunsparce",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Dudunsparce",
+      "f": "dudunsparce",
+      "s": "TEF",
+      "c": "129",
+      "i": "sv/sv05/129",
+      "k": "P",
+      "m": "H",
+      "p": "Dunsparce"
+     }
+    },
+    {
+     "raw": "4 Shuppet PBL 33",
+     "name": "Shuppet",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Shuppet",
+      "f": "shuppet",
+      "s": "PBL",
+      "c": "033",
+      "i": "me/me05/033",
+      "k": "P",
+      "m": "J",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Bloodmoon Ursaluna ex TWM 141",
+     "name": "Bloodmoon Ursaluna ex",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Bloodmoon Ursaluna ex",
+      "f": "bloodmoon ursaluna ex",
+      "s": "TWM",
+      "c": "141",
+      "i": "sv/sv06/141",
+      "k": "P",
+      "m": "H",
+      "b": 1
+     }
+    },
+    {
+     "raw": "2 Lillie's Clefairy ex JTG 56",
+     "name": "Lillie's Clefairy ex",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Lillie's Clefairy ex",
+      "f": "lillie's clefairy ex",
+      "s": "JTG",
+      "c": "056",
+      "i": "sv/sv09/056",
+      "k": "P",
+      "m": "I",
+      "b": 1
+     }
+    },
+    {
+     "raw": "1 Special Red Card CRI 82",
+     "name": "Special Red Card",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Special Red Card",
+      "f": "special red card",
+      "s": "CRI",
+      "c": "082",
+      "i": "me/me04/082",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Night Stretcher ASC 196",
+     "name": "Night Stretcher",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Night Stretcher",
+      "f": "night stretcher",
+      "s": "ASC",
+      "c": "196",
+      "i": "me/me02.5/196",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "3 Explorer's Guidance TEF 147",
+     "name": "Explorer's Guidance",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Explorer's Guidance",
+      "f": "explorer's guidance",
+      "s": "TEF",
+      "c": "147",
+      "i": "sv/sv05/147",
+      "k": "T",
+      "m": "H"
+     }
+    },
+    {
+     "raw": "4 Lillie's Determination MEG 119",
+     "name": "Lillie's Determination",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Lillie's Determination",
+      "f": "lillie's determination",
+      "s": "MEG",
+      "c": "119",
+      "i": "me/me01/119",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "3 Prism Tower CRI 80",
+     "name": "Prism Tower",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Prism Tower",
+      "f": "prism tower",
+      "s": "CRI",
+      "c": "080",
+      "i": "me/me04/080",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Poké Pad POR 81",
+     "name": "Poké Pad",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Poké Pad",
+      "f": "poke pad",
+      "s": "POR",
+      "c": "081",
+      "i": "me/me03/081",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Boss's Orders MEG 114",
+     "name": "Boss's Orders",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Boss's Orders",
+      "f": "boss's orders",
+      "s": "MEG",
+      "c": "114",
+      "i": "me/me01/114",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "4 Ultra Ball MEG 131",
+     "name": "Ultra Ball",
+     "requested": 4,
+     "accepted": 4,
+     "via": "set",
+     "card": {
+      "n": "Ultra Ball",
+      "f": "ultra ball",
+      "s": "MEG",
+      "c": "131",
+      "i": "me/me01/131",
+      "k": "T",
+      "m": "I"
+     }
+    },
+    {
+     "raw": "1 Gwynn PBL 78",
+     "name": "Gwynn",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Gwynn",
+      "f": "gwynn",
+      "s": "PBL",
+      "c": "078",
+      "i": "me/me05/078",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Gwynn PBL 78",
+     "name": "Gwynn",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Gwynn",
+      "f": "gwynn",
+      "s": "PBL",
+      "c": "078",
+      "i": "me/me05/078",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Telepathic {P} Energy POR 88",
+     "name": "Telepathic Psychic Energy",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Telepathic Psychic Energy",
+      "f": "telepathic psychic energy",
+      "s": "POR",
+      "c": "088",
+      "i": "me/me03/088",
+      "k": "E",
+      "m": "J",
+      "e": 1
+     }
+    },
+    {
+     "raw": "1 Telepathic {P} Energy POR 88",
+     "name": "Telepathic Psychic Energy",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Telepathic Psychic Energy",
+      "f": "telepathic psychic energy",
+      "s": "POR",
+      "c": "088",
+      "i": "me/me03/088",
+      "k": "E",
+      "m": "J",
+      "e": 1
+     }
+    },
+    {
+     "raw": "1 Legacy Energy TWM 167",
+     "name": "Legacy Energy",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Legacy Energy",
+      "f": "legacy energy",
+      "s": "TWM",
+      "c": "167",
+      "i": "sv/sv06/167",
+      "k": "E",
+      "m": "H",
+      "a": 1
+     }
+    },
+    {
+     "raw": "2 Basic {P} Energy MEE 13",
+     "name": "Basic Psychic Energy",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Basic Psychic Energy",
+      "f": "basic psychic energy",
+      "s": "MEE",
+      "c": "013",
+      "i": "",
+      "k": "E",
+      "e": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "PBL",
+     "c": "005",
+     "q": 4
+    },
+    {
+     "s": "PBL",
+     "c": "006",
+     "q": 2
+    },
+    {
+     "s": "PBL",
+     "c": "034",
+     "q": 3
+    },
+    {
+     "s": "SSP",
+     "c": "076",
+     "q": 1
+    },
+    {
+     "s": "PBL",
+     "c": "039",
+     "q": 4
+    },
+    {
+     "s": "JTG",
+     "c": "120",
+     "q": 2
+    },
+    {
+     "s": "JTG",
+     "c": "121",
+     "q": 1
+    },
+    {
+     "s": "TEF",
+     "c": "129",
+     "q": 1
+    },
+    {
+     "s": "PBL",
+     "c": "033",
+     "q": 4
+    },
+    {
+     "s": "TWM",
+     "c": "141",
+     "q": 1
+    },
+    {
+     "s": "JTG",
+     "c": "056",
+     "q": 2
+    },
+    {
+     "s": "CRI",
+     "c": "082",
+     "q": 1
+    },
+    {
+     "s": "ASC",
+     "c": "196",
+     "q": 3
+    },
+    {
+     "s": "TEF",
+     "c": "147",
+     "q": 3
+    },
+    {
+     "s": "MEG",
+     "c": "119",
+     "q": 4
+    },
+    {
+     "s": "CRI",
+     "c": "080",
+     "q": 3
+    },
+    {
+     "s": "POR",
+     "c": "081",
+     "q": 3
+    },
+    {
+     "s": "MEG",
+     "c": "114",
+     "q": 3
+    },
+    {
+     "s": "MEG",
+     "c": "131",
+     "q": 4
+    },
+    {
+     "s": "PBL",
+     "c": "078",
+     "q": 4
+    },
+    {
+     "s": "POR",
+     "c": "088",
+     "q": 4
+    },
+    {
+     "s": "TWM",
+     "c": "167",
+     "q": 1
+    },
+    {
+     "s": "MEE",
+     "c": "013",
+     "q": 2
+    }
+   ],
+   "requestedTotal": 60,
+   "acceptedTotal": 60
+  }
+ },
+ {
+  "name": "merges a card the export repeats on two lines (Gwynn and Telepathic Energy)",
+  "source": "lines of the fresh native export 2026-12-01",
+  "input": {
+   "text": "Trainer: 2\n1 Gwynn PBL 78\n3 Gwynn PBL 78\n\nEnergy: 2\n3 Telepathic {P} Energy POR 88\n1 Telepathic {P} Energy POR 88",
+   "cards": "golden"
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "1 Gwynn PBL 78",
+     "name": "Gwynn",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Gwynn",
+      "f": "gwynn",
+      "s": "PBL",
+      "c": "078",
+      "i": "me/me05/078",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Gwynn PBL 78",
+     "name": "Gwynn",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Gwynn",
+      "f": "gwynn",
+      "s": "PBL",
+      "c": "078",
+      "i": "me/me05/078",
+      "k": "T",
+      "m": "J"
+     }
+    },
+    {
+     "raw": "3 Telepathic {P} Energy POR 88",
+     "name": "Telepathic Psychic Energy",
+     "requested": 3,
+     "accepted": 3,
+     "via": "set",
+     "card": {
+      "n": "Telepathic Psychic Energy",
+      "f": "telepathic psychic energy",
+      "s": "POR",
+      "c": "088",
+      "i": "me/me03/088",
+      "k": "E",
+      "m": "J",
+      "e": 1
+     }
+    },
+    {
+     "raw": "1 Telepathic {P} Energy POR 88",
+     "name": "Telepathic Psychic Energy",
+     "requested": 1,
+     "accepted": 1,
+     "via": "set",
+     "card": {
+      "n": "Telepathic Psychic Energy",
+      "f": "telepathic psychic energy",
+      "s": "POR",
+      "c": "088",
+      "i": "me/me03/088",
+      "k": "E",
+      "m": "J",
+      "e": 1
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "PBL",
+     "c": "078",
+     "q": 4
+    },
+    {
+     "s": "POR",
+     "c": "088",
+     "q": 4
+    }
+   ],
+   "requestedTotal": 8,
+   "acceptedTotal": 8
+  }
+ },
+ {
+  "name": "matches a promo card by its SVP code (synthetic line)",
+  "source": "hand-written line, not from a native export; the index card is real",
+  "input": {
+   "text": "Pokémon: 1\n2 Ampharos SVP 109",
+   "cards": "golden"
+  },
+  "expected": {
+   "lines": [
+    {
+     "raw": "2 Ampharos SVP 109",
+     "name": "Ampharos",
+     "requested": 2,
+     "accepted": 2,
+     "via": "set",
+     "card": {
+      "n": "Ampharos",
+      "f": "ampharos",
+      "s": "SVP",
+      "c": "109",
+      "i": "sv/svp/109",
+      "k": "P",
+      "m": "H",
+      "p": "Flaaffy"
+     }
+    }
+   ],
+   "deck": [
+    {
+     "s": "SVP",
+     "c": "109",
+     "q": 2
+    }
+   ],
+   "requestedTotal": 2,
+   "acceptedTotal": 2
+  }
  }
 ]
