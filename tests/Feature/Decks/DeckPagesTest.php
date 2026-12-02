@@ -49,15 +49,17 @@ it('puts no deck data in the HTML and loads no app.css', function (string $uri):
         ->and($html)->not->toContain('"cards"');
 })->with(['list' => '/decks', 'editor' => '/decks/abc_123-XYZ']);
 
-it('adds no write route under /decks', function (): void {
+it('has no write route under /decks except the account ones, and each of those needs a session and a throttle', function (): void {
     $writes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route): bool => str_starts_with($route->uri(), 'decks'))
-        ->filter(fn ($route): bool => array_diff($route->methods(), ['GET', 'HEAD']) !== [])
-        ->map(fn ($route): string => implode('|', $route->methods()).' '.$route->uri())
-        ->values()
-        ->all();
+        ->filter(fn ($route): bool => array_diff($route->methods(), ['GET', 'HEAD']) !== []);
 
-    expect($writes)->toBe([]);
+    expect($writes->map(fn ($route): string => implode('|', $route->methods()).' '.$route->uri())->sort()->values()->all())
+        ->toBe(['DELETE decks/{id}.json', 'PUT decks/{id}.json']);
+
+    foreach ($writes as $route) {
+        expect($route->gatherMiddleware())->toContain('auth')->toContain('throttle:deck-sync');
+    }
 });
 
 it('registers the deck routes before the collector catch-alls', function (): void {
