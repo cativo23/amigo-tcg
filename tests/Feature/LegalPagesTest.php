@@ -175,3 +175,9 @@ test('the privacy policy names the verification email among the emails the app s
         ->assertSee('such as email address confirmations, password resets and invitations')
         ->assertSee('Emails the app sends (invites, email address confirmations, password resets, feedback)');
 });
+
+test('the privacy policy names the signup challenge and the short-lived use of the IP address', function () {
+    $this->get('/privacy')
+        ->assertSee('Cloudflare Turnstile')
+        ->assertSee('Signup and password-reset limits:');
+});
