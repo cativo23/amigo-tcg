@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-02
+
 ### Added
 
 - The deck editor imports Pokémon TCG Live text too: paste the game's export,
@@ -30,6 +32,14 @@ All notable changes to this project are documented here. Format follows
   finger-sized target instead of a small grey link: the editor goes to the
   deck list, the print page to its deck, and the deck list to your collection
   when signed in or home otherwise.
+
+### Deploy notes
+
+- No migration. Not host-changing: no change to `compose.prod.yml`, `.env` or
+  the stock services. No price write, so no `prices:bump-version`.
+- A birthdate stored by 1.15.0's free-text field that is a real MM/DD/YY date
+  loads into the new boxes; anything else shows as not set, and is dropped
+  from the browser the next time the player edits any of their details.
 
 ## [1.15.0] - 2026-12-02
 
