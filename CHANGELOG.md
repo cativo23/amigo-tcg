@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** Decklist is retired and `decklist.cativo.dev` is down, so its
+  `/deck/[id]` links answer 404. Decks saved there stay in that browser and
+  do not carry over: rebuild them in `/decks`, or import them from Pokémon
+  TCG Live. The deck rules' parity source is now only the vectors in
+  `tests/Fixtures/decks/`.
+
 ## [1.16.0] - 2026-12-02
 
 ### Added
