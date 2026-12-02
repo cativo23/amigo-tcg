@@ -6,6 +6,8 @@
 .dk-title { margin: 0; font: 820 var(--text-masthead)/.95 var(--font-display); font-variation-settings: "wdth" 62; letter-spacing: -.02em; }
 .dk-intro { margin: var(--space-md) 0 0; max-width: 56ch; font-size: var(--text-md); color: var(--color-ink-2); }
 .dk-notices { display: grid; gap: var(--space-sm); padding: 0 var(--gutter) var(--space-lg); }
+/* No notice, no room: the editor is one screen tall right under the bar. */
+.dk-notices:empty { padding: 0; }
 .dk-mono { font-family: var(--font-mono); font-variation-settings: "wdth" 87.5; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 
 .dk-list { list-style: none; margin: 0; padding: 0 var(--gutter) clamp(64px, 8vw, 120px); }
@@ -20,8 +22,6 @@
 .dk-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
 .dk-act { font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
 .dk-act:hover { color: var(--color-ink); text-decoration-thickness: 2px; }
-/* A link styled as an action (the editor's Print) needs a box for the 44 px target and the shared baseline. */
-a.dk-act { display: inline-flex; align-items: center; }
 .dk-act--danger:hover { color: var(--color-danger); }
 
 .dk-empty { padding: clamp(40px, 8vw, 96px) var(--gutter) clamp(64px, 8vw, 120px); }
@@ -40,46 +40,112 @@ a.dk-act { display: inline-flex; align-items: center; }
 .btn.dk-btn--danger { background: transparent; color: var(--color-danger); border: 2px solid var(--color-danger); box-shadow: none; }
 .btn.dk-btn--danger::after { display: none; }
 
-/* The editor: search on one side, the deck on the other; two tabs on a phone. */
+/* The editor (/decks/{id}). No head band: the back control, the search box and the kind filter share the search
+   column's first row; the deck panel carries the name, the count, the status and the deck's actions. Desktop: the
+   search column takes the free width and the panel sits on the right, both one screen tall under the bar; the
+   results and the deck list each scroll by themselves and settle on whole rows. Under 900 px one view shows at a
+   time and a bottom bar holds the count and the switch. */
+/* The not-found state keeps the ordinary page head. */
 .dk-ed-head { padding: clamp(20px, 4vw, 48px) var(--gutter) var(--space-md); max-width: calc(1180px + 2 * var(--gutter)); }
-/* The back control sits above the page title on every deck page. */
 .dk-head .ui-back, .dk-ed-head .ui-back { margin-bottom: var(--space-sm); }
-.dk-ed-titlerow { min-height: 49px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
 .dk-ed-name { overflow-wrap: anywhere; }
-.dk-ed-count { min-height: 1.7em; margin: var(--space-xs) 0 0; font-size: var(--text-md); color: var(--color-ink-2); }
-.dk-ed-count strong { font-weight: 700; color: var(--color-ink); }
 
-.dk-ed-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 0 var(--gutter); border: 1px solid var(--color-rule-2); border-radius: 999px; padding: 3px; gap: 3px; position: sticky; top: var(--bar-h); z-index: 5; background: var(--color-paper); }
-.dk-ed-tab { min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--color-ink-2); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
-.dk-ed-tab[aria-selected="true"] { background: var(--color-ink); color: var(--color-stock); }
-.dk-ed-tab .dk-mono { margin-left: 6px; font-size: var(--text-xs); }
+.dk-ed { display: grid; gap: var(--space-md); padding: var(--space-md) var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
+.dk-ed[data-tab="search"] .dk-panel, .dk-ed[data-tab="deck"] .dk-ed-search { display: none; }
 
-.dk-ed { display: grid; gap: var(--space-lg); padding: var(--space-md) var(--gutter) clamp(64px, 8vw, 120px); max-width: calc(1180px + 2 * var(--gutter)); }
-.dk-ed[data-tab="search"] .dk-ed-deck, .dk-ed[data-tab="deck"] .dk-ed-search { display: none; }
-/* Desktop: the editor fills the screen under the bar, and each pane is that tall and scrolls by itself, so a long
-   result list and a long deck never push each other away. A short window keeps a usable pane and scrolls the page. */
-@media (min-width: 900px) {
-  .dk-ed-tabs { display: none; }
-  [data-dk-editor]:not([hidden]) { display: flex; flex-direction: column; height: calc(100svh - var(--bar-h)); min-height: 560px; }
-  [data-dk-editor] .dk-ed-head { flex: none; }
-  .dk-ed { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); padding-bottom: var(--space-md); }
-  .dk-ed[data-tab] .dk-ed-deck, .dk-ed[data-tab] .dk-ed-search { display: block; }
-  /* The inline padding keeps focus rings inside the scroll box; the negative margin keeps the columns where they were. */
-  .dk-ed-search, .dk-ed-deck { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px; margin: 0 -6px; }
-  /* The search box, and a "cannot add" notice under it, stay at the top of their pane, so the notice is seen from any
-     depth of the list. A frosted paper backdrop keeps the results from showing between them without a hard band
-     against the page's paper wash, and leaves room above the box for its focus ring. */
-  .dk-ed-searchbar { position: sticky; top: 0; z-index: 2; padding: 4px 0 var(--space-xs); background: color-mix(in oklch, var(--color-paper) 82%, transparent); backdrop-filter: blur(6px); }
-  .dk-ed-searchbar .dk-ed-flash { margin-top: var(--space-xs); }
-}
+/* Search column */
+.dk-ed-search { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.dk-ed-searchbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.dk-ed-searchbar .ui-back { flex: none; }
+.dk-ed-field { position: relative; flex: 1 1 240px; min-width: 0; }
+.dk-ed-field .ui-field__label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dk-ed-field-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); z-index: 1; color: var(--color-muted); pointer-events: none; }
+.dk-ed-field input { width: 100%; box-sizing: border-box; min-height: 48px; padding-left: 42px; border-radius: 12px; font-size: var(--text-md); }
+.dk-kinds, .dk-ed-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--color-rule-2); border-radius: 999px; background: transparent; color: var(--color-ink-2); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
+.dk-chip:hover { border-color: var(--color-ink); color: var(--color-ink); }
+.dk-chip[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-stock); }
+.dk-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Kinds are told apart by shape only, never by a colour per kind. */
+.dk-pip { flex: none; width: 11px; height: 11px; fill: currentColor; opacity: .75; }
 
+.dk-ed-results-wrap { min-height: 202px; margin-top: var(--space-md); }  /* the skeleton's height */
+/* Also the print page's section headings. */
 .dk-ed-h2 { margin: 0 0 var(--space-sm); font: 820 1.15rem/1 var(--font-display); font-variation-settings: "wdth" 70; letter-spacing: -.005em; }
-.dk-ed-field input { width: 100%; }
 .dk-ed-hint { margin: var(--space-md) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
-.dk-ed-results { list-style: none; margin: var(--space-sm) 0 0; padding: 0; }
+.dk-ed-suggest { margin-top: var(--space-md); }
+.dk-ed-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg) var(--space-sm); }
+.dk-tile { min-width: 0; scroll-snap-align: start; }
+.dk-tile-card { position: relative; }
+.dk-tile-art { display: grid; place-items: center; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.5% / 3.2%; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-xs); text-align: center; box-shadow: 0 1px 0 var(--color-rule), 0 12px 18px -14px var(--color-rule-2); }
+.dk-tile-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dk-tile--maxed .dk-tile-art img { opacity: .45; }
+.dk-tile-badge { position: absolute; top: -8px; right: -8px; min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 2px solid var(--color-paper); border-radius: 999px; background: var(--color-ink); color: var(--color-stock); font: 600 var(--text-sm)/26px var(--font-mono); text-align: center; animation: dk-pop var(--dur-base) var(--ease-out); }
+.dk-tile-badge[hidden] { display: none; }
+@keyframes dk-pop { from { transform: scale(.6); opacity: 0; } }
+.dk-tile-cap { display: flex; align-items: flex-start; gap: var(--space-xs); margin-top: 10px; }
+.dk-tile-text { flex: 1 1 auto; min-width: 0; }
+.dk-tile-name { font-weight: 600; font-size: var(--text-sm); line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dk-tile-cap .dk-ed-meta { margin-top: 3px; }
+.dk-tile-ctl { flex: none; display: flex; gap: 4px; }
+.dk-tile-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--color-rule-2); border-radius: 999px; background: var(--color-stock); color: var(--color-ink); font: 600 1.25rem/1 var(--font-body); cursor: pointer; }
+.dk-tile-btn[hidden] { display: none; }
+.dk-tile-btn:hover { border-color: var(--color-ink); }
+.dk-tile-btn--add { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-stock); }
+.dk-tile-btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.dk-tile-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.dk-shake { animation: dk-shake 320ms var(--ease-out); }
+@keyframes dk-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+/* The "cannot add" note floats at the foot of the search column (above the bottom bar on a phone). */
+.dk-ed-flash { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 16; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2 * var(--gutter)); }
+.dk-ed-flash:empty { display: none; }
+.dk-ed-flash .ui-notice { font-weight: 600; box-shadow: 0 12px 32px -12px var(--color-rule-2); }
+
+/* Deck panel */
+.dk-panel { display: flex; flex-direction: column; min-width: 0; background: var(--color-stock); border: 1px solid var(--color-rule-2); border-radius: 16px; }
+.dk-panel-head { flex: none; padding: var(--space-md) var(--space-md) 0; }
+.dk-panel-titlerow { display: flex; align-items: center; gap: 2px; }
+.dk-panel-titlerow .dk-ed-name { flex: 1 1 auto; min-width: 0; font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem); }
+.dk-icon-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; color: var(--color-muted); cursor: pointer; }
+.dk-icon-btn:hover, .dk-icon-btn[aria-expanded="true"] { color: var(--color-ink); background: var(--color-paper-3); }
+.dk-icon-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.dk-menu { position: relative; }
+.dk-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 260px; padding: 6px; border: 1px solid var(--color-rule-2); border-radius: 12px; background: var(--color-paper-2); box-shadow: 0 16px 40px -14px var(--color-rule-2); }
+.dk-menu-list[hidden] { display: none; }
+.dk-menu-item { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--color-ink); font: 600 var(--text-sm) var(--font-body); text-align: left; cursor: pointer; }
+.dk-menu-item:hover { background: var(--color-paper-3); }
+.dk-menu-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.dk-panel-tally { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-sm); }
+.dk-total { margin: 0; line-height: 1; font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.04em; white-space: nowrap; }
+.dk-total strong { font-size: 2.6rem; font-weight: 600; }
+.dk-total-of { font-size: 1.05rem; color: var(--color-muted); letter-spacing: 0; }
+.dk-print { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--color-ink); color: var(--color-stock); font: 700 var(--text-sm) var(--font-body); text-decoration: none; }
+.dk-print:hover { background: var(--color-ink-2); }
+.dk-print:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Legal reads in plain ink (green stays price-only); an issue in the warning colour, as text and icon. */
+.dk-ed-status { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 6px 0 0; color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
+.dk-ed-status[hidden] { display: none; }
+.dk-ed-status svg { flex: none; }
+.dk-ed-status[data-state="ok"] .dk-ed-status-warn, .dk-ed-status[data-state="warn"] .dk-ed-status-ok { display: none; }
+.dk-ed-status[data-state="warn"] { color: var(--color-warning); }
+.dk-ed-status-more { position: relative; flex: none; height: 28px; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 var(--text-xs) var(--font-mono); cursor: pointer; }
+.dk-ed-status-more::after { content: ''; position: absolute; inset: -8px; }
+.dk-ed-status-more[hidden] { display: none; }
+.dk-ed-status-more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.dk-ed-issues { margin: 6px 0 0; padding: 10px 12px 10px 30px; border-radius: 10px; background: var(--color-paper-2); color: var(--color-ink-2); font-size: var(--text-sm); }
+.dk-ed-issues[hidden] { display: none; }
+.dk-strip { height: 3px; margin-top: var(--space-sm); overflow: hidden; border-radius: 2px; background: var(--color-rule); }
+.dk-strip i { display: block; height: 100%; background: var(--color-ink-2); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--ease-out); }
+.dk-panel--full .dk-strip i { background: var(--color-ink); }
+.dk-panel-list { padding: var(--space-xs) var(--space-sm) var(--space-md); }
+
+.dk-ed-results { list-style: none; margin: var(--space-xs) 0 0; padding: 0; }
 .dk-ed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--text-xs); color: var(--color-muted); }
-.dk-ed-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 4px var(--space-sm); align-items: center; padding: 10px 0; border-top: 1px solid var(--color-rule); }
+.dk-ed-row { display: grid; grid-template-columns: 44px 1fr auto; gap: 4px var(--space-sm); align-items: center; padding: 8px 4px; border-top: 1px solid var(--color-rule); }
 .dk-ed-row:last-child { border-bottom: 1px solid var(--color-rule); }
+.dk-ed-row--added { animation: dk-added 900ms var(--ease-out); }
+@keyframes dk-added { from { background: var(--color-paper-3); } }
 .dk-ed-thumb { width: 44px; height: 62px; border-radius: 3px; background: var(--color-paper-3); overflow: hidden; display: grid; place-items: center; color: var(--color-muted); font-size: 9px; text-align: center; }
 .dk-ed-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .dk-ed-card-name { font-weight: 600; font-size: var(--text-sm); line-height: 1.25; overflow-wrap: anywhere; }
@@ -90,42 +156,77 @@ a.dk-act { display: inline-flex; align-items: center; }
 .dk-ed-step { width: 44px; height: 44px; border: 1px solid var(--color-rule-2); border-radius: 999px; background: var(--color-stock); color: var(--color-ink); font: 600 1.1rem var(--font-body); cursor: pointer; }
 .dk-ed-step:hover { border-color: var(--color-ink); }
 .dk-ed-qty input { width: 3.2ch; min-height: 44px; text-align: center; font: 600 var(--text-sm) var(--font-mono); background: transparent; color: var(--color-ink); border: 0; border-bottom: 1px solid var(--color-rule-2); padding: 0; min-width: 44px; }
-.dk-ed-gap { margin-bottom: var(--space-md); }
-.dk-ed-check { min-height: 6.4rem; box-sizing: border-box; margin: 0 0 var(--space-lg); padding: var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 8px; background: var(--color-stock); }
-.dk-ed-check h2 { margin-bottom: 6px; }
-.dk-ed-check ul { margin: 0; padding-left: 1.1em; font-size: var(--text-sm); }
-.dk-ed-check p { margin: 0; font-size: var(--text-sm); font-weight: 600; }
-.dk-ed-group { margin-bottom: var(--space-lg); }
-.dk-ed-group h3 { margin: 0; }
-/* A section header is the button that folds the section; its count stays visible either way. */
-.dk-ed-sec { display: flex; align-items: center; gap: var(--space-xs); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-ink-2); font: 700 var(--text-sm) var(--font-body); text-align: left; cursor: pointer; }
+.dk-ed-group { margin-bottom: var(--space-md); }
+.dk-ed-group h3 { margin: 0; background: var(--color-stock); }
+/* A section header is the button that folds the section; its count stays visible either way, and a folded section
+   shows a small fan of its first cards. */
+.dk-ed-sec { display: flex; align-items: center; gap: var(--space-xs); width: 100%; min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--color-ink-2); font: 700 var(--text-md) var(--font-body); text-align: left; cursor: pointer; }
 .dk-ed-sec > span:first-child { flex: 1 1 auto; }
 .dk-ed-sec:hover { color: var(--color-ink); }
-.dk-ed-sec:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.dk-ed-sec:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: 4px; }
+.dk-ed-sec .dk-mono { font-size: var(--text-xs); padding: 2px 9px; border: 1px solid var(--color-rule-2); border-radius: 999px; }
+.dk-ed-fan { display: flex; align-items: center; padding: 0 4px 0 12px; }
+.dk-ed-sec[aria-expanded="true"] .dk-ed-fan { display: none; }
+.dk-ed-fan img { width: 22px; height: 31px; margin-left: -11px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 2px var(--color-rule-2); }
+.dk-ed-fan img:first-child { transform: rotate(-7deg); }
+.dk-ed-fan img:nth-child(3) { transform: rotate(7deg); }
 .dk-ed-chev { flex: none; transition: transform var(--dur-fast) var(--ease-out); }
 .dk-ed-sec[aria-expanded="false"] .dk-ed-chev { transform: rotate(-90deg); }
 .dk-ed-group:has(.dk-ed-sec[aria-expanded="false"]) { margin-bottom: var(--space-xs); }
 .dk-ed-results[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { .dk-ed-chev { transition: none; } }
 /* Search results come in batches; this loads the next one (it also loads on its own when it scrolls into view). */
-.dk-ed-more { display: block; width: 100%; min-height: 44px; margin: var(--space-sm) 0 var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 999px; background: var(--color-stock); color: var(--color-ink); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
+.dk-ed-more { display: block; width: 100%; min-height: 44px; margin: var(--space-lg) 0 var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 999px; background: var(--color-stock); color: var(--color-ink); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
 .dk-ed-more:hover { border-color: var(--color-ink); }
 .dk-ed-more:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .dk-ed-more[hidden] { display: none; }
 .dk-ed-gone .dk-ed-card-name { color: var(--color-ink-2); }
 .dk-ed-skel { height: 62px; border-radius: 4px; background: var(--color-rule); margin-bottom: 8px; }
-.dk-ed-empty { padding: var(--space-lg) 0 var(--space-xl); max-width: 50ch; }
-
+.dk-ed-empty { padding: var(--space-lg) var(--space-xs) var(--space-xl); max-width: 50ch; }
 .dk-dialog-text { margin: 0 0 var(--space-md); }
-.dk-ed-field .ui-field__label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.dk-ed-field input { width: 100%; }
-.dk-ed-flash:empty { display: none; }
-.dk-ed-flash { margin: var(--space-sm) 0 0; }
 .dk-ed-missing-link { margin-top: var(--space-lg); }
 .dk-ed-row[hidden], .dk-ed-gone-note[hidden] { display: none; }
 .dk-ed-gone-note { margin: 4px 0 0; }
 .dk-ed-qty[hidden] { display: none; }
-[data-dk-results] { min-height: 202px; }  /* the skeleton's height: the hint that replaces it does not pull the page up */
+
+/* Phone and small tablet: the bottom bar */
+.dk-ed-dock { position: fixed; inset: auto 0 0; z-index: 15; display: flex; align-items: center; gap: var(--space-sm); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: var(--color-paper-2); border-top: 1px solid var(--color-rule-2); }
+.dk-dock-count { margin: 0; font: 600 1.35rem/1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.dk-dock-count span { font-size: .8rem; color: var(--color-muted); letter-spacing: 0; }
+.dk-dock-status { display: inline-flex; }
+.dk-dock-status svg { display: none; }
+.dk-dock-status[data-state="ok"] .dk-ed-status-ok { display: block; color: var(--color-ink); }
+.dk-dock-status[data-state="warn"] .dk-ed-status-warn { display: block; color: var(--color-warning); }
+.dk-ed-tabs { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--color-rule-2); border-radius: 999px; }
+.dk-ed-tab { min-width: 84px; min-height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--color-ink-2); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
+.dk-ed-tab[aria-selected="true"] { background: var(--color-ink); color: var(--color-stock); }
+.dk-ed-tab:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Desktop: one screen tall under the bar (at least 560 px; a shorter window scrolls the page). The results and the
+   deck list scroll alone with overscroll-behavior: contain and settle on whole rows; the deck's section headers stay
+   at the top of its list. */
+@media (min-width: 900px) {
+  .dk-ed-dock { display: none; }
+  [data-dk-editor]:not([hidden]) { height: calc(100svh - var(--bar-h)); min-height: 560px; }
+  .dk-ed { box-sizing: border-box; height: 100%; grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 480px); grid-template-rows: minmax(0, 1fr); gap: 28px; padding: var(--space-md) var(--gutter); }
+  .dk-ed[data-tab] .dk-panel, .dk-ed[data-tab] .dk-ed-search { display: flex; }
+  .dk-ed-search { min-height: 0; }
+  /* The inline padding keeps focus rings and the count badges inside the scroll box; the negative margin keeps the
+     column where it was. */
+  .dk-ed-results-wrap { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scroll-padding-top: var(--space-sm); margin: var(--space-xs) -10px 0; padding: var(--space-sm) 10px var(--space-lg); }
+  .dk-ed-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--space-lg) 18px; }
+  /* Over the foot of the search column: the gutter on the left, the panel and the gap on the right. */
+  .dk-ed-flash { left: var(--gutter); right: calc(var(--gutter) + clamp(380px, 34vw, 480px) + 28px); bottom: var(--space-lg); display: flex; justify-content: center; width: auto; max-width: none; transform: none; pointer-events: none; }
+  .dk-ed-flash:empty { display: none; }
+  .dk-ed-flash .ui-notice { pointer-events: auto; }
+  .dk-panel { min-height: 0; }
+  .dk-panel-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scroll-padding-top: 52px; }
+  .dk-ed-group h3 { position: sticky; top: 0; z-index: 2; }
+  .dk-ed-row { scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-ed-chev, .dk-strip i { transition: none; }
+  .dk-tile-badge, .dk-shake, .dk-ed-row--added { animation: none; }
+}
 
 /* Import and export text (PTCGL). */
 .dk-head-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-lg); }

@@ -7,8 +7,8 @@ import { createIndexLoader } from './decks/index-loader.js';
 import { load, update, stash, unstash, startState, shouldReloadOnStorage } from './decks/store.js';
 import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, setCards, sortedByEdit } from './decks/reducer.js';
 import { cleanName } from './decks/limits.js';
-import { deckView, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
-import { searchCards, nextBatch } from './decks/search.js';
+import { deckView, deckStatus, addBlocked, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
+import { searchCards, nextBatch, keptDepth } from './decks/search.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
@@ -591,19 +591,34 @@ function boot(page) {
         const input = $('#dk-q');
         const results = $('[data-dk-results]');
         const flash = $('[data-dk-flash]');
-        const checkEl = $('[data-dk-check]');
+        const panel = $('#dk-panel-deck');
+        const statusEl = $('[data-dk-status]');
+        const statusText = $('[data-dk-status-text]');
+        const statusMore = $('[data-dk-status-more]');
         const issuesEl = $('[data-dk-issues]');
+        const strip = $('[data-dk-strip]');
+        const dockStatus = $('[data-dk-dock-status]');
+        const deckList = $('[data-dk-deck-list]');
         const groupsEl = $('[data-dk-groups]');
         const emptyEl = $('[data-dk-empty]');
-        const resultTemplate = $('template[data-dk-result-row]');
+        const actionsButton = $('[data-dk-actions]');
+        const actionsList = $('[data-dk-actions-list]');
+        const tileTemplate = $('template[data-dk-tile]');
         const deckTemplate = $('template[data-dk-deck-row]');
         const groupTemplate = $('template[data-dk-group]');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let query = '';
+        // The kind filter: '' for every kind, or 'P', 'T', 'E'.
+        let kindFilter = '';
+        let issuesOpen = false;
+        // The printing just added, so its deck row can be shown and briefly marked.
+        let addedKey = null;
+        let flashTimer = null;
         let foundTimer = null;
         // Every match of the current query, and how many of them are drawn so far.
         let found = [];
         let shown = 0;
-        let drawnQuery = null;
+        let drawn = null;
         let moreObserver = null;
         // Deck sections the player folded away. Not kept between visits: every page load starts with all open.
         const collapsed = new Set();
@@ -615,6 +630,7 @@ function boot(page) {
                 const img = document.createElement('img');
                 img.alt = '';
                 img.loading = 'lazy';
+                img.decoding = 'async';
                 img.src = `${IMAGE_BASE}${card.i}/low.webp`;
                 img.addEventListener('error', () => {
                     img.remove();
@@ -647,7 +663,10 @@ function boot(page) {
 
             return [wrap, label];
         };
+        // The "cannot add" note floats at the foot of the search column, so it is seen from any depth of the results,
+        // and goes away on its own; the live region has already read it out.
         const say = (message) => {
+            clearTimeout(flashTimer);
             flash.replaceChildren();
             if (!message) return;
             const note = document.createElement('div');
@@ -655,6 +674,18 @@ function boot(page) {
             note.setAttribute('role', 'status');
             note.textContent = message;
             flash.append(note);
+            flashTimer = setTimeout(() => flash.replaceChildren(), 3200);
+        };
+        const shake = (el) => {
+            if (!el || reducedMotion.matches) return;
+            el.classList.remove('dk-shake');
+            void el.offsetWidth;
+            el.classList.add('dk-shake');
+        };
+        const cardsOf = () => {
+            const deck = findDeck(memory.collection, id);
+
+            return deck.found ? deck.deck.cards : [];
         };
         const blockedMessage = (blocked, card) => fill(copy.blocked[blocked], { name: card?.n ?? '' });
 
@@ -686,9 +717,58 @@ function boot(page) {
             return li;
         };
 
+        const showTotal = (total) => {
+            count.textContent = String(total);
+            tabCount.textContent = String(total);
+            strip.style.transform = `scaleX(${Math.min(total / 60, 1)})`;
+            panel.classList.toggle('dk-panel--full', total === 60);
+        };
+        // One status line: legal, or the first issue with "+n" disclosing the rest. Hidden while the deck is empty
+        // (the empty note says what to do) and while the card list is not there to check against.
+        const showStatus = (status) => {
+            statusEl.hidden = !status;
+            dockStatus.dataset.state = status ? (status.legal ? 'ok' : 'warn') : '';
+            if (!status) {
+                issuesEl.hidden = true;
+
+                return;
+            }
+            statusEl.dataset.state = status.legal ? 'ok' : 'warn';
+            statusText.textContent = status.legal ? copy.legal : status.first;
+            const rest = status.legal ? [] : status.rest;
+            if (!rest.length) issuesOpen = false;
+            statusMore.hidden = rest.length === 0;
+            statusMore.textContent = fill(copy.statusMore, { n: rest.length });
+            statusMore.setAttribute('aria-label', fill(copy.moreIssues, { n: rest.length }));
+            statusMore.setAttribute('aria-expanded', String(issuesOpen));
+            issuesEl.replaceChildren(...rest.map((message) => {
+                const item = document.createElement('li');
+                item.textContent = message;
+
+                return item;
+            }));
+            issuesEl.hidden = !issuesOpen;
+        };
+        const fan = (el, entries) => {
+            el.replaceChildren(...entries
+                .map((entry) => index.lookup(entry.s, entry.c))
+                .filter((card) => card?.i && SAFE_IMAGE.test(card.i))
+                .slice(0, 3)
+                .map((card) => {
+                    const img = document.createElement('img');
+                    img.alt = '';
+                    img.loading = 'lazy';
+                    img.decoding = 'async';
+                    img.src = `${IMAGE_BASE}${card.i}/low.webp`;
+                    img.addEventListener('error', () => img.remove());
+
+                    return img;
+                }));
+        };
+
         const renderDeck = (deck) => {
             if (notices.index) {
-                checkEl.hidden = true;
+                showStatus(null);
                 groupsEl.replaceChildren();
                 emptyEl.hidden = true;
                 count.textContent = '';
@@ -697,37 +777,18 @@ function boot(page) {
                 return;
             }
             if (!index) {
-                // The check panel keeps its place while the index loads, so the cards do not drop when it arrives.
-                checkEl.hidden = deck.cards.length === 0;
-                $('[data-dk-issues]', checkEl).replaceChildren();
                 groupsEl.replaceChildren(...skeleton());
                 emptyEl.hidden = true;
-                const total = deck.cards.reduce((n, e) => n + e.q, 0);
-                count.textContent = fill(copy.count, { n: total });
-                tabCount.textContent = String(total);
+                showStatus(null);
+                showTotal(deck.cards.reduce((n, e) => n + e.q, 0));
 
                 return;
             }
 
             const view = deckView(deck.cards, index.lookup);
-            count.textContent = fill(copy.count, { n: view.total });
-            tabCount.textContent = String(view.total);
+            showTotal(view.total);
             emptyEl.hidden = deck.cards.length > 0;
-
-            checkEl.hidden = deck.cards.length === 0;
-            let issues;
-            if (view.issues.length) {
-                issues = document.createElement('ul');
-                for (const issue of view.issues) {
-                    const item = document.createElement('li');
-                    item.textContent = issue.message;
-                    issues.append(item);
-                }
-            } else {
-                issues = document.createElement('p');
-                issues.textContent = copy.legal;
-            }
-            issuesEl.replaceChildren(issues);
+            showStatus(deck.cards.length ? deckStatus(view) : null);
 
             const groups = [['P', view.sorted.pokemon], ['T', view.sorted.trainer], ['E', view.sorted.energy], ['gone', view.sorted.unavailable]];
             // A section that empties forgets it was folded, so it comes back open.
@@ -742,10 +803,21 @@ function boot(page) {
                 list.replaceChildren(...entries.map((entry) => deckRow(entry, index.lookup(entry.s, entry.c))));
                 const toggle = $('[data-dk-group-toggle]', group);
                 toggle.setAttribute('aria-controls', list.id);
+                fan($('[data-dk-fan]', group), entries);
                 showSection(group, !collapsed.has(kind));
 
                 return group;
             }));
+
+            // The row just added is brought into view inside the deck list and briefly marked.
+            if (addedKey) {
+                const row = [...groupsEl.querySelectorAll('li[data-key]')].find((r) => r.dataset.key === addedKey);
+                addedKey = null;
+                if (row) {
+                    row.classList.add('dk-ed-row--added');
+                    if (row.getClientRects().length) row.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+                }
+            }
         };
 
         function showSection(group, open) {
@@ -754,13 +826,13 @@ function boot(page) {
         }
 
         const renderResults = () => {
-            // A redraw of the same query (the index arrived again, another tab changed the decks) keeps the depth the
-            // player had scrolled to; a new query starts at the first batch.
-            const keep = query === drawnQuery ? shown : 0;
+            // A redraw of the same query and kind (the index arrived again, another tab changed the decks) keeps the
+            // depth the player had scrolled to; a new query or kind starts at the first batch.
+            const keep = keptDepth(drawn, { query, kind: kindFilter }, shown);
             moreObserver?.disconnect();
             found = [];
             shown = 0;
-            drawnQuery = null;
+            drawn = null;
             if (notices.index) {
                 results.replaceChildren();
 
@@ -771,16 +843,13 @@ function boot(page) {
 
                 return;
             }
-            if (query.trim() === '') {
-                const hint = document.createElement('p');
-                hint.className = 'dk-ed-hint';
-                hint.textContent = copy.typePrompt;
-                results.replaceChildren(hint);
+            if (query.trim() === '' && !kindFilter) {
+                results.replaceChildren(...emptySearch());
 
                 return;
             }
-            found = searchCards(index.cards, query);
-            drawnQuery = query;
+            found = searchCards(index.cards, query, { kind: kindFilter });
+            drawn = { query, kind: kindFilter };
             if (!found.length) {
                 const none = document.createElement('p');
                 none.className = 'dk-ed-hint';
@@ -790,7 +859,7 @@ function boot(page) {
                 return;
             }
             const ul = document.createElement('ul');
-            ul.className = 'dk-ed-results';
+            ul.className = 'dk-ed-grid';
             const more = document.createElement('button');
             more.type = 'button';
             more.className = 'dk-ed-more';
@@ -805,16 +874,73 @@ function boot(page) {
             foundTimer = setTimeout(() => { status.textContent = fill(copy.found, { n: total }); }, 400);
         };
 
+        // No query and no kind: say what to do and offer a few searches, three staples and up to three of the
+        // deck's own names (another printing of a card already in the deck is a common look-up).
+        const emptySearch = () => {
+            const hint = document.createElement('p');
+            hint.className = 'dk-ed-hint';
+            hint.textContent = copy.typePrompt;
+            const names = [...new Set(cardsOf().map((e) => index.lookup(e.s, e.c)?.n).filter(Boolean))].slice(0, 3);
+            const tries = [...new Set([...copy.suggest, ...names])];
+            const group = document.createElement('div');
+            group.className = 'dk-ed-suggest';
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', copy.suggestLabel);
+            group.append(...tries.map((name) => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'dk-chip';
+                chip.dataset.dkTry = name;
+                chip.textContent = name;
+
+                return chip;
+            }));
+
+            return [hint, group];
+        };
+
+        // A tile's count, its remove control and whether add is allowed follow the deck; they are set in place so
+        // an edit never redraws the results (that would drop the focus and announce the result count again).
+        const syncTile = (li, cards) => {
+            const card = index.lookup(li.dataset.s, li.dataset.c);
+            if (!card) return;
+            const q = cards.find((e) => e.s === card.s && e.c === card.c)?.q ?? 0;
+            const badge = $('[data-dk-badge]', li);
+            badge.hidden = q === 0;
+            if (q) {
+                const digits = document.createElement('span');
+                digits.setAttribute('aria-hidden', 'true');
+                digits.textContent = String(q);
+                const said = document.createElement('span');
+                said.className = 'sr-only';
+                said.textContent = fill(copy.inDeck, { n: q });
+                badge.replaceChildren(digits, said);
+            }
+            const sub = $('[data-dk-sub]', li);
+            const add = $('[data-dk-add]', li);
+            if (!q && document.activeElement === sub) add.focus();
+            sub.hidden = q === 0;
+            const blocked = addBlocked(cards, card, index.lookup);
+            if (blocked) add.setAttribute('aria-disabled', 'true');
+            else add.removeAttribute('aria-disabled');
+            li.classList.toggle('dk-tile--maxed', blocked === 'copies');
+        };
+        const syncTiles = () => {
+            if (!index) return;
+            const cards = cardsOf();
+            results.querySelectorAll('li[data-s]').forEach((li) => syncTile(li, cards));
+        };
+
         const resultRow = (card) => {
-            const li = resultTemplate.content.firstElementChild.cloneNode(true);
+            const li = tileTemplate.content.firstElementChild.cloneNode(true);
             li.dataset.s = card.s;
             li.dataset.c = card.c;
             $('[data-dk-card-name]', li).textContent = card.n;
             markAndCode(li, card, card);
             thumb($('[data-dk-thumb]', li), card);
-            const add = $('[data-dk-add]', li);
-            add.textContent = copy.add;
-            add.setAttribute('aria-label', fill(copy.addLabel, { name: card.n, set: card.s, number: card.c }));
+            $('[data-dk-add]', li).setAttribute('aria-label', fill(copy.addLabel, { name: card.n, set: card.s, number: card.c }));
+            $('[data-dk-sub]', li).setAttribute('aria-label', fill(copy.removeOne, { name: card.n }));
+            syncTile(li, cardsOf());
 
             return li;
         };
@@ -824,7 +950,7 @@ function boot(page) {
          * updates the Show more button. The button loads a batch on its own when it scrolls into view.
          */
         function drawMore({ focusFirst = false } = {}) {
-            const ul = $('.dk-ed-results', results);
+            const ul = $('.dk-ed-grid', results);
             const more = $('[data-dk-more]', results);
             if (!ul || !more) return;
             const { items, left } = nextBatch(found, shown);
@@ -879,6 +1005,7 @@ function boot(page) {
             input.disabled = !index;
             renderDeck(deck.deck);
             if (rebuildResults) renderResults();
+            else syncTiles();
             restoreFocus();
         };
         render();
@@ -896,7 +1023,7 @@ function boot(page) {
             if (blockedMessageText || saved) announce(blockedMessageText ?? copy.saved);
             render({ results: false });
         };
-        const add = (card, li = null) => {
+        const add = (card, li = null, tile = null) => {
             // The card's section opens, so the change is in view.
             collapsed.delete(card.k);
             let blocked;
@@ -907,7 +1034,40 @@ function boot(page) {
                 return result.collection;
             });
             if (li) rowFocus(li, 'plus');
+            if (blocked) shake(tile ?? li);
+            else addedKey = `${card.s}|${card.c}`;
             afterEdit(saved, blocked ? blockedMessage(blocked, card) : null);
+        };
+
+        // ---- the deck actions disclosure (import, export): choosing an item, Escape or a click elsewhere closes it
+        // and focus goes back to its button. The item that opened a dialog is hidden by then, so when that dialog
+        // closes the focus is put on the menu's button (a tick later, after the dialog has tried its opener).
+        let actionsOpenedDialog = false;
+        const setActions = (open, { focus = false } = {}) => {
+            actionsList.hidden = !open;
+            actionsButton.setAttribute('aria-expanded', String(open));
+            if (!open && focus) actionsButton.focus();
+        };
+        for (const dialog of [$('#dk-import'), $('#dk-export')]) {
+            dialog?.addEventListener('close', () => setTimeout(() => {
+                if (!actionsOpenedDialog) return;
+                actionsOpenedDialog = false;
+                actionsButton.focus();
+            }));
+        }
+        document.addEventListener('click', (event) => {
+            if (!actionsList.hidden && !event.target.closest('.dk-menu') && !event.target.closest('dialog')) setActions(false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || actionsList.hidden || event.target.closest('dialog')) return;
+            if (actionsList.contains(document.activeElement) || document.activeElement === actionsButton) setActions(false, { focus: true });
+        });
+
+        const chooseKind = (chip) => {
+            kindFilter = chip.dataset.dkKind;
+            page.querySelectorAll('[data-dk-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b === chip)));
+            renderResults();
+            results.scrollTop = 0;
         };
 
         // Roving tabindex: the selected tab is the one stop in the tab order; arrows move between tabs.
@@ -918,14 +1078,17 @@ function boot(page) {
         });
         // The panels sit side by side from 900 px up, with the tabs hidden; only while the tabs show are they tab panels.
         const panels = [...page.querySelectorAll('[data-dk-ed] > section[id^="dk-panel-"]')];
+        // Side by side, each panel keeps the label the markup gave it (the search's aria-label, the deck's h1).
+        const ownLabel = new Map(panels.map((p) => [p, p.getAttribute('aria-labelledby')]));
         const narrow = window.matchMedia('(max-width: 899.98px)');
-        const syncPanels = () => panels.forEach((panel) => {
+        const syncPanels = () => panels.forEach((p) => {
             if (narrow.matches) {
-                panel.setAttribute('role', 'tabpanel');
-                panel.setAttribute('aria-labelledby', panel.id.replace('dk-panel-', 'dk-tab-'));
+                p.setAttribute('role', 'tabpanel');
+                p.setAttribute('aria-labelledby', p.id.replace('dk-panel-', 'dk-tab-'));
             } else {
-                panel.removeAttribute('role');
-                panel.setAttribute('aria-labelledby', panel.querySelector('h2')?.id ?? '');
+                p.removeAttribute('role');
+                if (ownLabel.get(p)) p.setAttribute('aria-labelledby', ownLabel.get(p));
+                else p.removeAttribute('aria-labelledby');
             }
         });
         selectTab(tabEls.find((b) => b.getAttribute('aria-selected') === 'true') ?? tabEls[0]);
@@ -961,11 +1124,47 @@ function boot(page) {
 
                 return;
             }
+            if (event.target.closest('[data-dk-actions]')) {
+                setActions(actionsList.hidden);
+
+                return;
+            }
+            // Import and export open their dialogs from their own listeners; the menu only closes here.
+            if (event.target.closest('[data-dk-actions-list] [data-dk-import], [data-dk-actions-list] [data-dk-export]')) {
+                actionsOpenedDialog = true;
+                setActions(false, { focus: true });
+
+                return;
+            }
+            if (event.target.closest('[data-dk-status-more]')) {
+                issuesOpen = !issuesOpen;
+                statusMore.setAttribute('aria-expanded', String(issuesOpen));
+                issuesEl.hidden = !issuesOpen;
+
+                return;
+            }
+            const chip = event.target.closest('[data-dk-kind]');
+            if (chip) {
+                chooseKind(chip);
+
+                return;
+            }
+            const suggestion = event.target.closest('[data-dk-try]');
+            if (suggestion) {
+                input.value = query = suggestion.dataset.dkTry;
+                renderResults();
+                results.scrollTop = 0;
+                input.focus();
+
+                return;
+            }
             if (!index) return;
             const result = event.target.closest('li[data-s]');
-            if (result && event.target.closest('[data-dk-add]')) {
+            if (result) {
                 const card = index.lookup(result.dataset.s, result.dataset.c);
-                if (card) add(card);
+                if (!card) return;
+                if (event.target.closest('[data-dk-add]')) add(card, null, result);
+                else if (event.target.closest('[data-dk-sub]')) afterEdit(commit((all) => removeFromDeck(all, id, card.s, card.c, now())), null);
 
                 return;
             }
@@ -1009,12 +1208,11 @@ function boot(page) {
             afterEdit(saved, blocked ? fill(copy.setTo, { q: final, reason: blockedMessage(blocked, card) }) : null);
         });
 
-        const searchPane = $('#dk-panel-search');
         input.addEventListener('input', () => {
             query = input.value;
             renderResults();
-            // On a desktop the results scroll inside their pane: a new query starts at its top.
-            searchPane.scrollTop = 0;
+            // On a desktop the results scroll inside their own box: a new query starts at its top.
+            results.scrollTop = 0;
         });
 
         // ---- import from Pokémon TCG Live: the text replaces every card in this deck; its name and link stay
@@ -1073,7 +1271,7 @@ function boot(page) {
             }
         });
 
-        $('[data-dk-tab-count]').closest('[role="tablist"]').addEventListener('keydown', (event) => {
+        $('[role="tablist"]', editorEl).addEventListener('keydown', (event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             const tabs = [...page.querySelectorAll('[data-dk-tab]')];
             const next = tabs[(tabs.indexOf(document.activeElement) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
