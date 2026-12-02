@@ -72,8 +72,7 @@ Part 5b (deck pages polish) is live as v1.16.0. Decklist is retired:
 the only parity source.
 
 Part 7 (deck editor layout and card zoom, decision D32 in the workspace) is
-merged and waits for its 🚀 **Minor** release (v1.17.0);
-`CHANGELOG.md [Unreleased]` holds it. No parts left.
+live as v1.17.0. No parts left.
 
 ---
 
@@ -281,15 +280,16 @@ each part starts.
 `specs/009-signup-hardening/` (local), decisions D33 and D34 in the
 workspace.
 
-Parts 1 to 3 are done and ship together as one Minor: terms with real teeth
+Parts 1 to 3 are live as v1.17.0: terms with real teeth
 (prohibited content, reporting and removal, recorded acceptance), mandatory
 email verification (component requests included; unverified members keep
 decks in the browser) and signup abuse controls (per-IP limits, a honeypot
 and a minimum fill time, Cloudflare Turnstile once its keys are set). The
-terms text is adapted by the owner, with no lawyer review. ✋ After that release the owner
-emails members the new terms; they apply to existing members 30 days later,
-when `terms:record-notice-acceptance` records their acceptance. Both that
-run and the Turnstile keys in production's `.env` are part 5's pre-flight.
+terms text is adapted by the owner, with no lawyer review. ✋ The owner emails
+members the new terms (version 2027-01); they apply to existing members from
+1 January 2027, when `terms:record-notice-acceptance` records their
+acceptance. Both that run and the Turnstile keys in production's `.env` are
+part 5's pre-flight.
 
 4. **Photo moderation.** `M` — a report button, a staff queue, one-click
    removal (migration).
