@@ -61,17 +61,15 @@ fails its deploy on purpose until the migration is run by hand
 
 `L · med` · spec: `phase-20-decks.md` (replaces `phase-14-deck-lists.md`);
 direction and decisions in the `pokemon-platform` workspace (`04`, `07` D1, D2,
-D4 to D10, D17 to D23). It is the next phase to run. Decks work with no
-collection (D4); a deck card **can later be linked to a collection card**
-(D17), which needs the Decklist-index to catalogue mapping and is not in this
-phase (the deck tables reserve nothing for it).
+D4 to D10, D17 to D23). Decks work with no collection (D4); a deck card
+**can later be linked to a collection card** (D17), which needs the
+Decklist-index to catalogue mapping and is not in this phase (the deck tables
+reserve nothing for it).
 
 Parts 3 to 5 (builder, sync and PTCGL text, print sheet) are live as v1.15.0.
-Part 5b (deck pages polish) is merged and waits for its 🚀 **Minor** release;
-`CHANGELOG.md [Unreleased]` holds it.
-
-6. **Retire Decklist.** `S` — ✋ take `decklist.cativo.dev` down (D6); declare
-   that `/deck/[id]` links stop working and local decks need export/import.
+Part 5b (deck pages polish) is live as v1.16.0. Decklist is retired:
+`decklist.cativo.dev` is down, and the vectors in `tests/Fixtures/decks/` are
+the only parity source. No parts left.
 
 ---
 
