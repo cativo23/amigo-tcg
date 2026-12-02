@@ -25,7 +25,7 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
+    <body class="font-sans antialiased" @guest data-signed-out @endguest>
         <div class="min-h-screen" style="background: var(--bone)">
             <livewire:layout.navigation />
             <livewire:feedback-form />

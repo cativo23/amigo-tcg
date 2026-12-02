@@ -55,7 +55,7 @@
         @vite(['resources/css/revamp.css', 'resources/js/app.js'])
         @stack('head')
     </head>
-    <body>
+    <body @guest data-signed-out @endguest>
         <a class="skip" href="#main">Skip to content</a>
 
         <header class="bar{{ $username ? ' bar--nav' : '' }}">
