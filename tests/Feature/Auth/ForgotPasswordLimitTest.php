@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Notifications\ResetPasswordQueued;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -52,4 +54,14 @@ test('forgot-password answers the same for an unknown address, a known one and o
     $answer('known@example.com')->assertSee('If an account uses that address');
     $answer('nobody@example.com')->assertSee('If an account uses that address');
     $answer('known@example.com')->assertSee('If an account uses that address');
+});
+
+test('the reset email is sent from the queue, so a known address answers as fast as an unknown one', function () {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'known@example.com']);
+
+    Livewire::test('pages.auth.forgot-password')->set('email', 'known@example.com')->call('sendPasswordResetLink');
+
+    Notification::assertSentTo($user, ResetPasswordQueued::class);
+    expect(new ResetPasswordQueued('token'))->toBeInstanceOf(ShouldQueue::class);
 });
