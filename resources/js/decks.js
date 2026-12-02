@@ -1068,9 +1068,11 @@ function boot(page) {
         const zoomNote = $('[data-dk-zoom-note]', zoomDialog);
         const zoomPrev = $('[data-dk-zoom-prev]', zoomDialog);
         const zoomNext = $('[data-dk-zoom-next]', zoomDialog);
+        const zoomClose = $('[data-dialog-close]', zoomDialog);
         let zoomList = [];
         let zoomAt = 0;
         let zoomOpenerKey = null;
+        let zoomOpenerPane = null;
         const keyOf = (card) => `${card.s}|${card.c}`;
         const highSrc = (card) => (card?.i && SAFE_IMAGE.test(card.i) ? `${IMAGE_BASE}${card.i}/high.webp` : null);
 
@@ -1097,8 +1099,15 @@ function boot(page) {
             const card = zoomList[zoomAt];
             if (!card) return;
             const { hasPrev, hasNext } = zoomStep(zoomList.length, zoomAt, 0);
-            zoomPrev.hidden = !hasPrev;
-            zoomNext.hidden = !hasNext;
+            // Stepping to an end hides the button that was pressed, which would drop its focus: the focus moves to
+            // the other one, else to Close.
+            const active = document.activeElement;
+            zoomPrev.toggleAttribute('data-dk-end', !hasPrev);
+            zoomNext.toggleAttribute('data-dk-end', !hasNext);
+            if ((active === zoomPrev || active === zoomNext) && active.hasAttribute('data-dk-end')) {
+                const other = active === zoomPrev ? zoomNext : zoomPrev;
+                (other.hasAttribute('data-dk-end') ? zoomClose : other).focus();
+            }
             zoomTitle.textContent = card.n;
             const kind = document.createElement('span');
             kind.textContent = copy.groups[card.k] ?? '';
@@ -1147,6 +1156,8 @@ function boot(page) {
             const at = zoomList.findIndex((card) => keyOf(card) === art.dataset.dkZoom);
             if (at < 0) return;
             zoomOpenerKey = art.dataset.dkZoom;
+            // The same printing can be a result tile and a deck row at once: the focus goes back to the pane it came from.
+            zoomOpenerPane = art.closest('#dk-panel-deck, #dk-panel-search') ?? page;
             showZoomCard(at);
             openDialog(zoomDialog, art);
         };
@@ -1157,8 +1168,8 @@ function boot(page) {
 
         zoomDialog.addEventListener('keydown', (event) => {
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                // Arrow keys inside the copies control stay with it.
-                if (event.target.closest('input')) return;
+                // With a modifier (Alt+← is Back) the key stays with the browser.
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
                 event.preventDefault();
                 stepZoom(event.key === 'ArrowRight' ? 1 : -1);
             }
@@ -1168,7 +1179,7 @@ function boot(page) {
         zoomDialog.addEventListener('close', () => setTimeout(() => {
             const active = document.activeElement;
             if (active && active !== document.body && !zoomDialog.contains(active)) return;
-            const again = [...page.querySelectorAll('[data-dk-zoom]')].find((el) => el.dataset.dkZoom === zoomOpenerKey && el.getClientRects().length);
+            const again = [...(zoomOpenerPane ?? page).querySelectorAll('[data-dk-zoom]')].find((el) => el.dataset.dkZoom === zoomOpenerKey && el.getClientRects().length);
             (again ?? input).focus();
         }));
 
@@ -1311,13 +1322,16 @@ function boot(page) {
             if (event.target.closest('[data-dk-zoom-plus]')) {
                 const card = zoomList[zoomAt];
                 const blocked = card ? add(card) : null;
-                // The page behind a modal is inert, so the zoom says why in its own live region.
-                zoomNote.textContent = blocked ? blockedMessage(blocked, card) : '';
+                // The page behind a modal is inert, so the zoom says why in its own live region; it is emptied first
+                // so the same reason, pressed again, is read out again.
+                zoomNote.textContent = '';
+                if (blocked) requestAnimationFrame(() => { zoomNote.textContent = blockedMessage(blocked, card); });
                 renderZoom();
 
                 return;
             }
             if (event.target.closest('[data-dk-zoom-minus]')) {
+                if (zoomMinus.getAttribute('aria-disabled') === 'true') return;
                 const card = zoomList[zoomAt];
                 if (card) afterEdit(commit((all) => removeFromDeck(all, id, card.s, card.c, now())), null);
                 zoomNote.textContent = '';

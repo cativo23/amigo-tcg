@@ -208,14 +208,16 @@ button.dk-tile-art:focus-visible, button.dk-ed-thumb:focus-visible { outline: 2p
 
 /* Card zoom: the card as tall as the window allows, beside a stock panel with its name, code and copies control.
    The previous and next controls flank the card; the backdrop is the page's own paper, frosted, so it reads in both
-   themes. Under 900 px the panel goes under the card and its controls, full width. */
+   themes. A phone held upright (under 900 px, portrait) puts the panel under the card and its controls, full width;
+   held sideways it keeps the card and panel side by side. */
 .dk-zoom { padding: 0; border: 0; background: transparent; color: var(--color-ink); max-width: calc(100vw - 2 * var(--gutter)); max-height: calc(100svh - 24px); overflow: visible; }
 .dk-zoom::backdrop { background: color-mix(in oklch, var(--color-paper) 84%, transparent); backdrop-filter: blur(8px); }
 .dk-zoom[open] { animation: dk-zoom-in var(--dur-base) var(--ease-out); }
 @keyframes dk-zoom-in { from { transform: scale(.96); opacity: 0; } }
 .dk-zoom-grid { display: grid; grid-template-columns: auto auto auto 260px; align-items: center; column-gap: var(--space-md); }
 .dk-zoom-side { margin-left: var(--space-md); }
-.dk-zoom-card { height: min(86svh, 720px); aspect-ratio: 63 / 88; display: grid; place-items: center; overflow: hidden; border-radius: 4.5% / 3.2%; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-sm); box-shadow: 0 30px 60px -24px var(--color-rule-2); }
+/* The card is as tall as the window allows, and no wider than what the two buttons and the panel leave (440 px). */
+.dk-zoom-card { --zoom-h: min(86svh, 720px, calc((100vw - 2 * var(--gutter) - 440px) * 88 / 63)); height: var(--zoom-h); width: calc(var(--zoom-h) * 63 / 88); display: grid; place-items: center; overflow: hidden; border-radius: 4.5% / 3.2%; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-sm); box-shadow: 0 30px 60px -24px var(--color-rule-2); }
 .dk-zoom-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dk-zoom-side { padding: var(--space-md); border: 1px solid var(--color-rule-2); border-radius: 16px; background: var(--color-stock); }
 .dk-zoom-head { display: flex; align-items: flex-start; gap: var(--space-xs); }
@@ -230,12 +232,15 @@ button.dk-tile-art:focus-visible, button.dk-ed-thumb:focus-visible { outline: 2p
 .dk-zoom-nav { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--color-rule-2); border-radius: 999px; background: var(--color-stock); color: var(--color-ink); cursor: pointer; }
 .dk-zoom-nav:hover { border-color: var(--color-ink); }
 .dk-zoom-nav:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-/* At either end the control keeps its place, so the card does not shift. */
-.dk-zoom-nav[hidden] { display: grid; visibility: hidden; }
-@media (max-width: 899.98px) {
+/* At either end the control keeps its place, so the card does not shift; visibility also takes it out of the tab
+   order and the accessibility tree. */
+.dk-zoom-nav[data-dk-end] { visibility: hidden; }
+/* The keyboard hint is for keyboards: a touch screen does without it. */
+@media (hover: none) { .dk-zoom-hint { display: none; } }
+@media (max-width: 899.98px) and (orientation: portrait) {
   .dk-zoom { width: calc(100vw - 2 * var(--gutter)); }
   .dk-zoom-grid { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "prev card next" "side side side"; gap: var(--space-sm) var(--space-xs); }
-  .dk-zoom-card { grid-area: card; justify-self: center; height: auto; width: min(100%, 420px, calc((100svh - 300px) * 63 / 88)); }
+  .dk-zoom-card { grid-area: card; justify-self: center; height: auto; width: min(100%, 420px, calc((100svh - 300px) * 63 / 88)); aspect-ratio: 63 / 88; }
   .dk-zoom-side { grid-area: side; margin-left: 0; }
   .dk-zoom-nav { width: 44px; height: 44px; }
   .dk-zoom-nav[data-dk-zoom-prev] { grid-area: prev; }

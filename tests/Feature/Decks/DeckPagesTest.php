@@ -265,6 +265,16 @@ it('styles every dk- class the deck views use, so a rule removed from one page c
         ->and($unstyled)->toBe([]);
 });
 
+it('keeps the place of a zoom arrow at the end of the list, hiding it with visibility', function (): void {
+    // Tailwind's preflight makes [hidden] display:none !important, which would take the arrow out of the grid.
+    $css = (string) file_get_contents(resource_path('css/decks.css'));
+    $js = (string) file_get_contents(resource_path('js/decks.js'));
+
+    expect($css)->toContain('.dk-zoom-nav[data-dk-end] { visibility: hidden; }')
+        ->and($css)->not->toContain('.dk-zoom-nav[hidden]')
+        ->and($js)->not->toMatch('~zoom(Prev|Next)\.hidden~');
+});
+
 it('gives the editor a card zoom dialog with its title, close, previous and next, and the copies control', function (): void {
     $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
 
