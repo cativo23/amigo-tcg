@@ -17,11 +17,21 @@ All notable changes to this project are documented here. Format follows
   Decklist's deck order, with the `en-US` collation pinned on both sides.
 - Danger and warning colour tokens, and the `x-ui.field`, `x-ui.dialog` and
   `x-ui.notice` primitives.
+- Pokémon TCG Live text on the deck pages (still behind `features.decks`):
+  paste a deck exported from the game and the preview lists every line as
+  matched by set and number, matched by name only, or not matched with the
+  reason, before the deck is created; a card the game exports on two lines
+  becomes one entry. The editor exports a deck in the game's own format
+  (section headers count lines, the footer counts cards) and says when a card
+  no longer in the card list was left out.
 
 ### Changed
 
 - With the flag on, the nav's Decks link goes to `/decks`; it used to need a
   per-collector route that never existed.
+- The deck importer (PHP and browser) reads a collector number that starts with
+  letters, such as a Trainer Gallery `TG25`, instead of reporting the line as
+  unmatched.
 
 ## [1.14.2] - 2026-12-01
 
