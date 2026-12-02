@@ -5,7 +5,10 @@
             <h1 class="dk-title">Decks</h1>
             <p class="dk-intro">Build 60-card Standard decks. They are saved in this browser, so you do not need an account.</p>
         </div>
-        <button type="button" class="btn" data-dk-new hidden>New deck</button>
+        <div class="dk-head-acts">
+            <button type="button" class="dk-act" data-dk-import>Import from Pokémon TCG Live</button>
+            <button type="button" class="btn" data-dk-new hidden>New deck</button>
+        </div>
     </div>
 
     <div class="dk-notices" data-dk-notices></div>
@@ -16,6 +19,7 @@
         <h2>No decks yet</h2>
         <p>Start a deck, search the Standard card list and add cards.</p>
         <button type="button" class="btn" data-dk-new>New deck</button>
+        <p class="dk-empty-alt">Already have a deck in the game? <button type="button" class="dk-act" data-dk-import>Import it from Pokémon TCG Live</button></p>
     </section>
 
     @include('livewire.decks.partials.copy', ['copy' => [
@@ -28,6 +32,18 @@
         'nameEmpty' => 'Give the deck a name.',
         'newDeckName' => 'New deck',
         'title' => 'Decks · AMIGO TCG',
+        'import' => [
+            'defaultName' => 'Imported deck',
+            'needIndex' => 'The card list is still loading. Try again in a moment.',
+            'errors' => [
+                'empty' => 'Paste the deck text first.',
+                'too-large' => 'That text is too long to be a deck.',
+                'no-cards' => 'No card lines found. A line looks like “4 Ultra Ball MEG 131”.',
+            ],
+            'via' => ['set' => 'Matched by set and number', 'name' => 'Matched by name only, check the printing', 'none' => 'Not matched'],
+            'nothing' => 'No card matched, so there is nothing to create.',
+            'announce' => 'Preview ready',
+        ],
     ]])
     @include('livewire.decks.partials.chrome')
     @include('livewire.decks.partials.notices')
@@ -53,6 +69,29 @@
             <div class="dk-form-actions">
                 <button type="submit" class="btn dk-btn-small">Create deck</button>
                 <button type="button" class="dk-act" data-dialog-close>Cancel</button>
+            </div>
+        </form>
+    </x-ui.dialog>
+
+    <x-ui.dialog id="dk-import" title="Import from Pokémon TCG Live">
+        <form data-dk-import-form novalidate>
+            <x-ui.field label="Deck text" for="dk-import-text" hint="In the game, open the deck, choose Export, then paste the text here.">
+                <textarea id="dk-import-text" class="dk-import-text" rows="8" spellcheck="false" autocomplete="off" aria-describedby="dk-import-text-hint"></textarea>
+            </x-ui.field>
+            <p class="ui-field__error" role="alert" data-dk-import-error hidden></p>
+            <div class="dk-form-actions">
+                <button type="button" class="btn dk-btn-small" data-dk-import-preview>Preview</button>
+            </div>
+            <div class="dk-import-result" data-dk-import-result hidden>
+                <p class="dk-import-summary" role="status" data-dk-import-summary></p>
+                <ul class="dk-import-lines" data-dk-import-lines aria-label="Every line of the text"></ul>
+                <x-ui.field label="Deck name" for="dk-import-name" hint="Up to 60 characters.">
+                    <input id="dk-import-name" maxlength="60" value="Imported deck" autocomplete="off" aria-describedby="dk-import-name-hint">
+                </x-ui.field>
+                <div class="dk-form-actions">
+                    <button type="submit" class="btn dk-btn-small" data-dk-import-create>Create deck</button>
+                    <button type="button" class="dk-act" data-dialog-close>Cancel</button>
+                </div>
             </div>
         </form>
     </x-ui.dialog>
