@@ -8,7 +8,7 @@ import { load, update, stash, unstash, startState, shouldReloadOnStorage } from 
 import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, setCards, sortedByEdit } from './decks/reducer.js';
 import { cleanName } from './decks/limits.js';
 import { deckView, deckStatus, addBlocked, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
-import { searchCards, nextBatch } from './decks/search.js';
+import { searchCards, nextBatch, keptDepth } from './decks/search.js';
 import { openDialog, closeDialog } from './decks/dialog.js';
 import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
@@ -618,7 +618,7 @@ function boot(page) {
         // Every match of the current query, and how many of them are drawn so far.
         let found = [];
         let shown = 0;
-        let drawnQuery = null;
+        let drawn = null;
         let moreObserver = null;
         // Deck sections the player folded away. Not kept between visits: every page load starts with all open.
         const collapsed = new Set();
@@ -630,6 +630,7 @@ function boot(page) {
                 const img = document.createElement('img');
                 img.alt = '';
                 img.loading = 'lazy';
+                img.decoding = 'async';
                 img.src = `${IMAGE_BASE}${card.i}/low.webp`;
                 img.addEventListener('error', () => {
                     img.remove();
@@ -757,6 +758,7 @@ function boot(page) {
                     const img = document.createElement('img');
                     img.alt = '';
                     img.loading = 'lazy';
+                    img.decoding = 'async';
                     img.src = `${IMAGE_BASE}${card.i}/low.webp`;
                     img.addEventListener('error', () => img.remove());
 
@@ -824,13 +826,13 @@ function boot(page) {
         }
 
         const renderResults = () => {
-            // A redraw of the same query (the index arrived again, another tab changed the decks) keeps the depth the
-            // player had scrolled to; a new query starts at the first batch.
-            const keep = query === drawnQuery ? shown : 0;
+            // A redraw of the same query and kind (the index arrived again, another tab changed the decks) keeps the
+            // depth the player had scrolled to; a new query or kind starts at the first batch.
+            const keep = keptDepth(drawn, { query, kind: kindFilter }, shown);
             moreObserver?.disconnect();
             found = [];
             shown = 0;
-            drawnQuery = null;
+            drawn = null;
             if (notices.index) {
                 results.replaceChildren();
 
@@ -847,7 +849,7 @@ function boot(page) {
                 return;
             }
             found = searchCards(index.cards, query, { kind: kindFilter });
-            drawnQuery = query;
+            drawn = { query, kind: kindFilter };
             if (!found.length) {
                 const none = document.createElement('p');
                 none.className = 'dk-ed-hint';
@@ -1037,9 +1039,10 @@ function boot(page) {
             afterEdit(saved, blocked ? blockedMessage(blocked, card) : null);
         };
 
-        // ---- the deck actions disclosure (import, export): Escape or a click elsewhere closes it, focus goes back
-        // to its button. It stays open while a dialog it opened is up; when that dialog closes, the menu closes
-        // too and the focus lands on the menu's button (a tick later, after the dialog has handed focus back).
+        // ---- the deck actions disclosure (import, export): choosing an item, Escape or a click elsewhere closes it
+        // and focus goes back to its button. The item that opened a dialog is hidden by then, so when that dialog
+        // closes the focus is put on the menu's button (a tick later, after the dialog has tried its opener).
+        let actionsOpenedDialog = false;
         const setActions = (open, { focus = false } = {}) => {
             actionsList.hidden = !open;
             actionsButton.setAttribute('aria-expanded', String(open));
@@ -1047,7 +1050,9 @@ function boot(page) {
         };
         for (const dialog of [$('#dk-import'), $('#dk-export')]) {
             dialog?.addEventListener('close', () => setTimeout(() => {
-                if (!actionsList.hidden) setActions(false, { focus: true });
+                if (!actionsOpenedDialog) return;
+                actionsOpenedDialog = false;
+                actionsButton.focus();
             }));
         }
         document.addEventListener('click', (event) => {
@@ -1121,6 +1126,13 @@ function boot(page) {
             }
             if (event.target.closest('[data-dk-actions]')) {
                 setActions(actionsList.hidden);
+
+                return;
+            }
+            // Import and export open their dialogs from their own listeners; the menu only closes here.
+            if (event.target.closest('[data-dk-actions-list] [data-dk-import], [data-dk-actions-list] [data-dk-export]')) {
+                actionsOpenedDialog = true;
+                setActions(false, { focus: true });
 
                 return;
             }

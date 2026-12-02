@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchCards, nextBatch } from './search.js';
+import { searchCards, nextBatch, keptDepth } from './search.js';
 import { fold } from './fold.js';
 import { goldenCards } from './vectors.mjs';
 
@@ -74,6 +74,20 @@ test('fewer matches than a batch come in one, and none come as none', () => {
 
 test('the batch size can be set', () => {
     assert.deepStrictEqual(nextBatch(list, 0, 10), { items: list.slice(0, 10), left: 50 });
+});
+
+test('a redraw of the same query and kind keeps the depth already drawn', () => {
+    assert.equal(keptDepth({ query: 'zoro', kind: 'P' }, { query: 'zoro', kind: 'P' }, 48), 48);
+});
+
+test('a new query, or the same query with another kind, starts at the first batch', () => {
+    assert.equal(keptDepth({ query: 'zoro', kind: '' }, { query: 'zor', kind: '' }, 48), 0);
+    assert.equal(keptDepth({ query: 'zoro', kind: '' }, { query: 'zoro', kind: 'P' }, 48), 0);
+    assert.equal(keptDepth({ query: '', kind: 'T' }, { query: '', kind: 'E' }, 72), 0);
+});
+
+test('nothing drawn yet keeps nothing', () => {
+    assert.equal(keptDepth(null, { query: 'zoro', kind: '' }, 24), 0);
 });
 
 const kinds = [

@@ -25,6 +25,14 @@ export function searchCards(cards, query, { kind = '' } = {}) {
     return [...starts, ...contains];
 }
 
+/**
+ * How many matches a redraw should draw again: the depth already scrolled to for the same query and kind (the
+ * index arrived again, another tab changed the decks), the first batch for anything new.
+ */
+export function keptDepth(drawn, next, shown) {
+    return drawn && drawn.query === next.query && drawn.kind === next.kind ? shown : 0;
+}
+
 /** The next batch after the `shown` matches already drawn, and how many are left after it. */
 export function nextBatch(found, shown, size = BATCH) {
     const items = found.slice(shown, shown + size);

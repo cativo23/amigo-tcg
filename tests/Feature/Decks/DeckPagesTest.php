@@ -230,7 +230,7 @@ it('draws a search result as a tile: the art with a count badge, then the name, 
 it('puts the phone view switch in a bottom bar with the count, outside the tablist', function (): void {
     $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
 
-    expect($editor)->toMatch('~<div class="dk-ed-dock">\s*<p class="dk-dock-count"><strong data-dk-tab-count></strong><span>/60</span></p>.*?<div class="dk-ed-tabs" role="tablist" aria-label="Builder view">\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-search" aria-selected="true" aria-controls="dk-panel-search" data-dk-tab="search">Search</button>\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-deck" aria-selected="false" aria-controls="dk-panel-deck" data-dk-tab="deck">Deck</button>\s*</div>\s*</div>~s');
+    expect($editor)->toMatch('~<div class="dk-ed-dock">\s*<p class="dk-dock-count"><strong data-dk-tab-count></strong><span>/60</span></p>\s*<span class="dk-dock-status" aria-hidden="true" data-dk-dock-status>\s*<svg class="dk-ed-status-ok".*?</svg>\s*<svg class="dk-ed-status-warn".*?</svg>\s*</span>\s*<div class="dk-ed-tabs" role="tablist" aria-label="Builder view">\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-search" aria-selected="true" aria-controls="dk-panel-search" data-dk-tab="search">Search</button>\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-deck" aria-selected="false" aria-controls="dk-panel-deck" data-dk-tab="deck">Deck</button>\s*</div>\s*</div>~s');
 });
 
 it('keeps the "cannot add" note outside both views, so a phone shows it on the Deck view too', function (): void {
