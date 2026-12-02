@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The deck editor has a new layout. The head band is gone: the back control,
+  the search box and a new kind filter (All, Pokémon, Trainer, Energy) share
+  one row, and search results are large card images, four to a row on a
+  laptop and two on a phone, each with its own add and remove and a count of
+  the copies already in the deck. The deck sits in a panel on the right with
+  the name, rename, a Deck actions menu (import and export), a large card
+  count, Print and a one-line status that discloses the rest of the issues.
+  Both columns settle on whole rows when scrolled, and the deck's section
+  headers stay in view. On a phone a bottom bar shows the count and switches
+  between Search and Deck.
+
 ### Removed
 
 - **Breaking:** Decklist is retired and `decklist.cativo.dev` is down, so its

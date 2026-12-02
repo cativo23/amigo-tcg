@@ -57,7 +57,7 @@ it('registers the deck routes before the collector catch-alls', function (): voi
 it('links the editor to the deck\'s print page', function (): void {
     $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
 
-    expect($html)->toMatch('~<a class="dk-act" href="'.preg_quote(route('decks.print', ['id' => 'abc_123-XYZ']), '~').'"[^>]*>Print</a>~');
+    expect($html)->toMatch('~<a class="dk-print" href="'.preg_quote(route('decks.print', ['id' => 'abc_123-XYZ']), '~').'">\s*<svg[^>]*aria-hidden="true".*?</svg>\s*<span>Print</span>\s*</a>~s');
 });
 
 it('has the landmarks: one visible h1, main#main, a skip link and a real title', function (string $uri, string $title, int $headings): void {
@@ -145,7 +145,7 @@ it('gives the deck list a back control to the signed-in user\'s own collection',
 it('lets the editor import Pokémon TCG Live text to replace the deck, with no name to give', function (): void {
     $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
 
-    expect($html)->toMatch('~<button type="button" class="dk-act" data-dk-import>Import from Pokémon TCG Live</button>~')
+    expect($html)->toMatch('~<button type="button" class="dk-menu-item" data-dk-import>Import from Pokémon TCG Live</button>~')
         ->and($html)->toMatch('~<dialog[^>]*id="dk-import"~')
         ->and($html)->toContain('id="dk-import-text"')
         ->and($html)->toMatch('~data-dk-import-confirm[^>]*>Replace deck</button>~')
@@ -166,6 +166,79 @@ it('gives each deck section a header button that collapses it, with its name, co
     expect($html)->toMatch('~<template data-dk-group>\s*<section class="dk-ed-group">\s*<h3[^>]*>\s*<button type="button" class="dk-ed-sec" aria-expanded="true" data-dk-group-toggle>~')
         ->and($html)->toMatch('~data-dk-group-toggle>.*?<span data-dk-group-name></span>.*?<span class="dk-mono" data-dk-group-count></span>.*?<svg[^>]*aria-hidden="true"~s')
         ->and($html)->toMatch('~<ul class="dk-ed-results" data-dk-group-list></ul>~');
+});
+
+function editorShell(string $html): string
+{
+    $start = strpos($html, 'data-dk-editor');
+    $end = strpos($html, 'data-dk-copy');
+    expect($start)->toBeInt()->and($end)->toBeInt()->toBeGreaterThan($start);
+
+    return substr($html, $start, $end - $start);
+}
+
+it('lays the editor out as a search column and a deck panel, with no head band and no check box', function (): void {
+    $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
+
+    expect($editor)->not->toContain('dk-ed-head')
+        ->and($editor)->not->toContain('data-dk-check')
+        // The back control, the search box and the kind filter share the search column's first row.
+        ->and($editor)->toMatch('~<section class="dk-ed-search" id="dk-panel-search" aria-label="Search cards">\s*<div class="dk-ed-searchbar">\s*<a class="ui-back" href="'.preg_quote(route('decks.index'), '~').'">.*?id="dk-q".*?role="group" aria-label="Card kind"~s')
+        // The deck panel comes after the search column and holds the page's h1.
+        ->and($editor)->toMatch('~id="dk-panel-search".*<section class="dk-panel" id="dk-panel-deck" aria-labelledby="dk-title">\s*<div class="dk-panel-head">.*?<h1 class="dk-title dk-ed-name" id="dk-title" data-dk-title></h1>~s');
+});
+
+it('gives the deck panel an icon rename and a deck actions disclosure holding import and export', function (): void {
+    $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
+
+    expect($editor)->toMatch('~<button type="button" class="dk-icon-btn" aria-label="Rename deck" data-dk-rename>\s*<svg[^>]*aria-hidden="true"~')
+        ->and($editor)->toMatch('~<button type="button" class="dk-icon-btn" aria-label="Deck actions" aria-expanded="false" aria-controls="dk-actions" data-dk-actions>~')
+        ->and($editor)->toMatch('~<div class="dk-menu-list" id="dk-actions" data-dk-actions-list hidden>\s*<button type="button" class="dk-menu-item" data-dk-import>Import from Pokémon TCG Live</button>\s*<button type="button" class="dk-menu-item" data-dk-export>Export for Pokémon TCG Live</button>\s*</div>~');
+});
+
+it('shows the count, Print, a status line with a disclosure for more issues, and a progress strip in the panel', function (): void {
+    $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
+
+    expect($editor)->toMatch('~<p class="dk-total"><strong data-dk-count></strong> <span class="dk-total-of">/ 60</span><span class="sr-only"> cards</span></p>~')
+        ->and($editor)->toMatch('~<p class="dk-status" data-dk-status hidden>.*?<span data-dk-status-text></span>\s*<button type="button" class="dk-status-more" aria-expanded="false" aria-controls="dk-issues" data-dk-status-more hidden></button>\s*</p>\s*<ul class="dk-issues" id="dk-issues" data-dk-issues hidden></ul>~s')
+        ->and($editor)->toMatch('~<div class="dk-strip" aria-hidden="true"><i data-dk-strip></i></div>~');
+});
+
+it('filters the search by kind with four toggle buttons, neutral shapes and no colour per kind', function (): void {
+    $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
+
+    preg_match_all('~<button type="button" class="dk-chip" aria-pressed="(true|false)" data-dk-kind="([PTE]?)">(?:\s*<svg[^>]*aria-hidden="true".*?</svg>)?\s*([^<]+?)\s*</button>~s', $editor, $m, PREG_SET_ORDER);
+
+    expect(array_map(fn (array $chip): array => [$chip[1], $chip[2], $chip[3]], $m))->toBe([
+        ['true', '', 'All'],
+        ['false', 'P', 'Pokémon'],
+        ['false', 'T', 'Trainer'],
+        ['false', 'E', 'Energy'],
+    ]);
+});
+
+it('draws a search result as a tile: the art with a count badge, then the name, code and its own add and remove', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toMatch('~<template data-dk-tile>\s*<li class="dk-tile">\s*<div class="dk-tile-card">\s*<span class="dk-tile-art" data-dk-thumb></span>\s*<span class="dk-tile-badge" data-dk-badge hidden></span>\s*</div>~')
+        ->and($html)->toMatch('~<div class="dk-tile-cap">.*?data-dk-card-name.*?data-dk-code.*?data-dk-mark hidden.*?<button type="button" class="dk-tile-btn" data-dk-sub hidden>−</button>\s*<button type="button" class="dk-tile-btn dk-tile-btn--add" data-dk-add>\+</button>~s')
+        ->and($html)->not->toContain('data-dk-result-row');
+});
+
+it('puts the phone view switch in a bottom bar with the count, outside the tablist', function (): void {
+    $editor = editorShell((string) $this->get('/decks/abc_123-XYZ')->getContent());
+
+    expect($editor)->toMatch('~<div class="dk-ed-dock">\s*<p class="dk-dock-count"><strong data-dk-tab-count></strong><span>/60</span></p>.*?<div class="dk-ed-tabs" role="tablist" aria-label="Builder view">\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-search" aria-selected="true" aria-controls="dk-panel-search" data-dk-tab="search">Search</button>\s*<button type="button" class="dk-ed-tab" role="tab" id="dk-tab-deck" aria-selected="false" aria-controls="dk-panel-deck" data-dk-tab="deck">Deck</button>\s*</div>\s*</div>~s');
+});
+
+it('carries the copy the new editor needs', function (): void {
+    $html = (string) $this->get('/decks/abc_123-XYZ')->getContent();
+
+    expect($html)->toContain('"inDeck":"{n} in the deck"')
+        ->and($html)->toContain('"statusMore":"+{n}"')
+        ->and($html)->toContain('"moreIssues":"Show {n} more issues"')
+        ->and($html)->toContain('"suggest":["Boss\u2019s Orders","Ultra Ball","Rare Candy"]')
+        ->and($html)->not->toContain('"count":"{n} of 60 cards"');
 });
 
 it('lets the search draw more results with a button that says how many are left', function (): void {
