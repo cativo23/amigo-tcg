@@ -1,0 +1,60 @@
+/* Shared primitives (.ui-): field, notice, dialog. Tokens from revamp.css only; no raw colours. */
+
+.ui-field { display: grid; gap: 6px; }
+.ui-field__label { font-size: 13px; font-weight: 600; color: var(--color-ink-2); }
+.ui-field input,
+.ui-field select,
+.ui-field textarea {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-stock);
+  border: 1px solid var(--color-rule-2);
+  border-radius: 6px;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.ui-field input:focus-visible,
+.ui-field select:focus-visible,
+.ui-field textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ui-field__hint { margin: 0; font-size: 12px; color: var(--color-muted); }
+.ui-field__error { margin: 0; font-size: 12px; color: var(--color-danger); }
+.ui-field--invalid input,
+.ui-field--invalid select,
+.ui-field--invalid textarea { border-color: var(--color-danger); }
+
+.ui-notice {
+  padding: 10px 12px;
+  border: 1px solid var(--color-rule-2);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--color-stock);
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.ui-notice--danger { border-left-color: var(--color-danger); }
+.ui-notice--warning { border-left-color: var(--color-warning); }
+.ui-notice--info { border-left-color: var(--color-rule-2); }
+
+.ui-dialog {
+  padding: 0;
+  border: 1px solid var(--color-rule-2);
+  border-radius: 10px;
+  background: var(--color-stock);
+  color: var(--color-ink);
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+}
+.ui-dialog::backdrop { background: oklch(18% 0.006 85 / 0.5); }
+.ui-dialog__panel { display: grid; gap: 12px; padding: 16px; }
+.ui-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui-dialog__title { margin: 0; font-size: 18px; }
+.ui-dialog__close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 22px;
+  cursor: pointer;
+}
+.ui-dialog__close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

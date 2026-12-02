@@ -40,3 +40,15 @@ it('sets every page name at the masthead size, not as the hero', function (strin
     'activity heading' => ['activity.css', '.act-who'],
     'set name' => ['set.css', '.set-name'],
 ]);
+
+it('defines the danger and warning tokens for the light theme and both dark entry points', function (string $token): void {
+    $revamp = cssSource('revamp.css');
+
+    $light = Str::before($revamp, '@media (prefers-color-scheme: dark)');
+    $osDark = Str::between($revamp, "@media (prefers-color-scheme: dark) {\n  :root:not([data-theme='light']) {", "\n  }\n}");
+    $forcedDark = Str::between($revamp, ":root[data-theme='dark'] {", "\n}");
+
+    expect($light)->toMatch('/'.preg_quote($token, '/').':\s*oklch\(/')
+        ->and($osDark)->toMatch('/'.preg_quote($token, '/').':\s*oklch\(/')
+        ->and($forcedDark)->toMatch('/'.preg_quote($token, '/').':\s*oklch\(/');
+})->with(['--color-danger', '--color-warning']);

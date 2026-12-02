@@ -1,0 +1,610 @@
+// The deck builder's island: wires the server-rendered shells (/decks, /decks/{id}) to the tested modules in
+// ./decks/. The decks live in this browser, so nothing here talks to the server except the card index.
+// Every piece of text a visitor saved (a deck name) is written with textContent, never as HTML.
+import { createIndexLoader } from './decks/index-loader.js';
+import { load, update, stash, unstash, startState, shouldReloadOnStorage } from './decks/store.js';
+import { newId, createDeck, renameDeck, duplicateDeck, deleteDeck, sortedByEdit } from './decks/reducer.js';
+import { cleanName } from './decks/limits.js';
+import { deckView, findDeck, addToDeck, removeFromDeck, setQuantityIn } from './decks/editor-state.js';
+import { searchCards } from './decks/search.js';
+import { openDialog, closeDialog } from './decks/dialog.js';
+import { fill } from './decks/copy.js';
+import { editedAgo } from './decks/time.js';
+
+const IMAGE_BASE = 'https://assets.tcgdex.net/en/';
+const SAFE_IMAGE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+
+const root = document.querySelector('[data-dk-page]');
+if (root) boot(root);
+
+function boot(page) {
+    const copy = JSON.parse(page.querySelector('[data-dk-copy]').textContent);
+    const $ = (selector, within = page) => within.querySelector(selector);
+    const now = () => new Date().toISOString();
+
+    const storage = (() => {
+        try {
+            return window.localStorage;
+        } catch {
+            return null;
+        }
+    })();
+
+    // ---- the decks: what storage holds, or what is in memory when it cannot hold them
+    const first = load(storage);
+    let memory = startState(first, unstash(window));
+
+    // A hand-over means the last page could not save, so say so here as well until a save works.
+    const notices = { load: first.ok ? null : first.reason, dropped: first.ok ? first.dropped.cards + first.dropped.decks : 0, save: memory.saved ? null : (first.ok ? 'unavailable' : null), index: false };
+    const noticeBox = $('[data-dk-notices]');
+    const renderNotices = () => {
+        const keys = [];
+        if (notices.load) keys.push(notices.load);
+        else if (notices.dropped === 1) keys.push('dropped-one');
+        else if (notices.dropped > 1) keys.push('dropped-many');
+        if (notices.save && notices.save !== notices.load) keys.push(notices.save);
+        if (notices.index) keys.push('index-failed');
+
+        noticeBox.replaceChildren(...keys.map((key) => {
+            const node = $(`template[data-dk-notice="${key}"]`).content.cloneNode(true);
+            const n = node.querySelector('[data-dk-n]');
+            if (n) n.textContent = String(notices.dropped);
+
+            return node;
+        }));
+    };
+
+    /** Applies an edit to what storage holds now and keeps the in-memory copy in step. Returns whether it was saved. */
+    const commit = (change) => {
+        const result = update(storage, change, memory);
+        memory = { collection: result.collection, saved: result.saved };
+        notices.save = result.saved ? null : (result.reason === 'full' ? 'full' : 'unavailable');
+        renderNotices();
+
+        return result.saved;
+    };
+
+    const live = $('[data-dk-live]');
+    const announce = (text) => {
+        live.textContent = '';
+        requestAnimationFrame(() => { live.textContent = text; });
+    };
+
+    // ---- the card index
+    const loader = createIndexLoader((url) => fetch(url, { credentials: 'omit' }), page.dataset.indexUrl);
+    let index = null;
+    let ready = false;
+    const loadIndex = async () => {
+        notices.index = false;
+        try {
+            index = await loader.load();
+        } catch {
+            index = null;
+            notices.index = true;
+        }
+        renderNotices();
+        page.dispatchEvent(new CustomEvent('dk:index'));
+    };
+    page.addEventListener('click', (event) => {
+        if (event.target.closest('[data-dk-retry]')) loadIndex();
+    });
+
+    // ---- dialogs that rename (both pages)
+    const renameDialog = $('#dk-rename');
+    const renameForm = $('[data-dk-rename-form]', renameDialog);
+    const renameInput = $('#dk-rename-name');
+    const clearFieldError = () => {
+        const field = $('[data-dk-rename-field] .ui-field', renameDialog);
+        field.classList.remove('ui-field--invalid');
+        field.querySelector('.ui-field__error')?.remove();
+        renameInput.removeAttribute('aria-describedby');
+        renameInput.removeAttribute('aria-invalid');
+    };
+    const showFieldError = (message) => {
+        clearFieldError();
+        const field = $('[data-dk-rename-field] .ui-field', renameDialog);
+        const error = document.createElement('p');
+        error.className = 'ui-field__error';
+        error.id = 'dk-rename-name-error';
+        error.setAttribute('role', 'alert');
+        error.textContent = message;
+        field.classList.add('ui-field--invalid');
+        field.append(error);
+        renameInput.setAttribute('aria-describedby', error.id);
+        renameInput.setAttribute('aria-invalid', 'true');
+    };
+    renameInput.addEventListener('input', clearFieldError);
+    let renaming = { id: null, done: () => {} };
+    const askRename = (deck, opener, done) => {
+        renaming = { id: deck.id, done };
+        clearFieldError();
+        renameInput.value = deck.name;
+        openDialog(renameDialog, opener);
+        renameInput.focus();
+        renameInput.select();
+    };
+    renameForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const clean = cleanName(renameInput.value, '');
+        if (!clean) {
+            showFieldError(copy.nameEmpty);
+            renameInput.focus();
+
+            return;
+        }
+        commit((c) => renameDeck(c, renaming.id, clean, now()));
+        closeDialog(renameDialog);
+        renaming.done();
+    });
+
+    window.addEventListener('storage', (event) => {
+        if (event.storageArea !== storage || !shouldReloadOnStorage(event.key, ready, memory.saved)) return;
+        const again = load(storage);
+        memory = { collection: again.collection, saved: again.ok };
+        page.dispatchEvent(new CustomEvent('dk:reload'));
+    });
+
+    if (page.dataset.dkPage === 'list') list();
+    else editor();
+    ready = true;
+
+    // ================= /decks =================
+    function list() {
+        const listEl = $('[data-dk-list]');
+        const emptyEl = $('[data-dk-empty]');
+        const headNew = $('.dk-head [data-dk-new]');
+        const template = $('template[data-dk-row]');
+        const newDialog = $('#dk-new');
+        const newInput = $('#dk-new-name');
+        const deleteDialog = $('#dk-delete');
+        let deleting = null;
+
+        const status = (deck) => {
+            const span = document.createElement('span');
+            span.className = 'dk-status';
+            if (notices.index) return null;
+            if (!index) {
+                const skeleton = document.createElement('span');
+                skeleton.className = 'dk-skel';
+                skeleton.setAttribute('aria-hidden', 'true');
+                const label = document.createElement('span');
+                label.className = 'sr-only';
+                label.textContent = copy.loading;
+                span.append(skeleton, label);
+
+                return span;
+            }
+            const view = deckView(deck.cards, index.lookup);
+            if (view.legal) {
+                span.textContent = copy.legal;
+            } else {
+                span.classList.add('dk-status--fix');
+                span.textContent = fill(copy.toFix, { n: view.issues.length });
+            }
+
+            return span;
+        };
+
+        const rowFor = (deck) => {
+            const li = template.content.firstElementChild.cloneNode(true);
+            li.dataset.id = deck.id;
+            const name = $('[data-dk-name]', li);
+            name.textContent = deck.name;
+            name.href = `${page.dataset.editorBase}/${encodeURIComponent(deck.id)}`;
+            const total = deck.cards.reduce((n, e) => n + e.q, 0);
+            $('[data-dk-cards]', li).textContent = fill(total === 1 ? copy.cardCount.one : copy.cardCount.other, { n: total });
+            $('[data-dk-edited]', li).textContent = fill(copy.edited, { time: editedAgo(deck.updatedAt) });
+            const slot = $('[data-dk-status]', li);
+            const next = status(deck);
+            if (next) slot.replaceWith(next);
+            else slot.remove();
+
+            return li;
+        };
+
+        const render = () => {
+            const decks = sortedByEdit(memory.collection);
+            headNew.hidden = decks.length === 0;
+            emptyEl.hidden = decks.length > 0;
+            listEl.hidden = decks.length === 0;
+            listEl.replaceChildren(...decks.map(rowFor));
+            document.title = copy.title;
+        };
+        render();
+        loadIndex();
+        page.addEventListener('dk:index', render);
+        page.addEventListener('dk:reload', render);
+
+        const focusRow = (id, selector) => (listEl.querySelector(`li[data-id="${CSS.escape(id)}"] ${selector}`) ?? headNew)?.focus();
+
+        page.addEventListener('click', (event) => {
+            const openNew = event.target.closest('[data-dk-new]');
+            if (openNew) {
+                newInput.value = copy.newDeckName;
+                openDialog(newDialog, openNew);
+                newInput.focus();
+                newInput.select();
+
+                return;
+            }
+            const row = event.target.closest('li[data-id]');
+            if (!row) return;
+            const deck = findDeck(memory.collection, row.dataset.id);
+            if (!deck.found) return;
+
+            if (event.target.closest('[data-dk-rename]')) {
+                askRename(deck.deck, event.target.closest('button'), () => {
+                    render();
+                    announce(copy.announce.renamed);
+                    focusRow(deck.deck.id, '[data-dk-rename]');
+                });
+            } else if (event.target.closest('[data-dk-duplicate]')) {
+                commit((c) => duplicateDeck(c, deck.deck.id, newId(), now()));
+                render();
+                announce(copy.announce.duplicated);
+                focusRow(deck.deck.id, '[data-dk-duplicate]');
+            } else if (event.target.closest('[data-dk-delete]')) {
+                deleting = deck.deck.id;
+                $('[data-dk-delete-name]', deleteDialog).textContent = deck.deck.name;
+                openDialog(deleteDialog, event.target.closest('button'));
+            }
+        });
+
+        $('[data-dk-new-form]', newDialog).addEventListener('submit', (event) => {
+            event.preventDefault();
+            const id = newId();
+            commit((c) => createDeck(c, { id, name: cleanName(newInput.value, copy.newDeckName) }, now()));
+            closeDialog(newDialog);
+            // Storage that cannot keep the deck still has to reach the editor page: hand it over.
+            if (!memory.saved) stash(window, memory.collection);
+            window.location.assign(`${page.dataset.editorBase}/${encodeURIComponent(id)}`);
+        });
+
+        $('[data-dk-delete-confirm]', deleteDialog).addEventListener('click', () => {
+            const rows = [...listEl.querySelectorAll('li[data-id]')];
+            const at = rows.findIndex((r) => r.dataset.id === deleting);
+            commit((c) => deleteDeck(c, deleting));
+            closeDialog(deleteDialog);
+            render();
+            announce(copy.announce.deleted);
+            const remaining = [...listEl.querySelectorAll('li[data-id]')];
+            (remaining[Math.min(at, remaining.length - 1)]?.querySelector('[data-dk-name]') ?? $('[data-dk-new]:not([hidden])'))?.focus();
+        });
+    }
+
+    // ================= /decks/{id} =================
+    function editor() {
+        const id = page.dataset.deckId;
+        const missing = $('[data-dk-missing]');
+        const editorEl = $('[data-dk-editor]');
+        const title = $('[data-dk-title]');
+        const count = $('[data-dk-count]');
+        const tabCount = $('[data-dk-tab-count]');
+        const ed = $('[data-dk-ed]');
+        const input = $('#dk-q');
+        const results = $('[data-dk-results]');
+        const flash = $('[data-dk-flash]');
+        const checkEl = $('[data-dk-check]');
+        const issuesEl = $('[data-dk-issues]');
+        const groupsEl = $('[data-dk-groups]');
+        const emptyEl = $('[data-dk-empty]');
+        const resultTemplate = $('template[data-dk-result-row]');
+        const deckTemplate = $('template[data-dk-deck-row]');
+        const groupTemplate = $('template[data-dk-group]');
+        let query = '';
+        let foundTimer = null;
+        let focusSpec = null;
+
+        const thumb = (el, card) => {
+            el.replaceChildren();
+            if (card?.i && SAFE_IMAGE.test(card.i)) {
+                const img = document.createElement('img');
+                img.alt = '';
+                img.loading = 'lazy';
+                img.src = `${IMAGE_BASE}${card.i}/low.webp`;
+                img.addEventListener('error', () => {
+                    img.remove();
+                    el.textContent = copy.noImage;
+                });
+                el.append(img);
+            } else {
+                el.textContent = copy.noImage;
+            }
+        };
+        const markAndCode = (li, card, entry) => {
+            $('[data-dk-code]', li).textContent = `${entry.s} ${entry.c}`;
+            const mark = $('[data-dk-mark]', li);
+            if (card?.m) {
+                mark.textContent = card.m;
+                mark.hidden = false;
+            }
+        };
+        const skeleton = () => {
+            const wrap = document.createElement('div');
+            wrap.setAttribute('aria-hidden', 'true');
+            for (let i = 0; i < 3; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'dk-ed-skel';
+                wrap.append(bar);
+            }
+            const label = document.createElement('p');
+            label.className = 'sr-only';
+            label.textContent = copy.loading;
+
+            return [wrap, label];
+        };
+        const say = (message) => {
+            flash.replaceChildren();
+            if (!message) return;
+            const note = document.createElement('div');
+            note.className = 'ui-notice ui-notice--warning';
+            note.setAttribute('role', 'status');
+            note.textContent = message;
+            flash.append(note);
+        };
+        const blockedMessage = (blocked, card) => fill(copy.blocked[blocked], { name: card?.n ?? '' });
+
+        const deckRow = (entry, card) => {
+            const li = deckTemplate.content.firstElementChild.cloneNode(true);
+            li.dataset.key = `${entry.s}|${entry.c}`;
+            const label = card ? card.n : `${entry.s} ${entry.c}`;
+            $('[data-dk-card-name]', li).textContent = label;
+            markAndCode(li, card, entry);
+            thumb($('[data-dk-thumb]', li), card);
+            if (card) {
+                const qty = $('[data-dk-qty-input]', li);
+                qty.value = String(entry.q);
+                qty.setAttribute('aria-label', fill(copy.copiesOf, { name: label }));
+                $('[data-dk-minus]', li).setAttribute('aria-label', fill(copy.removeOne, { name: label }));
+                $('[data-dk-plus]', li).setAttribute('aria-label', fill(copy.addOne, { name: label }));
+            } else {
+                $('[data-dk-qty]', li).hidden = true;
+                const note = $('[data-dk-gone-note]', li);
+                note.textContent = copy.unavailableCard;
+                note.hidden = false;
+                li.classList.add('dk-ed-gone');
+                const remove = $('[data-dk-remove]', li);
+                remove.textContent = copy.remove;
+                remove.setAttribute('aria-label', fill(copy.removeUnavailable, { name: label }));
+                remove.hidden = false;
+            }
+
+            return li;
+        };
+
+        const renderDeck = (deck) => {
+            if (notices.index) {
+                checkEl.hidden = true;
+                groupsEl.replaceChildren();
+                emptyEl.hidden = true;
+                count.textContent = '';
+                tabCount.textContent = '';
+
+                return;
+            }
+            if (!index) {
+                checkEl.hidden = true;
+                groupsEl.replaceChildren(...skeleton());
+                emptyEl.hidden = true;
+                const total = deck.cards.reduce((n, e) => n + e.q, 0);
+                count.textContent = fill(copy.count, { n: total });
+                tabCount.textContent = String(total);
+
+                return;
+            }
+
+            const view = deckView(deck.cards, index.lookup);
+            count.textContent = fill(copy.count, { n: view.total });
+            tabCount.textContent = String(view.total);
+            emptyEl.hidden = deck.cards.length > 0;
+
+            checkEl.hidden = deck.cards.length === 0;
+            let issues;
+            if (view.issues.length) {
+                issues = document.createElement('ul');
+                for (const issue of view.issues) {
+                    const item = document.createElement('li');
+                    item.textContent = issue.message;
+                    issues.append(item);
+                }
+            } else {
+                issues = document.createElement('p');
+                issues.textContent = copy.legal;
+            }
+            issuesEl.replaceChildren(issues);
+
+            const groups = [['P', view.sorted.pokemon], ['T', view.sorted.trainer], ['E', view.sorted.energy], ['gone', view.sorted.unavailable]];
+            groupsEl.replaceChildren(...groups.filter(([, entries]) => entries.length).map(([kind, entries]) => {
+                const group = groupTemplate.content.firstElementChild.cloneNode(true);
+                $('[data-dk-group-name]', group).textContent = copy.groups[kind];
+                $('[data-dk-group-count]', group).textContent = String(entries.reduce((n, e) => n + e.q, 0));
+                $('[data-dk-group-list]', group).replaceChildren(...entries.map((entry) => deckRow(entry, index.lookup(entry.s, entry.c))));
+
+                return group;
+            }));
+        };
+
+        const renderResults = () => {
+            if (notices.index) {
+                results.replaceChildren();
+
+                return;
+            }
+            if (!index) {
+                results.replaceChildren(...skeleton());
+
+                return;
+            }
+            if (query.trim() === '') {
+                const hint = document.createElement('p');
+                hint.className = 'dk-ed-hint';
+                hint.textContent = copy.typePrompt;
+                results.replaceChildren(hint);
+
+                return;
+            }
+            const found = searchCards(index.cards, query);
+            if (!found.length) {
+                const none = document.createElement('p');
+                none.className = 'dk-ed-hint';
+                none.textContent = fill(copy.noMatch, { query: query.trim() });
+                results.replaceChildren(none);
+
+                return;
+            }
+            const ul = document.createElement('ul');
+            ul.className = 'dk-ed-results';
+            for (const card of found) {
+                const li = resultTemplate.content.firstElementChild.cloneNode(true);
+                li.dataset.s = card.s;
+                li.dataset.c = card.c;
+                $('[data-dk-card-name]', li).textContent = card.n;
+                markAndCode(li, card, card);
+                thumb($('[data-dk-thumb]', li), card);
+                const add = $('[data-dk-add]', li);
+                add.textContent = copy.add;
+                add.setAttribute('aria-label', fill(copy.addLabel, { name: card.n, set: card.s, number: card.c }));
+                ul.append(li);
+            }
+            const status = document.createElement('p');
+            status.className = 'sr-only';
+            status.setAttribute('role', 'status');
+            results.replaceChildren(status, ul);
+            clearTimeout(foundTimer);
+            foundTimer = setTimeout(() => { status.textContent = fill(copy.found, { n: found.length }); }, 400);
+        };
+
+        const restoreFocus = () => {
+            if (!focusSpec) return;
+            const { key, kind, at } = focusSpec;
+            focusSpec = null;
+            const rows = [...groupsEl.querySelectorAll('li[data-key]')];
+            const row = rows.find((r) => r.dataset.key === key) ?? rows[Math.min(at, rows.length - 1)];
+            const selector = { plus: '[data-dk-plus]', minus: '[data-dk-minus]', input: '[data-dk-qty-input]', remove: '[data-dk-remove]' }[kind];
+            // A neighbour row may not have the same control (an unavailable card has no quantity), and a hidden
+            // control cannot take focus, so land on the first one that is actually shown.
+            const candidates = row ? [selector, '[data-dk-plus]', '[data-dk-remove]'].map((s) => row.querySelector(s)) : [];
+            (candidates.find((el) => el && el.getClientRects().length) ?? input).focus();
+        };
+
+        // The result list does not depend on the deck, so an edit leaves it alone: rebuilding it would drop the
+        // focus from the Add button just pressed and announce the result count again.
+        const render = ({ results: rebuildResults = true } = {}) => {
+            const deck = findDeck(memory.collection, id);
+            missing.hidden = deck.found;
+            editorEl.hidden = !deck.found;
+            if (!deck.found) {
+                document.title = $('h1', missing).textContent + copy.titleSuffix;
+
+                return;
+            }
+            title.textContent = deck.deck.name;
+            document.title = deck.deck.name + copy.titleSuffix;
+            input.disabled = !index;
+            renderDeck(deck.deck);
+            if (rebuildResults) renderResults();
+            restoreFocus();
+        };
+        render();
+        loadIndex();
+        page.addEventListener('dk:index', () => render());
+        page.addEventListener('dk:reload', () => render());
+
+        const rowFocus = (li, kind) => {
+            const rows = [...groupsEl.querySelectorAll('li[data-key]')];
+            focusSpec = { key: li.dataset.key, kind, at: rows.indexOf(li) };
+        };
+        const afterEdit = (saved, blockedMessageText) => {
+            say(blockedMessageText ?? '');
+            // "Deck saved" would contradict the notice that nothing was kept.
+            if (blockedMessageText || saved) announce(blockedMessageText ?? copy.saved);
+            render({ results: false });
+        };
+        const add = (card, li = null) => {
+            let blocked;
+            const saved = commit((c) => {
+                const result = addToDeck(c, id, card, index.lookup, now());
+                blocked = result.blocked;
+
+                return result.collection;
+            });
+            if (li) rowFocus(li, 'plus');
+            afterEdit(saved, blocked ? blockedMessage(blocked, card) : null);
+        };
+
+        page.addEventListener('click', (event) => {
+            const tab = event.target.closest('[data-dk-tab]');
+            if (tab) {
+                ed.dataset.tab = tab.dataset.dkTab;
+                page.querySelectorAll('[data-dk-tab]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+
+                return;
+            }
+            if (event.target.closest('[data-dk-rename]')) {
+                const deck = findDeck(memory.collection, id);
+                if (deck.found) askRename(deck.deck, event.target.closest('button'), () => { render(); announce(copy.saved); });
+
+                return;
+            }
+            if (!index) return;
+            const result = event.target.closest('li[data-s]');
+            if (result && event.target.closest('[data-dk-add]')) {
+                const card = index.lookup(result.dataset.s, result.dataset.c);
+                if (card) add(card);
+
+                return;
+            }
+            const li = event.target.closest('li[data-key]');
+            if (!li) return;
+            const [s, c] = li.dataset.key.split('|');
+            if (event.target.closest('[data-dk-plus]')) {
+                const card = index.lookup(s, c);
+                if (card) add(card, li);
+            } else if (event.target.closest('[data-dk-minus]')) {
+                rowFocus(li, 'minus');
+                afterEdit(commit((all) => removeFromDeck(all, id, s, c, now())), null);
+            } else if (event.target.closest('[data-dk-remove]')) {
+                rowFocus(li, 'remove');
+                afterEdit(commit((all) => removeFromDeck(all, id, s, c, now(), { all: true })), null);
+            }
+        });
+
+        page.addEventListener('change', (event) => {
+            const field = event.target.closest('[data-dk-qty-input]');
+            const li = field?.closest('li[data-key]');
+            if (!li || !index) return;
+            const [s, c] = li.dataset.key.split('|');
+            const wanted = Number.parseInt(field.value, 10);
+            if (Number.isNaN(wanted)) {
+                render();
+
+                return;
+            }
+            let blocked;
+            let final;
+            const saved = commit((all) => {
+                const result = setQuantityIn(all, id, s, c, wanted, index.lookup, now());
+                blocked = result.blocked;
+                final = result.collection.decks.find((d) => d.id === id)?.cards.find((e) => e.s === s && e.c === c)?.q ?? 0;
+
+                return result.collection;
+            });
+            rowFocus(li, 'input');
+            const card = index.lookup(s, c);
+            afterEdit(saved, blocked ? fill(copy.setTo, { q: final, reason: blockedMessage(blocked, card) }) : null);
+        });
+
+        input.addEventListener('input', () => {
+            query = input.value;
+            renderResults();
+        });
+
+        $('[data-dk-tab-count]').closest('[role="tablist"]').addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            const tabs = [...page.querySelectorAll('[data-dk-tab]')];
+            const next = tabs[(tabs.indexOf(document.activeElement) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+            next?.focus();
+            next?.click();
+        });
+    }
+}

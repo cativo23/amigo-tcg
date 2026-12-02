@@ -66,11 +66,6 @@ collection (D4); a deck card **can later be linked to a collection card**
 (D17), which needs the Decklist-index to catalogue mapping and is not in this
 phase (the deck tables reserve nothing for it).
 
-3. **The deck builder.** `L` — Livewire pages `/decks` and `/decks/{id}` plus a
-   JS island that holds the same rules; edits a 60-card deck smoothly, stored in
-   the browser without an account (D9), on Vault's tokens (D7), with the shared
-   `x-ui.*` primitives decks need (D18). Replaces the `gallery.decks` wiring of
-   the `features.decks` flag (D22).
 4. **Sync and PTCGL text.** `M–L` — decks sync with an account (ask once at
    login, union, no silent loss, D19); PTCGL import and export with no silent
    losses. ✋ Carlos supplies one fresh native PTCGL export before this part

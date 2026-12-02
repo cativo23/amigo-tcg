@@ -39,6 +39,8 @@ page-scoped values.
   --color-stock:      oklch(98.2% 0.007 90); /* raised card-stock: sheets, tags, slips */
   --color-flat:       oklch(52% 0.008 85);   /* neutral price text (flat); dark enough for 11px type to pass AA on stock */
   --color-drop:       oklch(50% 0.16 8);     /* price FALL text and chart line only; never a fill or frame; not --danger. 6.2:1 on stock; hue 8 is about 21 degrees off --danger (hue 29) */
+  --color-danger:     oklch(50% 0.17 29);    /* destructive actions and validation errors only, as text or icon; 5.5:1 on paper and stock */
+  --color-warning:    oklch(48% 0.10 70);    /* "this needs a look" states only, as text or icon; 5.6:1 on paper and stock */
   --color-rule:       oklch(18% 0.006 85 / .14); /* hairline dividers only */
   --color-rule-2:     oklch(18% 0.006 85 / .32); /* stronger rule: tabs, tag outlines */
   --color-accent:     oklch(70% 0.16 155);   /* the ONE accent: price up (fills, dots) */
@@ -75,6 +77,7 @@ page-scoped values.
   --color-rule: oklch(95% .012 85 / .14);  --color-rule-2: oklch(95% .012 85 / .30);
   --color-accent-deep: oklch(82% .17 155);  --color-focus: oklch(82% .17 155);
   --color-drop: oklch(76% .13 8);    /* 6.6:1 on dark stock; about 20 degrees off dark --danger */
+  --color-danger: oklch(72% .15 29);  --color-warning: oklch(80% .13 78);   /* both pass AA on dark stock */
   --color-binder-page: oklch(23.5% .006 85);   /* plus the plastic and shadow tokens, retuned for dark */
 }
 ```
@@ -102,8 +105,8 @@ cool grey (oklch 42% L light / 76% dark, chroma .01, hue 260).
 - **One accent, for price semantics.** `--color-accent` (green) means "price trending up" — fills and dots; `--color-accent-deep` is the same green as text (the pure accent fails contrast as type). A rise gets `▲`, a fall gets `▼` and a flat price (`±$0.00`) stays in `--color-flat` with no glyph. Direction is the only thing colour says about a price. No comparable price → show nothing.
 - **`--color-drop` is the one token for a falling price**, under four limits: (1) it colours movement figures, the movers block and the chart line and area when the range ended lower; never a fill, tile frame or background. (2) It always comes with `▼` and the minus sign, so colour is never the only cue. (3) It is a token distinct from the destructive and validation red (`--danger`, legacy), so delete and error keep their own meaning; it needs AA contrast at 11 px on `--color-stock` in both themes. (4) **Every** fall gets it, with no size threshold: size is the movers block's job. This is not a price-driven accent (see the rejected list): it says which way a price moved, never how big or how expensive it is.
 - **Bounded non-price uses of green**, and no others: the focus ring (`--color-focus`), the underline on the current nav item (`--color-accent`), the 2px hairline under the wordmark in emails, and the dot in the brand mark.
-- **Red (danger) is a separate, narrow exception:** destructive actions (delete) and validation errors only — never price direction, never decorative, never a second accent. "This number went down" is `--color-drop`, not red. The binder sheet defines no red token yet; owner pages use legacy `--danger`.
-- **Amber (warning) is a third, equally narrow exception:** "this needs a look" states only (the needs-variant-review flag). It is not "destructive" or "failed" — sharing red with Delete blurred that difference. Never for destructive actions, price direction, or per-category colour (that reintroduces the rejected per-type accents). Owner pages use legacy `--warning`.
+- **Red (danger) is a separate, narrow exception:** destructive actions (delete) and validation errors only — never price direction, never decorative, never a second accent. "This number went down" is `--color-drop`, not red. On the binder system it is `--color-danger`, as text or icon (never a fill: a destructive confirm button is outlined); owner pages still use legacy `--danger` until they move.
+- **Amber (warning) is a third, equally narrow exception:** "this needs a look" states only (the needs-variant-review flag). It is not "destructive" or "failed" — sharing red with Delete blurred that difference. Never for destructive actions, price direction, or per-category colour (that reintroduces the rejected per-type accents). On the binder system it is `--color-warning`, as text or icon: the deck list's "{n} to fix" uses it, while a legal deck is plain ink (green stays price-only). Owner pages still use legacy `--warning`.
 
 ### Brand
 **Wordmark** (brand AMIGO TCG, text only, no asset). Display face (Anybody, `wdth` about 78, weight 800, capitals, tracking +0.015em): **AMIGO** at full weight in ink, **TCG** lighter in `--color-muted`, then the green dot. No descriptor line. The text comes from `config('brand.name')` and `<x-brand.wordmark>`. Never put a game's name in the wordmark. The email layout keeps a text wordmark with hex values and its 2px green hairline.
@@ -140,6 +143,8 @@ Totals render a currency → amount map (`<x-value-totals>`): first entry big, t
 - Primary action: the whole card is the link target.
 - Controls are pills (`--radius-pill`); a segmented control's active state is a filled ink pill with stock text (`aria-pressed`).
 - Tabs are divider tabs (`--radius-tab`, `--color-rule-2` edge): real `tablist`/`tab` controls with manual activation (arrows move focus, Enter or Space selects).
+- Shared form and feedback primitives live in `resources/views/components/ui/` (`x-ui.field`, `x-ui.dialog`, `x-ui.notice`) with their styles in `resources/css/ui.css`. A notice is `role="alert"` for the danger tone and `role="status"` otherwise; an unknown tone falls back to info. Admin pages reuse them (Phase 10) instead of the legacy `x-*` form components.
+- Two dialog mechanisms exist and each stays with its surface. The legacy owner screens use the Alpine `focusTrap` component (`resources/js/app.js`). Public pages with no Alpine use `x-ui.dialog`, a native `<dialog>` opened with `showModal()`: Tab stays inside, Escape closes, a click on the backdrop or the close control closes, and focus returns to the control that opened it.
 - Focus: `outline: 2px solid var(--color-focus)`, offset 3px by default (6px on cards, inside on tabs) — the same treatment as hover, so keyboard users get full parity.
 
 ## Binder primitives (public pages)
@@ -198,8 +203,9 @@ Every email renders through `resources/views/mail/layouts/branded.blade.php` (pl
 - `/{u}` — the collection: every owned card, set divider tabs, search, sort.
 - `/{u}/sets` — the Sets list. `/{u}/activity` — the history.
 - `/{u}/{set}` — the set page: owned cards, plus opt-in missing pockets. `/{u}/{set}/{number}` — the card page.
+- `/decks` — the deck list. `/decks/{id}` — the deck editor. Both are shells for the visitor's own decks, saved in the browser; they need no account, and answer 404 while `features.decks` is off. `/decks/index.json` is the static Standard card index the builder reads.
 - Two permanent redirects (301): `/{u}/gallery` → `/{u}`, and `/{u}/movimientos` → `/{u}/activity`.
-- Nav is the wordmark, then Collection · Sets · Activity, always all three linked on a collector's pages, with the theme toggle at the right; **Decks** joins them when the first deck page ships (Phase 4), not before. The landing has the bare bar. The owner also sees "Manage collection" (`/admin`).
+- Nav is the wordmark, then Collection · Sets · Activity, always all three linked on a collector's pages, with the theme toggle at the right; **Decks** follows them whenever the deck builder is on (`features.decks`) and links to the deck list; it is marked current on `/decks` and `/decks/{id}`, and absent while the flag is off. The landing has the bare bar. The owner also sees "Manage collection" (`/admin`).
 - Owner and platform screens (`/admin…`, `/staff…`, `/profile`), auth and the legal pages (`/privacy`, `/terms`) are the Legacy surface.
 
 ## Language
