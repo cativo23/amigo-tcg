@@ -24,7 +24,7 @@ function readDeck(raw, tally) {
 }
 
 /** Reads stored text through the collection rules. Same result shape as load, minus the storage failure. */
-function parse(raw) {
+export function parse(raw) {
     let parsed;
     try {
         parsed = JSON.parse(raw);
