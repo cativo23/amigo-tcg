@@ -84,13 +84,34 @@ export function mergeAccount(serverDecks, cache) {
 }
 
 /**
- * @param {{ fetch: typeof fetch, csrf: string, base: string }} options base is the /decks URL
+ * Another tab of the same account wrote the cache. Its state is taken, except for this tab's own unsent edits:
+ * a deck this tab still has to save keeps this tab's version, a deck it still has to delete stays out, and both
+ * queues are kept, so neither tab's edits are lost.
  */
-export function createAccountClient({ fetch: fetchFn, csrf, base }) {
+export function mergeCaches(mine, theirs) {
+    const own = new Map(mine.collection.decks.map((d) => [d.id, d]));
+    const waiting = mine.pending.save.filter((id) => own.has(id));
+    const gone = new Set(mine.pending.del);
+
+    const decks = theirs.collection.decks.filter((d) => !gone.has(d.id)).map((d) => (waiting.includes(d.id) ? own.get(d.id) : d));
+    const present = new Set(decks.map((d) => d.id));
+    for (const id of waiting) if (!present.has(id)) decks.push(own.get(id));
+
+    return { collection: { ...theirs.collection, decks }, pending: addPending(theirs.pending, { save: waiting, del: [...gone] }) };
+}
+
+/**
+ * @param {{ fetch: typeof fetch, csrf: string, base: string, timeoutMs?: number }} options base is the /decks URL;
+ *   a request still open after timeoutMs is given up and counts as no connection
+ */
+export function createAccountClient({ fetch: fetchFn, csrf, base, timeoutMs = 15000 }) {
     const call = async (method, path, body) => {
+        const abort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), timeoutMs);
         try {
             const response = await fetchFn(`${base}/${path}`, {
                 method,
+                signal: abort.signal,
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
                 body: body === undefined ? undefined : JSON.stringify(body),
@@ -105,6 +126,8 @@ export function createAccountClient({ fetch: fetchFn, csrf, base }) {
             return { ok: response.ok, status: response.status, data };
         } catch {
             return { ok: false, status: 0, data: null };
+        } finally {
+            clearTimeout(timer);
         }
     };
     const path = (id) => `${encodeURIComponent(id)}.json`;

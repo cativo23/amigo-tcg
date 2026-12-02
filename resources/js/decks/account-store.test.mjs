@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cacheKey, readCache, writeCache, diffDecks, addPending, mergeAccount, flush, createAccountClient } from './account-store.js';
+import { cacheKey, readCache, writeCache, diffDecks, addPending, mergeAccount, mergeCaches, flush, createAccountClient } from './account-store.js';
 
 const memory = (initial = {}) => {
     const data = { ...initial };
@@ -134,4 +134,21 @@ test('a pending save for a deck no longer in the collection is dropped from the 
 
     assert.equal(calls.length, 0);
     assert.deepEqual(result.pending, noPending());
+});
+
+test('another tab\'s cache is merged, not adopted: this tab\'s unsent edits survive and both queues are kept', () => {
+    const mine = { collection: { version: 1, decks: [deck('a', { name: 'Mine, unsent' }), deck('b'), deck('gone')] }, pending: { save: ['a'], del: ['x'] } };
+    const theirs = { collection: { version: 1, decks: [deck('a'), deck('b', { name: 'Theirs, unsent' }), deck('x'), deck('new')] }, pending: { save: ['b', 'new'], del: [] } };
+
+    const merged = mergeCaches(mine, theirs);
+
+    assert.deepEqual(merged.collection.decks.map((d) => [d.id, d.name]), [['a', 'Mine, unsent'], ['b', 'Theirs, unsent'], ['new', 'Deck new']]);
+    assert.deepEqual(merged.pending, { save: ['b', 'new', 'a'], del: ['x'] });
+});
+
+test('a request that never answers is given up after the timeout and counts as offline', async () => {
+    const hanging = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
+    const api = createAccountClient({ fetch: hanging, csrf: 't', base: '/decks', timeoutMs: 20 });
+
+    assert.deepEqual(await api.list(), { ok: false, status: 0, data: null });
 });

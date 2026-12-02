@@ -14,8 +14,8 @@ import { fill } from './decks/copy.js';
 import { editedAgo } from './decks/time.js';
 import { parseImport, importSummary, exportText } from './decks/ptcgl.js';
 import { previewRows } from './decks/import-view.js';
-import { readCache, writeCache, diffDecks, addPending, mergeAccount, flush, createAccountClient, cacheKey } from './decks/account-store.js';
-import { promptFor, onDeviceOnly, keep, afterAdd, clearAccountCaches, syncPayload } from './decks/sync.js';
+import { readCache, writeCache, diffDecks, addPending, mergeAccount, mergeCaches, flush, createAccountClient, cacheKey } from './decks/account-store.js';
+import { promptFor, onDeviceOnly, keep, afterAdd, syncPayload } from './decks/sync.js';
 
 const IMAGE_BASE = 'https://assets.tcgdex.net/en/';
 const SAFE_IMAGE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
@@ -36,8 +36,9 @@ function boot(page) {
         }
     })();
 
+    // Signed out, the account caches are left alone here: only the page after an explicit logout clears them
+    // (app.js), so an expired session keeps the edits still waiting to be sent.
     const user = page.dataset.account || null;
-    if (!user) clearAccountCaches(storage);
 
     // ---- the decks: what storage holds, or what is in memory when it cannot hold them. Signed in: the account
     // cache, until the account itself has answered.
@@ -305,11 +306,16 @@ function boot(page) {
     window.addEventListener('storage', (event) => {
         if (event.storageArea !== storage) return;
         if (user) {
-            // Another tab of this account changed the cache; take it unless this tab is sending right now.
-            if (event.key === cacheKey(user) && !pushing) {
-                const again = readCache(storage, user);
-                memory = { collection: again.collection, saved: true };
-                pending = again.pending;
+            // Another tab of this account changed the cache: merge it, keeping this tab's unsent edits. A push in
+            // flight re-queues anything that changed under it (push() diffs what it sent against memory).
+            if (event.key === cacheKey(user)) {
+                const theirs = readCache(storage, user);
+                const merged = mergeCaches({ collection: memory.collection, pending }, theirs);
+                memory = { collection: merged.collection, saved: true };
+                pending = merged.pending;
+                // Write back only what the other tab lacks, so two tabs never echo the same state at each other.
+                if (JSON.stringify(merged) !== JSON.stringify(theirs)) saveCache();
+                if (pending.save.length || pending.del.length) schedulePush();
                 page.dispatchEvent(new CustomEvent('dk:reload'));
             }
 
