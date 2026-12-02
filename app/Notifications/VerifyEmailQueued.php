@@ -16,4 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 final class VerifyEmailQueued extends VerifyEmail implements ShouldQueue
 {
     use Queueable;
+
+    /** A member who deleted the account before the send needs no email. */
+    public bool $deleteWhenMissingModels = true;
 }
