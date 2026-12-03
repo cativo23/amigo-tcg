@@ -157,14 +157,14 @@ test('a member who loses the permission cannot act through a page already open',
 test('decisions of the last 90 days are listed with who to email, and can be marked notified', function () {
     $item = queuedCopy();
     $recent = queuedReport($item, ['reporter_email' => 'first@example.com', 'resolved_at' => now()->subDays(2), 'resolution' => 'removed']);
-    $old = queuedReport(queuedCopy('old.jpg', 'LP'), ['note' => 'ancient note', 'resolved_at' => now()->subDays(91), 'resolution' => 'dismissed']);
+    $old = queuedReport(queuedCopy('old.jpg', 'LP'), ['reporter_email' => 'ancient@example.com', 'resolved_at' => now()->subDays(91), 'resolution' => 'dismissed']);
     $staff = moderator();
 
     $component = Livewire::actingAs($staff)->test(PhotoReports::class)
         ->assertSee('Decided')
         ->assertSee('first@example.com')
         ->assertSee('Removed')
-        ->assertDontSee('ancient note');
+        ->assertDontSee('ancient@example.com');
 
     $component->call('toggleNotified', $recent->id);
     expect($recent->fresh()->notified_at)->not->toBeNull();
@@ -187,4 +187,26 @@ test('the staff navigation links to the queue with the open count, only for mode
 
     $this->actingAs(moderator())->get('/profile')->assertSee('Reports (2)');
     $this->actingAs(User::factory()->create())->get('/profile')->assertDontSee('Reports (');
+});
+
+test('removing a copy that is already gone tells staff and does not throw', function () {
+    $item = queuedCopy();
+    queuedReport($item);
+    $component = Livewire::actingAs(moderator())->test(PhotoReports::class)->call('confirmRemove', $item->id);
+
+    $item->delete();
+
+    $component->call('remove')->assertHasNoErrors()->assertSee('That photo is already gone with its copy.');
+});
+
+test('removing a photo the owner already took off closes its reports without a removal record', function () {
+    $item = queuedCopy();
+    $report = queuedReport($item);
+    $component = Livewire::actingAs(moderator())->test(PhotoReports::class)->call('confirmRemove', $item->id);
+
+    $item->update(['photo_path' => null]);
+
+    $component->call('remove')->assertHasNoErrors()->assertSee('The owner had already removed that photo');
+    expect($report->fresh()->resolution)->toBe('dismissed')
+        ->and(ModerationAction::count())->toBe(0);
 });
