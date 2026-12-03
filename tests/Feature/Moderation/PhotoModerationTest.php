@@ -170,3 +170,16 @@ test('a decision leaves earlier decided reports as they were', function () {
 
     expect($earlier->fresh()->resolution)->toBe('dismissed');
 });
+
+test('removing a replaced photo decides only the reports about it and leaves the ones about the earlier photo open', function () {
+    Storage::disk('collection-photos')->put('new.jpg', 'bytes');
+    $item = reportedCopy('old.jpg');
+    $aboutOld = reportOn($item);
+    $item->update(['photo_path' => 'new.jpg']);
+    $aboutNew = reportOn($item->fresh());
+
+    expect(app(PhotoModeration::class)->remove($item->fresh(), User::factory()->create()))->toBeTrue();
+
+    expect($aboutNew->fresh()->resolution)->toBe('removed')
+        ->and($aboutOld->fresh()->resolved_at)->toBeNull();
+});

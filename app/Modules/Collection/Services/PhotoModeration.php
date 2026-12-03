@@ -22,9 +22,11 @@ use Illuminate\Support\Facades\Storage;
 final class PhotoModeration
 {
     /**
-     * Removes the photo the open reports are about. Returns false, and
-     * changes nothing, when the copy now carries a different photo (or none)
-     * than every open report saw: removing would hit a photo nobody reported.
+     * Removes the copy's current photo and decides the open reports about
+     * it. Returns false, and changes nothing, when no open report is about
+     * the current photo (it was replaced after every report, or cleared):
+     * removing would hit a photo nobody reported. Reports about an earlier
+     * photo stay open for staff to dismiss.
      */
     public function remove(CollectionItem $item, User $actor): bool
     {
@@ -37,7 +39,7 @@ final class PhotoModeration
 
             $path = (string) $locked->photo_path;
             $locked->update(['photo_path' => null]);
-            $this->decide($locked, $actor, PhotoReport::REMOVED);
+            $this->decide($locked, $actor, PhotoReport::REMOVED, $path);
 
             ModerationAction::create([
                 'actor_id' => $actor->id,
@@ -69,9 +71,10 @@ final class PhotoModeration
             && $item->photoReports()->open()->where('photo_path', $item->photo_path)->exists();
     }
 
-    private function decide(CollectionItem $item, User $actor, string $resolution): void
+    /** Decides the open reports on the copy, or only those about `$photoPath` when given. */
+    private function decide(CollectionItem $item, User $actor, string $resolution, ?string $photoPath = null): void
     {
-        $item->photoReports()->open()->update([
+        $item->photoReports()->open()->when($photoPath !== null, fn ($q) => $q->where('photo_path', $photoPath))->update([
             'resolved_at' => now(),
             'resolved_by' => $actor->id,
             'resolution' => $resolution,
