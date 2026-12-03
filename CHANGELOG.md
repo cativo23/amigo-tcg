@@ -22,6 +22,9 @@ All notable changes to this project are documented here. Format follows
   dismissed. Decisions stay listed for 90 days with a Notified mark for the
   emails staff send by hand. Each new report is announced on the Discord
   alerts channel, with no personal data.
+- Card photos can be at most 10,000 pixels on each side, on the add screen
+  and in the card editor; a larger one is refused with that limit named and
+  nothing is saved. Photos from 50 and 64 megapixel phones still fit.
 
 ### Changed
 
@@ -35,7 +38,8 @@ All notable changes to this project are documented here. Format follows
   `photo_reports`. Run it by hand before the deploy (`deploy/README.md`, "A
   release with a migration"); `down()` drops the table and loses only
   reports. Not host-changing; no price write.
-- Optional `.env` key `TCGVAULT_PHOTO_REPORTS_PER_IP_HOUR` (default 10).
+- Optional `.env` keys `TCGVAULT_PHOTO_REPORTS_PER_IP_HOUR` (default 10) and
+  `TCGVAULT_PHOTO_MAX_SIDE_PX` (default 10000).
   Reports use the cache store (`redis` in production) for their limits, and
   the Discord alert goes through the queue (Horizon) to the existing
   `DISCORD_ALERT_WEBHOOK_URL`.

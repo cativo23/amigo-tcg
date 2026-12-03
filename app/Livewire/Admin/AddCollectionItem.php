@@ -18,6 +18,7 @@ use App\Modules\Catalog\Services\ImportBudgetResult;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Services\CollectionService;
+use App\Support\PhotoUpload;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -167,8 +168,14 @@ final class AddCollectionItem extends Component
             'rows.*.grade_company' => 'nullable|string|max:32',
             'rows.*.grade_value' => 'nullable|string|max:16',
             'rows.*.notes' => 'nullable|string|max:2000',
-            'rows.*.photo' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
+            'rows.*.photo' => PhotoUpload::rule(),
         ];
+    }
+
+    /** @return array<string, string> */
+    protected function messages(): array
+    {
+        return ['rows.*.photo.dimensions' => PhotoUpload::tooLargeMessage()];
     }
 
     public function addRow(): void

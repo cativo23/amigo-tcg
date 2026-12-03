@@ -1406,3 +1406,30 @@ test('a failed set request for a stored set with unknown counts leaves today\'s 
         ->call('selectCard', 'me06-001')
         ->assertSet('availableVariants', ['normal']);
 });
+
+test('a photo wider or taller than the pixel cap is refused on the add screen and nothing is saved', function (string $name, int $width, int $height) {
+    Storage::fake('collection-photos');
+
+    addScreenWithCardSelected($this)
+        ->set('rows.0.photo', UploadedFile::fake()->image($name, $width, $height))
+        ->call('save')
+        ->assertHasErrors(['rows.0.photo'])
+        ->assertSee('Photos can be at most 10,000 pixels on each side.');
+
+    expect(CollectionItem::where('card_tcgdex_id', 'me05-116')->exists())->toBeFalse()
+        ->and(Storage::disk('collection-photos')->allFiles())->toBe([]);
+})->with([
+    'too wide PNG' => ['wide.png', 10001, 100],
+    'too tall WebP' => ['tall.webp', 100, 10001],
+]);
+
+test('a photo exactly at the pixel cap is accepted on the add screen', function () {
+    Storage::fake('collection-photos');
+
+    addScreenWithCardSelected($this)
+        ->set('rows.0.photo', UploadedFile::fake()->image('edge.png', 10000, 100))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(CollectionItem::where('card_tcgdex_id', 'me05-116')->value('photo_path'))->not->toBeNull();
+});

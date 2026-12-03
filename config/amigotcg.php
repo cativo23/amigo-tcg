@@ -141,6 +141,14 @@ return [
     ],
 
     /**
+     * Uploaded photos may be at most this many pixels on either side. The
+     * size is read from the image header; no pixels are decoded.
+     */
+    'photos' => [
+        'max_side_px' => (int) env('TCGVAULT_PHOTO_MAX_SIDE_PX', 10000),
+    ],
+
+    /**
      * The terms of use in force. A signup records `version` as accepted;
      * members who joined earlier accept by notice once `effective_at` has
      * passed (terms:record-notice-acceptance). Both change together with
