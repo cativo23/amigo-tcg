@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-03
+
 ### Changed
 
 - The terms of use version 2027-01 apply to existing members from 8 January
