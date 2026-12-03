@@ -202,6 +202,16 @@ final class CardShow extends Component
             ])
             ->values();
 
+        // The member photos a visitor may report; the owner gets none.
+        $reportPhotos = $this->isOwnerViewing() ? [] : $items
+            ->filter(fn ($item) => $item->photo_path !== null)
+            ->map(fn ($item) => [
+                'id' => (int) $item->id,
+                'label' => $item->grade_company ? "{$item->grade_company} {$item->grade_value}" : (string) $item->condition,
+            ])
+            ->values()
+            ->all();
+
         // The official art leads, because it is the view that can be shown at
         // its printed size; the collector's photos follow as second views and
         // lead only when the card has no official art.
@@ -261,6 +271,8 @@ final class CardShow extends Component
             'collectorName' => $name,
             'marketReads' => $marketReads,
             'images' => $images,
+            'reportPhotos' => $reportPhotos,
+            'ownerId' => $this->targetUser->id,
             'related' => $related,
             'facts' => $this->facts($raw),
             // The day a marketplace last priced this card. A read behind it is
