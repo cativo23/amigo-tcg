@@ -27,7 +27,7 @@
                 @error('form') <x-ui.notice tone="danger">{{ $message }}</x-ui.notice> @enderror
                 @error('itemId') <x-ui.notice tone="danger">{{ $message }}</x-ui.notice> @enderror
 
-                <fieldset class="ui-field @error('reason') ui-field--invalid @enderror">
+                <fieldset class="crd-report__reasons">
                     <legend class="ui-field__label">What is wrong with it?</legend>
                     @foreach ($reasons as $key => $label)
                         <label class="crd-report__reason">

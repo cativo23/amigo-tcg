@@ -99,9 +99,10 @@ html:not(.js) .crd-views { display: none; }
 .crd-report__links { display: flex; flex-wrap: wrap; gap: 4px var(--space-md); margin-top: var(--space-sm); }
 .crd-report__link { min-height: 44px; color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .crd-report__form { display: grid; gap: var(--space-md); }
-.crd-report__form fieldset { margin: 0; padding: 0; border: 0; }
-.crd-report__reason { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; font-size: var(--text-sm); cursor: pointer; }
-.crd-report__reason input { margin-top: 3px; }
+.crd-report__reasons { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
+.crd-report__reasons legend { margin-bottom: 6px; }
+.crd-report__reason { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: var(--text-sm); line-height: 1.35; cursor: pointer; }
+.crd-report__reason input { flex: none; margin: 0; }
 .crd-report__actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-md); }
 
 /* ---------- badges, name, set line, Copy link ---------- */
