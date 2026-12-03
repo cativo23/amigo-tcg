@@ -32,6 +32,13 @@ All notable changes to this project are documented here. Format follows
   report holds, that no IP address is stored with it, and that it is deleted
   90 days after the decision. A removed photo is recorded like a suspension.
 
+### Fixed
+
+- The per-network-address limits (signup, forgot-password, confirmation
+  emails, photo reports) always count the address the proxy forwarded. A
+  request's own X-Forwarded-For entries no longer change which address is
+  counted; only private and loopback peers are treated as proxies.
+
 ### Deploy notes
 
 - **Migration:** `2026_12_03_000001_create_photo_reports_table` creates
@@ -43,6 +50,10 @@ All notable changes to this project are documented here. Format follows
   Reports use the cache store (`redis` in production) for their limits, and
   the Discord alert goes through the queue (Horizon) to the existing
   `DISCORD_ALERT_WEBHOOK_URL`.
+- Trusted proxies are now the private ranges and loopback (`bootstrap/app.php`),
+  which covers Traefik on the Docker networks. If a CDN proxy is ever put in
+  front of Traefik, add its published ranges there, or every visitor is
+  counted at the CDN's address.
 
 ## [1.18.0] - 2026-12-03
 

@@ -14,14 +14,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Traefik is the sole entry point in every environment this app
-        // runs in (production: polaris2's Traefik; local: never sits
-        // behind a proxy at all, so this is a no-op there) — trusting
-        // '*' is standard for a single, always-present reverse-proxy
-        // hop. Without this, url()/asset() render http:// behind
-        // Traefik, and any signed URL (Breeze's password-reset link)
-        // fails its signature check.
-        $middleware->trustProxies(at: '*');
+        // Traefik is the only way in, and it reaches the app over a Docker
+        // network, so only private and loopback peers are proxies. Their
+        // X-Forwarded-* headers are honoured (https URLs, signed links);
+        // the client is the right-most forwarded address that is not one of
+        // them, which is the one Traefik wrote. Trusting '*' would trust
+        // every address and take the left-most entry, which a client can
+        // write itself, so every per-IP limit could be dodged.
+        $middleware->trustProxies(at: [
+            '10.0.0.0/8',
+            '172.16.0.0/12',
+            '192.168.0.0/16',
+            '127.0.0.1',
+            '::1',
+        ]);
 
         $middleware->web(append: [EnsureAccountIsActive::class]);
     })
