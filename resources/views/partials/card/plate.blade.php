@@ -78,4 +78,7 @@
         </div>
     @endif
     <p class="sr-only" role="status" data-crd-status></p>
+    @if ($reportPhotos !== [])
+        <livewire:gallery.report-photo :owner-id="$ownerId" :photos="$reportPhotos" :key="'report-'.$card->id" />
+    @endif
 </section>

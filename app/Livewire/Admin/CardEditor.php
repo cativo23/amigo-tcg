@@ -13,6 +13,7 @@ use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionService;
+use App\Support\PhotoUpload;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -415,9 +416,15 @@ final class CardEditor extends Component
             'editingRows.*.grade_company' => 'nullable|string|max:32',
             'editingRows.*.grade_value' => 'nullable|string|max:16',
             'editingRows.*.notes' => 'nullable|string|max:2000',
-            'editingRows.*.photo' => 'nullable|image|mimes:jpeg,png,webp|max:5120',
+            'editingRows.*.photo' => PhotoUpload::rule(),
             'editingRows.*.manual_price' => 'nullable|numeric|decimal:0,2|min:0.01|max:99999.99',
         ];
+    }
+
+    /** @return array<string, string> */
+    protected function messages(): array
+    {
+        return ['editingRows.*.photo.dimensions' => PhotoUpload::tooLargeMessage()];
     }
 
     /**

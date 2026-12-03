@@ -1,10 +1,21 @@
 <?php
 
 use App\Livewire\Actions\Logout;
+use App\Modules\Collection\Models\PhotoReport;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component
 {
+    /** Photos with open reports, counted only for staff who can act on them. */
+    #[Computed]
+    public function openReports(): int
+    {
+        return auth()->user()?->can('manage-members')
+            ? PhotoReport::query()->open()->distinct()->count('collection_item_id')
+            : 0;
+    }
+
     /**
      * Log the current user out of the application.
      */
@@ -59,6 +70,9 @@ new class extends Component
                     @can('manage-members')
                         <x-nav-link :href="route('staff.members')" :active="request()->routeIs('staff.members')" wire:navigate>
                             {{ __('Members') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('staff.reports')" :active="request()->routeIs('staff.reports')" wire:navigate>
+                            {{ $this->openReports > 0 ? __('Reports (:count)', ['count' => $this->openReports]) : __('Reports') }}
                         </x-nav-link>
                     @endcan
                     @can('manage-platform-settings')
@@ -156,6 +170,9 @@ new class extends Component
             @can('manage-members')
                 <x-responsive-nav-link :href="route('staff.members')" :active="request()->routeIs('staff.members')" wire:navigate>
                     {{ __('Members') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('staff.reports')" :active="request()->routeIs('staff.reports')" wire:navigate>
+                    {{ $this->openReports > 0 ? __('Reports (:count)', ['count' => $this->openReports]) : __('Reports') }}
                 </x-responsive-nav-link>
             @endcan
             @can('manage-platform-settings')

@@ -1678,3 +1678,14 @@ test('a copy saved as normal on a card that now offers only holofoil stays selec
 
     expect($item->fresh()->variant)->toBe('holofoil');
 });
+
+test('a replacement photo over the pixel cap is refused and the old photo is kept', function () {
+    [$component, $item] = cardEditorWithStoredPhoto($this);
+
+    $component->set('editingRows.0.photo', UploadedFile::fake()->image('huge.png', 10001, 100))
+        ->assertHasErrors(['editingRows.0.photo'])
+        ->assertSee('Photos can be at most 10,000 pixels on each side.');
+
+    expect($item->fresh()->photo_path)->toBe('old-photo.jpg')
+        ->and(Storage::disk('collection-photos')->allFiles())->toBe(['old-photo.jpg']);
+});

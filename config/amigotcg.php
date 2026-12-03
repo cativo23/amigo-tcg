@@ -131,6 +131,24 @@ return [
     ],
 
     /**
+     * Photo reports from the public card page: how many one IP address may
+     * send in an hour, and how many days a decided report stays listed for
+     * staff before it is pruned.
+     */
+    'moderation' => [
+        'reports_per_ip_hour' => (int) env('TCGVAULT_PHOTO_REPORTS_PER_IP_HOUR', 10),
+        'keep_days' => 90,
+    ],
+
+    /**
+     * Uploaded photos may be at most this many pixels on either side. The
+     * size is read from the image header; no pixels are decoded.
+     */
+    'photos' => [
+        'max_side_px' => (int) env('TCGVAULT_PHOTO_MAX_SIDE_PX', 10000),
+    ],
+
+    /**
      * The terms of use in force. A signup records `version` as accepted;
      * members who joined earlier accept by notice once `effective_at` has
      * passed (terms:record-notice-acceptance). Both change together with
