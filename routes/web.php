@@ -18,6 +18,7 @@ use App\Livewire\Gallery\Show;
 use App\Livewire\Home;
 use App\Livewire\Staff\InviteManager;
 use App\Livewire\Staff\MemberManager;
+use App\Livewire\Staff\PhotoReports;
 use App\Livewire\Staff\PlatformSettings;
 use App\Modules\Decks\Http\StandardIndexController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -81,6 +82,10 @@ Route::get('/staff/settings', PlatformSettings::class)
 Route::get('/staff/members', MemberManager::class)
     ->middleware(['auth', 'verified', 'can:manage-members'])
     ->name('staff.members');
+
+Route::get('/staff/reports', PhotoReports::class)
+    ->middleware(['auth', 'verified', 'can:manage-members'])
+    ->name('staff.reports');
 
 // Every auth.php route (login, register, forgot-password, the
 // reset-password/{token} and verify-email/{id}/{hash} routes) MUST be
