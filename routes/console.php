@@ -2,6 +2,7 @@
 
 use App\Jobs\SyncTcgcsvPricesJob;
 use App\Models\ModerationAction;
+use App\Modules\Collection\Models\PhotoReport;
 use App\Modules\Invites\Models\Invite;
 use App\Support\DiscordAlerter;
 use Illuminate\Foundation\Inspiring;
@@ -86,4 +87,4 @@ Schedule::command('auth:clear-resets')->daily();
 
 // model:prune only discovers models under app/Models, so module models
 // are listed here.
-Schedule::command('model:prune', ['--model' => [Invite::class, ModerationAction::class]])->daily();
+Schedule::command('model:prune', ['--model' => [Invite::class, ModerationAction::class, PhotoReport::class]])->daily();

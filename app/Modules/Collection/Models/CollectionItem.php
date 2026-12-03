@@ -7,6 +7,7 @@ namespace App\Modules\Collection\Models;
 use App\Modules\Catalog\Models\Card;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * The foreign keys behind these are NOT NULL and constrained, so the
@@ -49,5 +50,11 @@ final class CollectionItem extends Model
     public function card(): BelongsTo
     {
         return $this->belongsTo(Card::class);
+    }
+
+    /** @return HasMany<PhotoReport, $this> */
+    public function photoReports(): HasMany
+    {
+        return $this->hasMany(PhotoReport::class);
     }
 }
