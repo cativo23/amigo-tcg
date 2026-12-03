@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The terms of use version 2027-01 apply to existing members from 8 January
+  2027 instead of 1 January, so the email announcing them still arrives at
+  least 30 days before, as the terms promise. The terms page shows the new
+  date.
+
+### Deploy notes
+
+- No migration, not host-changing. Email members the new terms (version
+  2027-01, in effect from 8 January 2027) once this release is live and no
+  later than 9 December 2026. On or after 8 January 2027 run
+  `php artisan terms:record-notice-acceptance` (it refuses earlier); this
+  replaces the 1 January date in 1.17.0's notes.
+
 ## [1.17.0] - 2026-12-02
 
 ### Added
