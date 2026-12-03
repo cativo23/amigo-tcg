@@ -108,7 +108,7 @@ final class ReportPhoto extends Component
         Cache::put($seenKey, true, self::REPEAT_WINDOW_SECONDS);
 
         $open = PhotoReport::query()->open()->count();
-        SendDiscordAlert::dispatch('Photo report: '.PhotoReport::REASONS[$this->reason].'. '.$open.' open. '.url('/staff/reports'));
+        SendDiscordAlert::dispatch('Photo report: '.PhotoReport::REASONS[$this->reason].'. '.$open.' open. '.route('staff.reports'));
 
         $this->reset('reason', 'note', 'email');
         $this->status = 'sent';
@@ -123,8 +123,8 @@ final class ReportPhoto extends Component
             return null;
         }
 
-        return PublicCollection::for($owner)
-            ->scopeItems(CollectionItem::query())
+        return CollectionItem::query()
+            ->whereIn('collection_id', PublicCollection::for($owner)->collectionIds())
             ->whereKey($this->itemId)
             ->whereNotNull('photo_path')
             ->first();
