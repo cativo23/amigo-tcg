@@ -291,8 +291,10 @@ members the new terms (version 2027-01); they apply to existing members from
 acceptance. Both that run and the Turnstile keys in production's `.env` are
 part 5's pre-flight.
 
-4. **Photo moderation.** `M` — a report button, a staff queue, one-click
-   removal (migration).
+Part 4, photo moderation (a Report photo link for anyone, a staff queue with
+one-click removal, Speckit `specs/010-photo-moderation/`), is merged and waits
+for part 5's release.
+
 5. **Open registration.** ✋ The pre-flight checklist in the spec, then the
    switch in `/staff/settings`. 🚀 **Major: v2.0.0**.
 

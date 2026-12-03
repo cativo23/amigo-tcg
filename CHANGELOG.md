@@ -6,6 +6,40 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Anyone, signed in or not, can report a member's photo from a public card
+  page: a "Report photo" link under the card opens a short form with the
+  reasons from the terms, an optional note and an optional email for the
+  reply. Each network address can send 10 reports an hour, and a repeated
+  report of the same photo within a day is acknowledged without being stored.
+  The photo's owner never sees who reported it.
+- Staff with the members permission get a Reports page (`/staff/reports`),
+  linked in the top bar with the number of photos waiting. Each reported
+  photo shows once with all its reports, the owner's email and the reporters'
+  emails. Remove photo deletes it for good (the copy keeps everything else)
+  and Dismiss keeps it; a photo replaced after it was reported can only be
+  dismissed. Decisions stay listed for 90 days with a Notified mark for the
+  emails staff send by hand. Each new report is announced on the Discord
+  alerts channel, with no personal data.
+
+### Changed
+
+- The privacy policy describes photo reports sent with the new link: what a
+  report holds, that no IP address is stored with it, and that it is deleted
+  90 days after the decision. A removed photo is recorded like a suspension.
+
+### Deploy notes
+
+- **Migration:** `2026_12_03_000001_create_photo_reports_table` creates
+  `photo_reports`. Run it by hand before the deploy (`deploy/README.md`, "A
+  release with a migration"); `down()` drops the table and loses only
+  reports. Not host-changing; no price write.
+- Optional `.env` key `TCGVAULT_PHOTO_REPORTS_PER_IP_HOUR` (default 10).
+  Reports use the cache store (`redis` in production) for their limits, and
+  the Discord alert goes through the queue (Horizon) to the existing
+  `DISCORD_ALERT_WEBHOOK_URL`.
+
 ## [1.18.0] - 2026-12-03
 
 ### Changed
