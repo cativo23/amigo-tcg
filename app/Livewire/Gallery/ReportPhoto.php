@@ -81,7 +81,8 @@ final class ReportPhoto extends Component
         $ip = (string) request()->ip();
         $seenKey = 'photo-report:seen:'.hash('sha256', $ip.'|'.$item->id.'|'.$item->photo_path);
 
-        if (Cache::has($seenKey)) {
+        // Claimed atomically, so two sends at once still store one report.
+        if (! Cache::add($seenKey, true, self::REPEAT_WINDOW_SECONDS)) {
             $this->status = 'duplicate';
 
             return;
@@ -91,6 +92,8 @@ final class ReportPhoto extends Component
 
         // Counted before compared, which the cache store does atomically.
         if (RateLimiter::hit($limitKey, 3600) > (int) config('amigotcg.moderation.reports_per_ip_hour')) {
+            // A refused report was not received, so it may be sent again later.
+            Cache::forget($seenKey);
             $minutes = max(1, (int) ceil(RateLimiter::availableIn($limitKey) / 60));
             $this->addError('form', trans_choice('Too many reports from your network. Try again in :count minute.|Too many reports from your network. Try again in :count minutes.', $minutes));
 
@@ -105,10 +108,8 @@ final class ReportPhoto extends Component
             'reporter_email' => filled($this->email) ? $this->email : null,
             'reporter_user_id' => auth()->id(),
         ]);
-        Cache::put($seenKey, true, self::REPEAT_WINDOW_SECONDS);
-
-        $open = PhotoReport::query()->open()->count();
-        SendDiscordAlert::dispatch('Photo report: '.PhotoReport::REASONS[$this->reason].'. '.$open.' open. '.route('staff.reports'));
+        $waiting = PhotoReport::query()->open()->distinct()->count('collection_item_id');
+        SendDiscordAlert::dispatch('Photo report: '.PhotoReport::REASONS[$this->reason].'. '.trans_choice(':count photo waiting|:count photos waiting', $waiting).'. '.route('staff.reports'));
 
         $this->reset('reason', 'note', 'email');
         $this->status = 'sent';
@@ -119,7 +120,8 @@ final class ReportPhoto extends Component
     {
         $owner = User::find($this->ownerId);
 
-        if ($owner === null || $owner->isSuspended()) {
+        // The owner never gets the control; nor may they report their own photo another way.
+        if ($owner === null || $owner->isSuspended() || $owner->id === auth()->id()) {
             return null;
         }
 

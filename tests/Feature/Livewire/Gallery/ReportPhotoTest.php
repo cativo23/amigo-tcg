@@ -215,3 +215,33 @@ test('a failing Discord webhook still keeps the report', function () {
 
     expect(PhotoReport::count())->toBe(1);
 });
+
+test('the owner cannot report their own photo even by sending the form', function () {
+    ['owner' => $owner, 'item' => $item] = photoPage();
+    $this->actingAs($owner);
+
+    reportForm($owner, $item)->set('itemId', $item->id)->set('reason', 'sexual')->call('send')->assertSet('status', 'gone');
+
+    expect(PhotoReport::count())->toBe(0);
+});
+
+test('a report refused by the hourly limit can be sent again once the limit clears', function () {
+    config(['amigotcg.moderation.reports_per_ip_hour' => 0]);
+    ['owner' => $owner, 'item' => $item] = photoPage();
+
+    reportForm($owner, $item)->set('itemId', $item->id)->set('reason', 'sexual')->call('send')->assertHasErrors('form');
+
+    config(['amigotcg.moderation.reports_per_ip_hour' => 10]);
+    reportForm($owner, $item)->set('itemId', $item->id)->set('reason', 'sexual')->call('send')->assertSet('status', 'sent');
+});
+
+test('the Discord alert counts photos waiting, as the navigation does', function () {
+    config(['services.discord.alert_webhook_url' => 'https://discord.example/hook']);
+    Http::fake();
+    ['owner' => $owner, 'item' => $item] = photoPage();
+    PhotoReport::create(['collection_item_id' => $item->id, 'photo_path' => 'photo.jpg', 'reason' => 'off_topic']);
+
+    reportForm($owner, $item)->set('itemId', $item->id)->set('reason', 'rights')->call('send');
+
+    Http::assertSent(fn ($request) => str_contains((string) $request['content'], '1 photo waiting'));
+});
