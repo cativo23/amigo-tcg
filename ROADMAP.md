@@ -286,10 +286,12 @@ email verification (component requests included; unverified members keep
 decks in the browser) and signup abuse controls (per-IP limits, a honeypot
 and a minimum fill time, Cloudflare Turnstile once its keys are set). The
 terms text is adapted by the owner, with no lawyer review. ✋ The owner emails
-members the new terms (version 2027-01); they apply to existing members from
-8 January 2027, when `terms:record-notice-acceptance` records their
-acceptance. Both that run and the Turnstile keys in production's `.env` are
-part 5's pre-flight.
+members the new terms (version 2027-01) by 9 December 2026; they apply to
+existing members from 8 January 2027 (v1.18.0), when
+`terms:record-notice-acceptance` records their acceptance. Both that run and
+the Turnstile keys in production's `.env` are part 5's pre-flight. The client
+address the per-IP limits count is settled: only private and loopback peers
+are trusted as proxies (merged, ships with part 5).
 
 Part 4, photo moderation (a Report photo link for anyone, a staff queue with
 one-click removal, Speckit `specs/010-photo-moderation/`), is merged and waits
