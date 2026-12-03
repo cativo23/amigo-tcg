@@ -13,6 +13,7 @@
         <li><strong>Invites:</strong> the email address an invite was created for, and who created, accepted or revoked it. The invited address receives the invite by email, once when it is created and again only if staff resend it; nothing else is sent to it unless an account is created.</li>
         <li><strong>Terms acceptance:</strong> which version of the terms of use you accepted, when, and whether at signup or by notice (members who joined earlier accept a new version by its email notice).</li>
         <li><strong>Reports about content:</strong> when anyone (with or without an account) reports something to admin@cativo.dev, the report as sent: usually a name, an email address, the web address reported and the reason. When I remove something of yours, the email I send you about it and your reply.</li>
+        <li><strong>Photo reports sent with the Report photo link:</strong> which photo was reported, the reason picked, the note and the email address if you gave them, your account if you were signed in, and when. Your IP address is not stored with the report. The photo’s owner never sees who reported it.</li>
         <li><strong>Feedback you send:</strong> your message, its type, your username and email, and the page you were on.</li>
         <li><strong>Cookies:</strong> a session cookie and a security (CSRF) cookie, plus — only if you tick “Remember me” — a login cookie that lasts up to about 400 days; and, only if the age check at signup fails, a cookie that blocks another attempt (see “Children”). All are strictly necessary for the app to work, so no consent is asked. Your light/dark theme choice is saved in your own browser only.</li>
         <li><strong>Error and debug records:</strong> see “Where your data lives” below.</li>
@@ -49,15 +50,16 @@
     <ul>
         <li>Your account and collection: until you delete them.</li>
         <li>A login session: up to a year unless you log out; the “Remember me” cookie up to about 400 days.</li>
-        <li>Signup and password-reset limits: to slow down scripts, the app counts signup, password-reset and confirmation-email requests per IP address for up to an hour, then forgets them.</li>
+        <li>Request limits: to slow down scripts, the app counts signup, password-reset, confirmation-email and photo-report requests per IP address for up to an hour, then forgets them. To ignore a repeated report of the same photo, it also keeps a one-way code made from your IP address and that photo for a day.</li>
         <li>Debug records: deleted within 3 days. Error reports: kept only as long as needed to fix the problem.</li>
         <li>Feedback emails: kept in my inbox for as long as needed to follow up.</li>
         <li>Reports and the emails about them: kept in my inbox for as long as needed to handle them and any objection.</li>
+        <li>A photo report sent with the Report photo link: kept until 90 days after I decide on it, then deleted. It goes at once if the reported copy or its owner’s account is deleted.</li>
         <li>An invite nobody accepted: deleted within 31 days of expiring or being revoked. An accepted invite is deleted with the account it created.</li>
         <li>Password reset links: expire after an hour and are deleted within a day.</li>
         <li>Emails the app sends (invites, email address confirmations, password resets, feedback): the email provider keeps a copy for 30 days.</li>
         <li>Backups: a copy of the database and your photos is taken every night and kept on the same server for 5 days, then deleted. It exists only to recover from a mistake or a failure, and is not used for anything else.</li>
-        <li>If staff suspend or delete an account: a record of that, holding the account’s internal number but not its name or email, kept for a year.</li>
+        <li>If staff remove a photo, or suspend or delete an account: a record of that, holding the account’s internal number but not its name or email, kept for a year.</li>
     </ul>
 
     <h2>Your rights</h2>

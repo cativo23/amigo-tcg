@@ -136,7 +136,7 @@ test('the privacy policy says how long invites and reset links are kept', functi
 });
 
 test('the privacy policy says moderation actions are recorded without the member’s name', function () {
-    $this->get('/privacy')->assertSee('If staff suspend or delete an account: a record of that, holding the account’s internal number but not its name or email, kept for a year.', false);
+    $this->get('/privacy')->assertSee('If staff remove a photo, or suspend or delete an account: a record of that, holding the account’s internal number but not its name or email, kept for a year.', false);
 });
 
 test('the privacy policy says backups keep deleted data for 5 days', function () {
@@ -187,5 +187,13 @@ test('the privacy policy names the verification email among the emails the app s
 test('the privacy policy names the signup challenge and the short-lived use of the IP address', function () {
     $this->get('/privacy')
         ->assertSee('Cloudflare Turnstile')
-        ->assertSee('Signup and password-reset limits:');
+        ->assertSee('Request limits:');
+});
+
+test('the privacy policy explains photo reports sent with the Report photo link', function () {
+    $this->get('/privacy')
+        ->assertSee('Report photo')
+        ->assertSee('kept until 90 days after I decide on it')
+        ->assertSee('The photo’s owner never sees who reported it')
+        ->assertSee('signup, password-reset, confirmation-email and photo-report requests per IP address');
 });
