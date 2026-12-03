@@ -287,7 +287,7 @@ decks in the browser) and signup abuse controls (per-IP limits, a honeypot
 and a minimum fill time, Cloudflare Turnstile once its keys are set). The
 terms text is adapted by the owner, with no lawyer review. ✋ The owner emails
 members the new terms (version 2027-01); they apply to existing members from
-1 January 2027, when `terms:record-notice-acceptance` records their
+8 January 2027, when `terms:record-notice-acceptance` records their
 acceptance. Both that run and the Turnstile keys in production's `.env` are
 part 5's pre-flight.
 

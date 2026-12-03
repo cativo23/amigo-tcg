@@ -138,6 +138,6 @@ return [
      */
     'terms' => [
         'version' => '2027-01',
-        'effective_at' => '2027-01-01',
+        'effective_at' => '2027-01-08',
     ],
 ];
