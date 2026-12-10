@@ -285,10 +285,10 @@ Parts 1 to 3 are live as v1.17.0: terms with real teeth
 email verification (component requests included; unverified members keep
 decks in the browser) and signup abuse controls (per-IP limits, a honeypot
 and a minimum fill time, Cloudflare Turnstile once its keys are set). The
-terms text is adapted by the owner, with no lawyer review. ✋ The owner emails
-members the new terms (version 2027-01) by 9 December 2026; they apply to
-existing members from 8 January 2027 (v1.18.0), when
-`terms:record-notice-acceptance` records their acceptance. Both that run and
+terms text is adapted by the owner, with no lawyer review. The terms (version
+2027-01) apply from 11 December 2026, or from the day of part 5's release if
+it is later: no one but the owner uses the service yet, so the 30-day email
+notice is skipped. Running `terms:record-notice-acceptance` on that day and
 the Turnstile keys in production's `.env` are part 5's pre-flight. The client
 address the per-IP limits count is settled: only private and loopback peers
 are trusted as proxies (merged, ships with part 5).

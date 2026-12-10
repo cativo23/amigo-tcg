@@ -40,12 +40,12 @@ test('the terms show the version in force and when it took effect', function () 
         ->assertSee('5 January 2027');
 });
 
-test('the 2027-01 terms are in effect from 8 January 2027', function () {
+test('the 2027-01 terms are in effect from 11 December 2026', function () {
     expect(config('amigotcg.terms.version'))->toBe('2027-01');
 
     $this->get('/terms')
         ->assertSee('Version 2027-01')
-        ->assertSee('in effect from 8 January 2027');
+        ->assertSee('in effect from 11 December 2026');
 });
 
 test('the terms do not call the service invite-only', function () {
