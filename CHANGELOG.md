@@ -39,6 +39,14 @@ All notable changes to this project are documented here. Format follows
   request's own X-Forwarded-For entries no longer change which address is
   counted; only private and loopback peers are treated as proxies.
 
+### Security
+
+- Laravel updated to 13.46.0, which fixes a high-severity advisory in numeric
+  validation, where an extreme exponent could exhaust the server
+  (CVE-2026-142610), and medium ones in `whereRelation()`, the
+  `X-Forwarded-Prefix` header and same-origin redirects. Guzzle (8.7.0),
+  Carbon (3.15.2) and the Symfony components (8.2) were updated with it.
+
 ### Deploy notes
 
 - **Migration:** `2026_12_03_000001_create_photo_reports_table` creates
