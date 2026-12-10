@@ -156,6 +156,6 @@ return [
      */
     'terms' => [
         'version' => '2027-01',
-        'effective_at' => '2027-01-08',
+        'effective_at' => '2026-12-11',
     ],
 ];
