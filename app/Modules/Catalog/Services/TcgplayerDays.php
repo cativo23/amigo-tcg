@@ -81,7 +81,10 @@ final class TcgplayerDays
         return $days;
     }
 
-    /** The newest day $origin captured on, on or before $day ('Y-m-d'), or null when it has none. */
+    /**
+     * The newest day $origin captured on, on or before $day ('Y-m-d'), or null when it has none.
+     * The resolver reads all() once and walks the lists itself; this is the one-off form.
+     */
     public function anchorFor(string $origin, string $day): ?string
     {
         return self::newestOnOrBefore($this->all()[$origin] ?? [], $day);

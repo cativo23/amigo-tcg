@@ -43,7 +43,7 @@ use Tests\Support\ViewDataFingerprint;
 /**
  * A seeded collection over two sets, with long histories, unpriced and
  * frozen series (some re-sent daily with a frozen TCGplayer update time),
- * manual prices, mixed currencies, tcgcsv days, ghost cards and copies of
+ * manual prices, tcgcsv days, ghost cards and copies of
  * several variants.
  */
 function seedPagesCollection(int $seed = 1910): void

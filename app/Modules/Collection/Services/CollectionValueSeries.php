@@ -25,9 +25,10 @@ use Illuminate\Support\Facades\Log;
  * last point, today, is the headline figure.
  *
  * The resolver chain only ever needs, per (card, source, variant) and
- * day, the newest row and the newest priced row in that window: every
- * chain step picks the newest row of some of those groups, and the
- * staleness reference is the newest priced marketplace row. The groups
+ * day, the newest row in that window: every chain step picks the newest
+ * row of some of those groups, and judges it against its feed's newest
+ * capture day (TcgplayerDays). The newest priced row is read as well so
+ * the window matches what the pages load. The groups
  * are listed once; then, one sample day at a time, two lookups per group
  * (LATERAL ... ORDER BY captured_on DESC LIMIT 1) return those rows. The
  * window's lower bound is part of the index range on the unique

@@ -377,8 +377,8 @@ final class LegacyCardPriceResolver
     /**
      * The price movement between this card's two most recent snapshot
      * days, or null when there is nothing honest to compare: fewer than
-     * two days, or the two days resolve to different sources/variants/
-     * currencies (each day walks the priority chain independently, so
+     * two days, or the two days resolve to different sources or variants
+     * (each day walks the priority chain independently, so
      * "latest" can be the normal print while "previous" only had a
      * holofoil row).
      */
