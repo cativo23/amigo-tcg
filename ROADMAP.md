@@ -94,13 +94,19 @@ compose file on the host.
 4. **Sessions only where they are needed.** `S` — about 1,600 guest
    sessions a day; start a session only on login, forms and Livewire
    routes. 🚀 **Patch**.
-5. **Compose tidy-up.** `S` — recreate `backup` on deploy instead of
-   restarting it; postgres/redis health checks every 30 s with a
-   `start_interval`; re-measure CPU throttling on scheduler, horizon and
-   backup before changing any limit. 🚀 **Patch** (can ride with part 4;
-   it recreates `postgres`, `redis` and `backup`, so merge the open Dependabot
-   postgres digest PR, #270 or whichever replaced it, the same day so postgres
-   restarts once).
+5. **Compose tidy-up: release it.** The code is merged (`[Unreleased]`); it
+   recreates `postgres`, `redis` and `backup`, so merge the open Dependabot
+   postgres digest PR, #270 or whichever replaced it, the same day, before
+   the release PR, so postgres restarts once. Not on a day another release
+   changed the host. 🚀 **Patch** (can ride with part 4).
+6. **Stop the nightly drain looping on the rate limit.** `S` — the 00:00 UTC
+   refresh queues one `SyncCardPricingJob` per card (5,676 on 12-13), limited
+   to 2 a second. The two workers take every other queued job and release
+   it straight back: 138,344 pickups for those 5,676 jobs, horizon pinned at
+   its 0.5 CPU cap for 45 minutes. Pace the jobs (dispatch delays at the
+   limiter's rate, or a blocking throttle in the job) so a worker waits
+   instead of looping; the drain keeps its length. At 2 a second the drain
+   fills 00:00–01:00 at about 7,200 cards. 🚀 **Patch**.
 
 ## Phase C — TCGplayer links and price-link integrity
 

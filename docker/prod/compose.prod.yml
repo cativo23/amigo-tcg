@@ -133,6 +133,14 @@ services:
         # 48MB restart threshold reaches ~365M, past 320M; 448M leaves ~18%
         # headroom (host had ~3.2G available). Re-check `docker stats` after
         # any deploy that changes the supervisors.
+        #
+        # The nightly drain sits at this CPU cap from about 00:05 to 00:50 UTC
+        # and is throttled in nearly every period, but it is not short of CPU:
+        # SyncCardPricingJob is rate limited to 2 a second (tcgdex-default),
+        # and with thousands of jobs queued the workers spend the rest of each
+        # second taking jobs and releasing them straight back (about 96 % of
+        # the pickups). The drain's length is the job count over 2 a second;
+        # a higher cap would only loop faster (ROADMAP Phase B).
         limits: { cpus: '0.5', memory: 448M }
         reservations: { cpus: '0.1', memory: 96M }
 
@@ -165,8 +173,9 @@ services:
         # job loop against the current catalog size got OOM-killed by the
         # kernel mid-run — same framework-boot-overhead reasoning as
         # horizon's own 128M→192M bump above, just discovered later.
-        # cpus bumped 0.25 -> 0.5 2026-11-02: measured 25% throttled on the
-        # shared host's slow vCPU (see the server-hygiene memory).
+        # At 0.5 CPU about 12 % of periods are throttled, evenly through the
+        # day: the start of each minute's scheduled run, slowed by about a
+        # second. Nothing waits on that; at 0.25 it was 25 %.
         limits: { cpus: '0.5', memory: 128M }
         reservations: { cpus: '0.05', memory: 64M }
 
@@ -191,12 +200,19 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes: [pgdata:/var/lib/postgresql/data]
     networks: [amigotcg-internal]
+    # Every check is an exec the Docker daemon pays for. A dead server is
+    # marked unhealthy within about 90 s, which only gates the services that
+    # wait on service_healthy; start_interval probes every 2 s while starting
+    # so they are not held back by the 30 s interval. The first passing probe
+    # ends start_period, so a long one costs nothing and covers a slow start
+    # (crash recovery).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
     deploy:
       resources:
         limits: { cpus: '2.0', memory: 384M }
@@ -230,6 +246,8 @@ services:
     networks: [amigotcg-internal]
     deploy:
       resources:
+        # The 03:00 run is throttled at this cap and takes about a minute;
+        # nothing else runs then and nothing waits on it.
         limits: { cpus: '0.25', memory: 128M }
         reservations: { cpus: '0.05', memory: 32M }
 
@@ -242,12 +260,14 @@ services:
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD?Missing REDIS_PASSWORD}", "--appendonly", "yes", "--appendfsync", "everysec"]
     volumes: [redis-data:/data]
     networks: [amigotcg-internal]
+    # Checked every 30 s, every second while starting: as postgres above.
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 5s
+      start_period: 30s
+      start_interval: 1s
     deploy:
       resources:
         # 64M crash-looped under real memory pressure (OOM-killed and
@@ -268,9 +288,9 @@ services:
         # moment (the nightly catalog:refresh-prices fan-out) can need up
         # to ~2x used_memory in the worst case. 256M left no headroom for
         # that on top of the >160M telemetry floor above.
-        # cpus bumped 0.5 -> 1.0 2026-11-02: measured stalls of 31-352s/h in
-        # the 00:00 UTC hour on the shared host's slow vCPU (see the
-        # server-hygiene memory).
+        # 1.0 CPU: at 0.5 the 00:00 UTC hour stalled for 31-352 s on the
+        # shared host's slow vCPU; at 1.0 about 1 % of that hour's periods
+        # are throttled.
         limits: { cpus: '1.0', memory: 384M }
         reservations: { cpus: '0.05', memory: 96M }
 
