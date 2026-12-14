@@ -69,7 +69,7 @@ test('the landing shows every approved copy block verbatim', function () {
         'Every card has its own page, and the official art can be shown there at 63 × 88 mm. On a new screen the size is approximate until you hold a real card against it and match the two once.',
         'You can add a photo of your own copy next to the art. Anyone with the link can switch to it, see it whole and look closely at the corners and the centering with a loupe. They don\'t need an account.',
         'Prices update every day.',
-        'Each card gets a tcgplayer price in dollars and a Cardmarket price in euros. The total at the top of your page is today\'s number, and a chart shows how it has moved.',
+        'Each card gets its tcgplayer market price, in US dollars. The total at the top of your page is today\'s number, and a chart shows how it has moved.',
         'Open a set to see what\'s missing.',
         'The cards you have show in color. The ones you don\'t stay in place, greyed out, with their price. A line under the set\'s total adds up what the rest costs, one of each card you\'re missing.',
         'For now, it\'s a place for your collection.',

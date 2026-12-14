@@ -197,3 +197,9 @@ test('the privacy policy explains photo reports sent with the Report photo link'
         ->assertSee('The photo’s owner never sees who reported it')
         ->assertSee('signup, password-reset, confirmation-email and photo-report requests per IP address');
 });
+
+test('the terms say prices are TCGplayer market prices in US dollars', function () {
+    $this->get('/terms')->assertOk()
+        ->assertSee('Market prices are TCGplayer’s, in US dollars, read through tcgdex and tcgcsv or entered by hand', escape: false)
+        ->assertDontSee('Cardmarket');
+});

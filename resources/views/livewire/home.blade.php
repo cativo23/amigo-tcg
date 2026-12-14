@@ -43,7 +43,7 @@
         <section class="act act--prices" data-act="prices" aria-labelledby="h-prices">
             <div class="copy">
                 <h2 id="h-prices" class="h2">Prices update every day.</h2>
-                <p>Each card gets a tcgplayer price in dollars and a Cardmarket price in euros. The total at the top of your page is today's number, and a chart shows how it has moved.</p>
+                <p>Each card gets its tcgplayer market price, in US dollars. The total at the top of your page is today's number, and a chart shows how it has moved.</p>
             </div>
             <div class="still-fig" aria-hidden="true" data-pose="prices"></div>
         </section>
