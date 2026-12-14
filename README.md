@@ -32,9 +32,9 @@ the collection's value over time. The catalog comes from
 
 ## Features
 
-- **Daily market prices, per print.** TCGplayer (USD) from tcgdex and
-  [tcgcsv](https://tcgcsv.com/), with Cardmarket (EUR) as the fallback; each
-  price says where it came from, and a card's chart covers up to a year.
+- **Daily market prices, per print.** TCGplayer market prices in US
+  dollars, from tcgdex and [tcgcsv](https://tcgcsv.com/); each price says
+  where it came from, and a card's chart covers up to a year.
 - **A public page per collector** at `/{username}`: the collection, set
   completion, each card's page and an activity history with the value chart.
 - **Special prints** — reverse patterns, cosmos holos, stamped promos and

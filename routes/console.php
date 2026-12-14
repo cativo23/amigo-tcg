@@ -45,7 +45,7 @@ Schedule::job(new SyncTcgcsvPricesJob)->dailyAt('20:30');
 
 // After the tcgcsv run above has linked and priced what it could: names what
 // is still unlinked or priced from a stale feed, so it is not found by a
-// collector seeing the wrong currency. See ReportPriceCoverage.
+// collector seeing a missing or stale price. See ReportPriceCoverage.
 Schedule::command('catalog:report-price-coverage')->dailyAt('21:45');
 
 // The Activity value chart's cache is keyed on the day and on what each public

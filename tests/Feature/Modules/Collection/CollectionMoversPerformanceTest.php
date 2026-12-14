@@ -43,7 +43,7 @@ test('it adds no queries and stays under the tripwire for 600 cards with 90 pric
     foreach ($ids->keys()->chunk(50) as $chunk) {
         DB::table('card_price_snapshots')->insert($chunk->flatMap(fn (int $id) => collect(range(0, 89))->map(fn (int $d) => [
             'card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-            'captured_on' => today()->subDays($d)->toDateString(), 'currency' => 'USD',
+            'captured_on' => today()->subDays($d)->toDateString(),
             // A wobble per card and day, so some cards rise and some fall.
             'market_minor' => 1000 + (($id * 37 + $d * 11) % 400),
             'created_at' => $now, 'updated_at' => $now,

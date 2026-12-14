@@ -21,8 +21,8 @@ function deltaCard(): Card
 
 test('delta is the change between the two most recent snapshot days of the same source and variant', function () {
     $card = deltaCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1240]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1240]);
 
     $delta = (new CardPriceResolver)->resolveDelta($card->fresh(['priceSnapshots']));
 
@@ -37,9 +37,9 @@ test('deltaFor computes the move for a SPECIFIC snapshot (e.g. the headline vari
     // The card-level chain would resolve to 'normal' (tcgplayer's
     // preferred variant) — but the collector's copy is reverse-holofoil,
     // and that's the trend that should show next to its own price.
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 4000]);
-    $reverseHoloToday = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 4500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDay(), 'market_minor' => 4000]);
+    $reverseHoloToday = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 4500]);
 
     $card->load('priceSnapshots');
     $resolver = new CardPriceResolver;
@@ -59,8 +59,8 @@ test('deltaFor returns null for a null snapshot (nothing to compare)', function 
 
 test('resolveDelta is deltaFor applied to resolve()\'s own pick, unchanged', function () {
     $card = deltaCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1240]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1240]);
     $card->load('priceSnapshots');
     $resolver = new CardPriceResolver;
 
@@ -69,27 +69,27 @@ test('resolveDelta is deltaFor applied to resolve()\'s own pick, unchanged', fun
 
 test('delta is null with a single snapshot day', function () {
     $card = deltaCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1240]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1240]);
 
     expect((new CardPriceResolver)->resolveDelta($card->fresh(['priceSnapshots'])))->toBeNull();
 });
 
-test('delta refuses to compare across a source, variant, or currency mismatch', function () {
+test('delta refuses to compare across a source or variant mismatch', function () {
     $card = deltaCard();
-    // yesterday only cardmarket/EUR existed; today tcgplayer/USD wins the priority chain
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today()->subDay(), 'currency' => 'EUR', 'market_minor' => 900]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1240]);
+    // yesterday only a holofoil price existed; today the normal print wins the priority chain
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDay(), 'market_minor' => 900]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1240]);
 
     expect((new CardPriceResolver)->resolveDelta($card->fresh(['priceSnapshots'])))->toBeNull();
 });
 
 test('historyIn returns the resolved source/variant series oldest first, one point per day', function () {
     $card = deltaCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 800]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1240]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'market_minor' => 800]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1240]);
     // a different variant must not pollute the series
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 5]);
 
     $resolver = new CardPriceResolver;
     $history = $resolver->historyIn($resolver->resolve($card->fresh(['priceSnapshots'])), today()->subDays(30));
@@ -97,11 +97,11 @@ test('historyIn returns the resolved source/variant series oldest first, one poi
     expect($history->pluck('market_minor')->all())->toBe([800, 1000, 1240]);
 });
 
-test('delta never self-compares when the newest day only has a lower-priority source', function () {
+test('delta never self-compares when the newest day only has a lower-priority variant', function () {
     $card = deltaCard();
-    // yesterday: tcgplayer (preferred); today: cardmarket only → resolve() still lands on yesterday's row
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
+    // yesterday: the normal print (preferred); today: holofoil only → resolve() still lands on yesterday's row
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 900]);
 
     expect((new CardPriceResolver)->resolveDelta($card->fresh(['priceSnapshots'])))->toBeNull();
 });
@@ -113,9 +113,9 @@ function deltaCard2(): Card
     return Card::create(['tcgdex_id' => 'me05-117', 'set_id' => $set->id, 'local_id' => '117', 'name' => 'Mega Darkrai ex 2']);
 }
 
-function weekPrice(Card $card, int $daysAgo, ?int $minor, string $variant = 'normal', string $currency = 'USD', string $source = 'tcgplayer'): CardPriceSnapshot
+function weekPrice(Card $card, int $daysAgo, ?int $minor, string $variant = 'normal', string $source = 'tcgplayer'): CardPriceSnapshot
 {
-    return CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'currency' => $currency, 'market_minor' => $minor]);
+    return CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'market_minor' => $minor]);
 }
 
 /** The card as the gallery loads it: its baselines refreshed, then its deciding rows with the read model joined. */
@@ -173,10 +173,9 @@ test('a card priced for less than a week has no week move', function () {
     expect($resolver->weekDeltaFor($card, $resolver->resolve($card)))->toBeNull();
 });
 
-test('the week move never compares across currency or variant, and skips an unpriced day', function () {
+test('the week move never compares across variants, and skips an unpriced day', function () {
     $card = deltaCard();
     weekPrice($card, 0, 1000);
-    weekPrice($card, 7, 900, currency: 'EUR');          // same print, other currency
     weekPrice($card, 7, 800, variant: 'holofoil');      // other variant
     weekPrice($card, 8, null);                          // same basis but unpriced
     weekPrice($card, 9, 700);                           // the newest priced same-basis row at or before day 7
@@ -194,7 +193,7 @@ test('the week move never compares across currency or variant, and skips an unpr
 test('a manual price has no week move, however old its history', function () {
     $card = deltaCard();
     weekPrice($card, 0, 500, source: 'manual');
-    weekPrice($card, 7, 400, source: 'manual', variant: 'normal', currency: 'USD');
+    weekPrice($card, 7, 400, source: 'manual', variant: 'normal');
     $card = weekLoaded($card);
     $resolver = new CardPriceResolver;
 
@@ -205,11 +204,24 @@ test('a price its marketplace stopped updating has no week move', function () {
     $card = deltaCard();
     $frozen = weekPrice($card, 10, 1000);
     weekPrice($card, 17, 900);
-    weekPrice($card, 0, 400, variant: 'default', currency: 'EUR', source: 'cardmarket'); // the card's newest marketplace sync
+    weekPrice(deltaCard2(), 0, 400); // tcgdex synced another card today
     $card = weekLoaded($card);
     $resolver = new CardPriceResolver;
 
     expect($resolver->weekDeltaFor($card, $card->priceSnapshots->firstWhere('id', $frozen->id)))->toBeNull();
+});
+
+test('a price re-sent daily with a frozen TCGplayer update time has no week move, though a baseline a week back exists', function () {
+    $card = deltaCard();
+    foreach (range(14, 0) as $ago) {
+        weekPrice($card, $ago, 1000 + $ago)->update(['source_updated_at' => today()->subDays(14)]);
+    }
+    $card = weekLoaded($card);
+    $resolver = new CardPriceResolver;
+    $pick = $card->priceSnapshots->firstWhere(fn (CardPriceSnapshot $s) => $s->capturedOnKey() === today()->toDateString());
+
+    expect($pick->getAttributes()['week_baseline_minor'])->not->toBeNull()
+        ->and($resolver->weekDeltaFor($card, $pick))->toBeNull();
 });
 
 test('no snapshot or an unpriced one means no week move, and the lookup reads no database rows', function () {
@@ -270,14 +282,14 @@ test('a baseline that fell out of the 30-day window is never used', function () 
 test('the week move\'s comparison price carries the print, day, origin and value it was measured against', function () {
     $card = deltaCard();
     weekPrice($card, 0, 1240);
-    $base = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 1000]);
+    $base = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'market_minor' => 1000]);
     $card = weekLoaded($card);
     $resolver = new CardPriceResolver;
 
     $previous = $resolver->weekDeltaFor($card, $resolver->resolve($card))->previous;
 
-    expect([$previous->id, $previous->source, $previous->origin, $previous->variant, $previous->currency, $previous->capturedOnKey(), $previous->market_minor])
-        ->toBe([$base->id, 'tcgplayer', 'tcgcsv', 'normal', 'USD', today()->subDays(7)->toDateString(), 1000]);
+    expect([$previous->id, $previous->source, $previous->origin, $previous->variant, $previous->capturedOnKey(), $previous->market_minor])
+        ->toBe([$base->id, 'tcgplayer', 'tcgcsv', 'normal', today()->subDays(7)->toDateString(), 1000]);
 });
 
 test('the week move of a pick is built once, and the same one is returned on every later ask', function () {

@@ -20,7 +20,7 @@ function marketplaceSyncCard(string $tcgdexId, array $rows): Card
     $card = Card::create(['tcgdex_id' => $tcgdexId, 'set_id' => $set->id, 'local_id' => substr($tcgdexId, -3), 'name' => 'Card '.$tcgdexId]);
 
     foreach ($rows as $daysAgo => [$source, $minor]) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => 'normal', 'captured_on' => today()->subDays($daysAgo), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => 'normal', 'captured_on' => today()->subDays($daysAgo), 'market_minor' => $minor]);
     }
 
     return $card->load('priceSnapshots');
@@ -55,7 +55,7 @@ test('no sync rows means no sync day', function () {
 test('the sync day is the newest one across all the cards', function () {
     $cards = new Collection([
         marketplaceSyncCard('me05-104', [5 => ['tcgplayer', 1000], 2 => ['tcgplayer', 1100]]),
-        marketplaceSyncCard('me05-105', [3 => ['cardmarket', 900]]),
+        marketplaceSyncCard('me05-105', [3 => ['tcgplayer', 900]]),
         marketplaceSyncCard('me05-106', [6 => ['tcgplayer', 800]]),
     ]);
 

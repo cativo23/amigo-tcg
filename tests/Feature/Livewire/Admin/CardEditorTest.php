@@ -359,7 +359,7 @@ test('the variant dropdown only offers the variants that actually occur for that
     foreach (['holofoil', 'reverse-holofoil'] as $variant) {
         CardPriceSnapshot::create([
             'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $variant,
-            'captured_on' => now()->toDateString(), 'currency' => 'USD',
+            'captured_on' => now()->toDateString(),
             'market_minor' => 100, 'low_minor' => 80, 'trend_minor' => 90,
         ]);
     }
@@ -394,7 +394,7 @@ test('when a card has exactly one real variant it is pre-selected instead of lef
 
     CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil',
-        'captured_on' => now()->toDateString(), 'currency' => 'USD',
+        'captured_on' => now()->toDateString(),
         'market_minor' => 100, 'low_minor' => 80, 'trend_minor' => 90,
     ]);
 
@@ -419,7 +419,7 @@ test('a single available variant never overrides an items existing explicit vari
 
     CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil',
-        'captured_on' => now()->toDateString(), 'currency' => 'USD',
+        'captured_on' => now()->toDateString(),
         'market_minor' => 100, 'low_minor' => 80, 'trend_minor' => 90,
     ]);
 
@@ -481,11 +481,9 @@ test('the no-pricing-data variant fallback uses only the primary item, not every
 
 test('the variant dropdown uses the card\'s own print flags, not just synced pricing coverage', function () {
     // A card that is normal + reverse-holofoil (no straight holo), owned
-    // as "normal" but only synced with a cardmarket 'holofoil' price row
-    // (the importer mislabels cardmarket's reverse-holo price as
-    // 'holofoil' for cards with no straight holo print), must still offer
-    // the correct variants. The card's own `variants` flags (from tcgdex,
-    // always synced) are the reliable source, not synced pricing rows.
+    // as "normal" with no synced price, must still offer the correct
+    // variants. The card's own `variants` flags (from tcgdex, always
+    // synced) are the reliable source, not synced pricing rows.
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -494,8 +492,6 @@ test('the variant dropdown uses the card\'s own print flags, not just synced pri
         'tcgdex_id' => 'me03-068', 'set_id' => $set->id, 'local_id' => '068', 'name' => 'Antique Jaw Fossil',
         'variants' => ['holo' => false, 'normal' => true, 'wPromo' => false, 'reverse' => true, 'firstEdition' => false],
     ]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 4]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 9]);
 
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
     $item = CollectionItem::create([
@@ -1098,8 +1094,8 @@ test('a super-admin can set a manual market price for a print, shared like any c
         ->assertHasNoErrors();
 
     $snapshot = CardPriceSnapshot::where('card_id', $card->id)->sole();
-    expect([$snapshot->source, $snapshot->variant, $snapshot->currency, $snapshot->market_minor, $snapshot->capturedOnKey()])
-        ->toBe(['manual', 'holofoil:cosmos+player-rewards-program', 'USD', 70, today()->toDateString()]);
+    expect([$snapshot->source, $snapshot->variant, $snapshot->market_minor, $snapshot->capturedOnKey()])
+        ->toBe(['manual', 'holofoil:cosmos+player-rewards-program', 70, today()->toDateString()]);
 
     Livewire::test(CollectionItems::class)->assertSee('0.70');
 });
@@ -1127,7 +1123,7 @@ test('the editor preloads the print\'s current manual price', function () {
     $admin->assignRole('super-admin');
     $this->actingAs($admin);
     [$card] = prizePackBudew($admin);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 69]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today()->subDay(), 'market_minor' => 69]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1237,7 +1233,7 @@ test('a manual price is refused for a print tcgdex already prices', function () 
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'reverse-holofoil:masterball']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today()->subDays(3), 'currency' => 'EUR', 'market_minor' => 266]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today()->subDays(3), 'market_minor' => 266]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1248,6 +1244,24 @@ test('a manual price is refused for a print tcgdex already prices', function () 
     expect(CardPriceSnapshot::where('source', 'manual')->count())->toBe(0);
 });
 
+test('a manual price can be saved for a print whose TCGplayer price froze, though tcgdex still re-sends it daily', function () {
+    Role::findOrCreate('super-admin');
+    $admin = User::factory()->create();
+    $admin->assignRole('super-admin');
+    $this->actingAs($admin);
+    [$card, $item] = prizePackBudew($admin);
+    $item->update(['variant' => 'reverse-holofoil:masterball']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today(), 'market_minor' => 266, 'source_updated_at' => today()->subDays(10)]);
+
+    Livewire::test(CardEditor::class)
+        ->call('openCardEditor', $card->id)
+        ->set('editingRows.0.manual_price', '0.70')
+        ->call('saveManualPrice', 0)
+        ->assertHasNoErrors();
+
+    expect(CardPriceSnapshot::where('source', 'manual')->pluck('market_minor')->all())->toBe([70]);
+});
+
 test('a manual price refused for a print tcgcsv fills does not blame tcgdex', function () {
     Role::findOrCreate('super-admin');
     $admin = User::factory()->create();
@@ -1255,7 +1269,7 @@ test('a manual price refused for a print tcgcsv fills does not blame tcgdex', fu
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'reverse-holofoil:masterball']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 70]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today(), 'market_minor' => 70]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1282,7 +1296,7 @@ test('changing a copy\'s variant reloads the manual price shown for it', functio
     $admin->assignRole('super-admin');
     $this->actingAs($admin);
     [$card] = prizePackBudew($admin);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 70]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today(), 'market_minor' => 70]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1332,9 +1346,11 @@ test('a manual price is allowed when the print\'s only market price has frozen',
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'normal']);
-    // 30th Celebration's shape: TCGplayer froze 12 days ago, cardmarket syncs daily as 'default'.
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
+    // 30th Celebration's shape: TCGplayer froze 12 days ago for this print while tcgdex kept
+    // syncing other cards daily.
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'market_minor' => 1231]);
+    $synced = Card::create(['tcgdex_id' => 'sv08.5-002', 'set_id' => $card->set_id, 'local_id' => '002', 'name' => 'Synced tonight']);
+    CardPriceSnapshot::create(['card_id' => $synced->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1346,6 +1362,27 @@ test('a manual price is allowed when the print\'s only market price has frozen',
     expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'normal')->source)->toBe('manual');
 });
 
+test('a print whose only price is a recent manual one can be re-priced', function () {
+    Role::findOrCreate('super-admin');
+    $admin = User::factory()->create();
+    $admin->assignRole('super-admin');
+    $this->actingAs($admin);
+    [$card, $item] = prizePackBudew($admin);
+    $item->update(['variant' => 'reverse-holofoil']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 700]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDay(), 'market_minor' => 310]);
+
+    Livewire::test(CardEditor::class)
+        ->call('openCardEditor', $card->id)
+        ->assertSet('editingRows.0.manual_price', '3.10')
+        ->set('editingRows.0.manual_price', '3.25')
+        ->call('saveManualPrice', 0)
+        ->assertHasNoErrors();
+
+    expect(CardPriceSnapshot::where('source', 'manual')->where('captured_on', today()->toDateString())->value('market_minor'))->toBe(325)
+        ->and((new CardPriceResolver)->resolveForVariant($card->fresh(), 'reverse-holofoil')->market_minor)->toBe(325);
+});
+
 test('a manual price is allowed when every market price froze before the listing window', function () {
     Role::findOrCreate('super-admin');
     $admin = User::factory()->create();
@@ -1353,7 +1390,7 @@ test('a manual price is allowed when every market price froze before the listing
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'normal']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(40), 'currency' => 'USD', 'market_minor' => 1231]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(40), 'market_minor' => 1231]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1430,7 +1467,7 @@ test('a refused manual price leaves the list alone', function () {
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'normal']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1231]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1231]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1628,11 +1665,11 @@ test('a manual price set in the editor is the one the next gallery render shows'
     $editor = Livewire::test(CardEditor::class)->call('openCardEditor', $card->id);
 
     $editor->set('editingRows.0.manual_price', '0.70')->call('saveManualPrice', 0);
-    $first = ShownPrices::totals($username);
+    $first = ShownPrices::total($username);
     $editor->set('editingRows.0.manual_price', '0.75')->call('saveManualPrice', 0);
 
-    expect($first)->toBe(['USD' => 70])
-        ->and(ShownPrices::totals($username))->toBe(['USD' => 75]);
+    expect($first)->toBe(70)
+        ->and(ShownPrices::total($username))->toBe(75);
 });
 
 test('the editor offers a placeholder card\'s inferred variants instead of its single normal', function () {

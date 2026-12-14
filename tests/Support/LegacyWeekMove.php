@@ -12,10 +12,10 @@ use Carbon\Carbon;
 
 /**
  * The 7-day move computed by scanning a card's loaded rows: the newest
- * priced row of the pick's source, variant and currency captured WEEK_DAYS
+ * priced row of the pick's source and variant captured WEEK_DAYS
  * to WEEK_DAYS + WEEK_SLACK_DAYS before the pick; null for no pick, an
- * unpriced or manual pick, or a pick STALE_AFTER_DAYS behind the card's
- * newest priced marketplace day. Over the whole recent window
+ * unpriced or manual pick, or a pick that is not current today (as
+ * LegacyCardPriceResolver judges it). Over the whole recent window
  * (FullRecentPriceRows) this is the reference the read model must match.
  * Not used by the app.
  */
@@ -28,11 +28,9 @@ final class LegacyWeekMove
         }
 
         $rows = $card->priceSnapshots;
-        $synced = $rows->filter(fn (CardPriceSnapshot $s) => $s->source !== 'manual' && $s->market_minor !== null)
-            ->max(fn (CardPriceSnapshot $s) => $s->capturedOnKey());
         $latestKey = $latest->capturedOnKey();
 
-        if ($synced === null || $latestKey < Carbon::parse($synced)->subDays(CardPriceResolver::STALE_AFTER_DAYS)->toDateString()) {
+        if (! (new LegacyCardPriceResolver)->isCurrent($latest, today()->toDateString())) {
             return null;
         }
 
@@ -45,7 +43,6 @@ final class LegacyWeekMove
             ->filter(fn (CardPriceSnapshot $s) => $s->capturedOnKey() <= $newest && $s->capturedOnKey() >= $oldest
                 && $s->getAttributes()['source'] === $wanted['source']
                 && $s->getAttributes()['variant'] === $wanted['variant']
-                && $s->getAttributes()['currency'] === $wanted['currency']
                 && $s->market_minor !== null)
             ->sortByDesc(fn (CardPriceSnapshot $s) => $s->capturedOnKey())
             ->first();

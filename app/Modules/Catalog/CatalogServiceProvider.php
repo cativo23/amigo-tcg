@@ -10,6 +10,7 @@ use App\Modules\Catalog\Contracts\LinkedCardImage;
 use App\Modules\Catalog\Listeners\BumpPriceDataVersion;
 use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
 use App\Modules\Catalog\Services\TcgdexImageFallback;
+use App\Modules\Catalog\Services\TcgplayerDays;
 use App\Modules\Catalog\Tcgcsv\TcgcsvClient;
 use App\Modules\Catalog\Tcgcsv\TcgcsvPriceParser;
 use App\Modules\Catalog\Tcgcsv\TcgplayerProductImage;
@@ -23,6 +24,9 @@ final class CatalogServiceProvider extends ServiceProvider
     {
         // The listener runs on every query: build it once, not per statement.
         $this->app->singleton(BumpPriceDataVersion::class);
+
+        // Per request (or queued job): it keeps the days it read for the rest of it.
+        $this->app->scoped(TcgplayerDays::class);
 
         $this->app->singleton(
             CardImageFallback::class,

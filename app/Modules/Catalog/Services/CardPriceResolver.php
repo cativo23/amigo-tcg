@@ -9,22 +9,33 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Support\CardVariants;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use WeakMap;
 
 /**
- * Single-date picks walk a per-card index: each loaded `priceSnapshots`
- * collection is read once (raw attributes, no magic getters), sorted
- * newest-first with newestFirst()'s tie order, and kept with the card's
- * newest priced marketplace day. A chain step's pick is then the first
+ * Picks walk a per-card index: each loaded `priceSnapshots` collection is
+ * read once (raw attributes, no magic getters), sorted newest-first with
+ * sortedRows()'s tie order, and kept with the card's newest priced
+ * marketplace day (syncedDay()). A chain step's pick is then the first
  * index row matching the step, which is the newest row of that step's
  * subset under the tie order. resolve() and resolveForVariant() picks are
  * memoized on the same entry.
  *
- * The index reads `id`, `source`, `variant` and `currency` straight from
- * getAttributes() and compares them as raw values, so CardPriceSnapshot
- * must not cast or mutate any of them.
+ * Each index row also carries its market day and origin, read once when
+ * the index is built, so judging a pick current (see firstCurrent()) never
+ * touches the model. The anchors it is judged against come from
+ * TcgplayerDays, read once per resolver (useAnchorDays() sets them instead),
+ * and "today" is read once per resolver too: a job that runs across
+ * midnight takes a fresh resolver per run.
+ *
+ * The index reads `id`, `source`, `origin`, `variant` and
+ * `source_updated_at` straight from getAttributes() and compares them as
+ * raw values, so CardPriceSnapshot must not mutate any of them, nor cast
+ * any but `source_updated_at` (whose raw value is a timestamp string).
  *
  * A week move (weekDeltaFor()) is memoized on the same entry, by the stored
  * row's id and the baseline attached to it.
@@ -34,8 +45,8 @@ use WeakMap;
  * (push()/put()/forget() on it, or editing one of its models' attributes)
  * after a pick was made is not supported: the old pick would be served.
  *
- * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: mixed, 6: bool, 7: int, 8: CardPriceSnapshot}
- * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, current: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
+ * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: bool, 6: int, 7: CardPriceSnapshot, 8: string, 9: string}
+ * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
  */
 final class CardPriceResolver
 {
@@ -54,15 +65,24 @@ final class CardPriceResolver
 
     private const MINOR = 4;
 
-    private const CURRENCY = 5;
+    private const SPECIAL = 5;
 
-    private const SPECIAL = 6;
+    private const POS = 6;
 
-    private const POS = 7;
+    private const MODEL = 7;
 
-    private const MODEL = 8;
+    /** The row's market day: see marketDayOf(). */
+    private const MARKET_DAY = 8;
 
-    /** How far behind the newest price a higher-priority one may be and still win. */
+    /** The feed the row came through; a row stored without one counts as tcgdex's. */
+    private const ORIGIN = 9;
+
+    /**
+     * How many days a marketplace row's market day may trail its feed's
+     * newest capture day and still count as current. TCGplayer's update
+     * time runs up to two days behind the capture, so one missed day still
+     * never flips a price to another source.
+     */
     public const STALE_AFTER_DAYS = 3;
 
     /** The week move compares a price with the one this many days before it. */
@@ -77,9 +97,34 @@ final class CardPriceResolver
     /** A stored-row model with no attributes, cloned for each baseline row a week move builds. */
     private ?CardPriceSnapshot $rowPrototype = null;
 
-    public function __construct()
+    /** @var array<string, list<string>>|null each origin's TCGplayer capture days, oldest first */
+    private ?array $anchorDays = null;
+
+    /** @var array<string, string|null> the earliest current market day per origin and day asked, or null when that origin has no anchor */
+    private array $cutoffs = [];
+
+    private ?string $today = null;
+
+    private static ?DateTimeZone $utc = null;
+
+    public function __construct(private readonly ?TcgplayerDays $tcgplayerDays = null)
     {
         $this->indexes = new WeakMap;
+    }
+
+    /**
+     * Judges staleness against these TCGplayer capture days (per origin,
+     * 'Y-m-d', oldest first) instead of reading them through TcgplayerDays:
+     * for rows built in memory, which the table knows nothing about.
+     *
+     * @param  array<string, list<string>>  $daysByOrigin
+     */
+    public function useAnchorDays(array $daysByOrigin): self
+    {
+        $this->anchorDays = $daysByOrigin;
+        $this->cutoffs = [];
+
+        return $this;
     }
 
     public function resolve(Card $card): ?CardPriceSnapshot
@@ -146,83 +191,73 @@ final class CardPriceResolver
 
     /**
      * resolveForVariantAsOf() for every day in $dayKeys at once, in one
-     * pass over the card's history instead of one pass per day — what a
+     * pass over the card's index instead of one pass per day — what a
      * value-over-time series needs. Each step of the priority chain is
      * "the newest row of this subset on or before the day", so the chain
-     * is resolved per subset and the first current hit wins (see
-     * firstCurrent()), exactly as pickFrom() picks it.
+     * is resolved per subset and the first current hit on that day wins
+     * (see firstCurrent()), exactly as pickFrom() picks it.
      *
      * @param  Collection<int, string>  $dayKeys  'Y-m-d' days
      * @return array<string, CardPriceSnapshot|null> keyed by day
      */
     public function resolveForVariantOnDays(Card $card, ?string $variant, Collection $dayKeys): array
     {
-        $chain = $this->chainFor($card->priceSnapshots, $variant);
-        $byStep = array_map(fn (Collection $subset) => $this->newestOnOrBefore($subset, $dayKeys), $chain);
-        $synced = $this->newestOnOrBefore($this->marketPriced($card->priceSnapshots), $dayKeys);
+        $byStep = array_fill(0, $variant === null ? 3 : 2, []);
+
+        foreach ($this->indexOf($card->priceSnapshots)['rows'] as $row) {
+            foreach ($this->stepsOf($row, $variant) as $step) {
+                $byStep[$step][] = $row;
+            }
+        }
+
+        $newestFirstDays = $dayKeys->sortDesc()->values()->all();
+        $picked = array_map(fn (array $rows) => $this->newestOnOrBefore($rows, $newestFirstDays), $byStep);
 
         $resolved = [];
         foreach ($dayKeys as $day) {
-            $resolved[$day] = $this->firstCurrent(
-                $this->borrowedOnlyIfOwnPriced(array_map(fn (array $step) => $step[$day], $byStep), $variant),
-                $synced[$day]?->capturedOnKey(),
-            );
+            $resolved[$day] = $this->firstCurrent(array_map(fn (array $step) => $step[$day], $picked), $day);
         }
 
         return $resolved;
     }
 
     /**
-     * For each day, the newest of $snapshots captured on or before it.
-     * Same pick as filtering to the day and taking the first of
-     * newestFirst(): a tie on the day goes by source, variant and id, whatever
-     * order $snapshots was loaded in.
+     * For each day, the first of $rows (index rows, newest first) captured
+     * on or before it: the same row stepPicks() takes for that day.
      *
-     * @param  Collection<int, CardPriceSnapshot>  $snapshots
-     * @param  Collection<int, string>  $dayKeys
-     * @return array<string, CardPriceSnapshot|null>
+     * @param  list<IndexRow>  $rows
+     * @param  array<int, string>  $newestFirstDays
+     * @return array<string, IndexRow|null>
      */
-    private function newestOnOrBefore(Collection $snapshots, Collection $dayKeys): array
+    private function newestOnOrBefore(array $rows, array $newestFirstDays): array
     {
-        $newestFirst = $this->newestFirst($snapshots)->all();
-        $count = count($newestFirst);
+        $count = count($rows);
         $i = 0;
         $picked = [];
 
-        foreach ($dayKeys->sortDesc() as $day) {
-            while ($i < $count && $newestFirst[$i]->capturedOnKey() > $day) {
+        foreach ($newestFirstDays as $day) {
+            while ($i < $count && $rows[$i][self::DAY] > $day) {
                 $i++;
             }
-            $picked[$day] = $newestFirst[$i] ?? null;
+            $picked[$day] = $rows[$i] ?? null;
         }
 
         return $picked;
     }
 
     /**
-     * Newest day first; rows tying on the day go by source, then variant,
-     * then lowest id, so the pick never depends on the order a screen
-     * happened to load the relation in (the unique index returns rows
-     * by source and variant, which is the order this keeps).
+     * The rows of $snapshots as plain arrays, newest day first; rows tying
+     * on the day go by source, then variant, then lowest id, so the pick
+     * never depends on the order a screen happened to load the relation in
+     * (the unique index returns rows by source and variant, which is the
+     * order this keeps).
      *
-     * Each row's sort key is read once, from its raw attributes, before
-     * sorting, and the comparator only touches plain arrays. Reading
-     * model attributes inside the comparator costs a magic __get per
-     * read, per comparison, which dominates on a card with a long history.
-     *
-     * @param  Collection<int, CardPriceSnapshot>  $snapshots
-     * @return Collection<int, CardPriceSnapshot>
-     */
-    private function newestFirst(Collection $snapshots): Collection
-    {
-        return new Collection(array_column($this->sortedRows($snapshots), self::MODEL));
-    }
-
-    /**
-     * The rows of $snapshots as plain arrays, in newestFirst() order. Each
-     * row's raw attributes are read once, here; sorting and every chain
-     * walk then touch only these arrays. usort() is stable, so rows tying
-     * on every key keep their load order, which `pos` records.
+     * Each row's raw attributes are read once, here, before sorting; the
+     * comparator and every chain walk then touch only these arrays. Reading
+     * model attributes inside the comparator costs a magic __get per read,
+     * per comparison, which dominates on a card with a long history.
+     * usort() is stable, so rows tying on every key keep their load order,
+     * which `pos` records.
      *
      * @param  Collection<int, CardPriceSnapshot>  $snapshots
      * @return list<IndexRow>
@@ -235,16 +270,18 @@ final class CardPriceResolver
         foreach ($snapshots as $snapshot) {
             $attributes = $snapshot->getAttributes();
             $variant = $attributes['variant'] ?? null;
+            $day = $snapshot->capturedOnKey();
             $rows[] = [
-                self::DAY => $snapshot->capturedOnKey(),
+                self::DAY => $day,
                 self::SOURCE => $attributes['source'] ?? null,
                 self::VARIANT => $variant,
                 self::ID => $attributes['id'] ?? null,
                 self::MINOR => $attributes['market_minor'] ?? null,
-                self::CURRENCY => $attributes['currency'] ?? null,
                 self::SPECIAL => is_string($variant) && CardVariants::isSpecial($variant),
                 self::POS => $pos++,
                 self::MODEL => $snapshot,
+                self::MARKET_DAY => self::marketDay($attributes['source_updated_at'] ?? null, $day),
+                self::ORIGIN => self::originOf($attributes['origin'] ?? null),
             ];
         }
 
@@ -276,7 +313,7 @@ final class CardPriceResolver
                 }
             }
 
-            $this->indexes[$snapshots] = ['rows' => $rows, 'synced' => $synced, 'current' => $this->currentFrom($synced), 'card' => [], 'variants' => [], 'weeks' => []];
+            $this->indexes[$snapshots] = ['rows' => $rows, 'synced' => $synced, 'card' => [], 'variants' => [], 'weeks' => []];
         }
 
         return $this->indexes[$snapshots];
@@ -291,42 +328,20 @@ final class CardPriceResolver
      */
     private function pickFrom(array $index, ?string $variant, ?string $onOrBefore = null): ?CardPriceSnapshot
     {
-        $picks = $this->stepPicks($index['rows'], $variant, $onOrBefore);
-
-        if ($variant !== null) {
-            $picks = $this->borrowedOnlyIfOwnPriced($picks, $variant);
-        }
-
-        return $this->firstCurrent($picks, $onOrBefore === null ? $index['synced'] : $this->syncedOnOrBefore($index['rows'], $onOrBefore));
+        return $this->firstCurrent($this->stepPicks($index['rows'], $variant, $onOrBefore), $onOrBefore ?? $this->today());
     }
 
     /**
-     * The newest priced marketplace day on or before $onOrBefore.
-     *
-     * @param  list<IndexRow>  $rows
-     */
-    private function syncedOnOrBefore(array $rows, string $onOrBefore): ?string
-    {
-        foreach ($rows as $row) {
-            if ($row[self::DAY] <= $onOrBefore && $row[self::SOURCE] !== 'manual' && $row[self::MINOR] !== null) {
-                return $row[self::DAY];
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * One pick per chainFor() step, in one pass over the index: each
+     * One pick per chain step (see stepsOf()), in one pass over the index: each
      * step's pick is the first row (newest, under the tie order) that
      * belongs to the step's subset.
      *
      * @param  list<IndexRow>  $rows
-     * @return array<int, CardPriceSnapshot|null>
+     * @return array<int, IndexRow|null>
      */
     private function stepPicks(array $rows, ?string $variant, ?string $onOrBefore): array
     {
-        $steps = $variant === null || in_array($variant, ['normal', 'holofoil'], true) ? 4 : 3;
+        $steps = $variant === null ? 3 : 2;
         $picks = array_fill(0, $steps, null);
         $left = $steps;
 
@@ -335,9 +350,9 @@ final class CardPriceResolver
                 continue;
             }
 
-            foreach ($this->stepsOf($row, $variant, $steps) as $step) {
+            foreach ($this->stepsOf($row, $variant) as $step) {
                 if ($picks[$step] === null) {
-                    $picks[$step] = $row[self::MODEL];
+                    $picks[$step] = $row;
                     $left--;
                 }
             }
@@ -351,233 +366,225 @@ final class CardPriceResolver
     }
 
     /**
-     * Which chainFor() steps a row belongs to.
+     * Which steps of the priority chain a row belongs to, best step first.
+     * Only TCGplayer and manual rows take part: a row of any other source
+     * is in no step, so it is never picked.
+     *
+     * Card-level (no variant): tcgplayer normal, then tcgplayer holofoil (a
+     * stale or unpriced normal falls through to a current holofoil, but two
+     * current prints resolve to the normal one), then any base-print
+     * TCGplayer or manual row. A special print (a Master Ball reverse, a
+     * stamped promo) is a separate product; pricing the card as a whole
+     * from one would show a plain copy at a price it doesn't fetch.
+     *
+     * For a variant: that exact variant on tcgplayer, then a manual price
+     * for it (entered for a print nothing prices — current market data
+     * still beats it). Never another print's row: a variant with no price
+     * of its own resolves to nothing rather than to a different print's
+     * value.
      *
      * @param  IndexRow  $row
      * @return list<int>
      */
-    private function stepsOf(array $row, ?string $variant, int $steps): array
+    private function stepsOf(array $row, ?string $variant): array
     {
+        $source = $row[self::SOURCE];
+
+        if ($source !== 'tcgplayer' && $source !== 'manual') {
+            return [];
+        }
+
         if ($variant === null) {
             if ($row[self::SPECIAL]) {
                 return [];
             }
 
             return match (true) {
-                $row[self::SOURCE] === 'tcgplayer' && $row[self::VARIANT] === 'normal' => [0, 3],
-                $row[self::SOURCE] === 'tcgplayer' && $row[self::VARIANT] === 'holofoil' => [1, 3],
-                $row[self::SOURCE] === 'cardmarket' && $row[self::VARIANT] === 'default' => [2, 3],
-                default => [3],
+                $source === 'tcgplayer' && $row[self::VARIANT] === 'normal' => [0, 2],
+                $source === 'tcgplayer' && $row[self::VARIANT] === 'holofoil' => [1, 2],
+                default => [2],
             };
         }
 
-        $in = [];
-
-        if ($row[self::VARIANT] === $variant) {
-            if ($row[self::SOURCE] === 'manual') {
-                $in[] = 2;
-            } else {
-                if ($row[self::SOURCE] === 'tcgplayer') {
-                    $in[] = 0;
-                }
-                $in[] = 1;
-            }
+        if ($row[self::VARIANT] !== $variant) {
+            return [];
         }
 
-        if ($steps === 4 && $row[self::VARIANT] === 'default') {
-            $in[] = 3;
-        }
-
-        return $in;
+        return $source === 'tcgplayer' ? [0] : [1];
     }
 
     /**
-     * The priority chain a price is picked from, best first.
-     *
-     * Card-level (no variant): tcgplayer normal, then tcgplayer holofoil (a
-     * stale or unpriced normal falls through to a current holofoil, but two
-     * current prints resolve to the normal one), then cardmarket's
-     * 'default' row, then any base-print row. A special print (a Master
-     * Ball reverse, a stamped promo) is a separate product; pricing the
-     * card as a whole from one would show a plain copy at a price it
-     * doesn't fetch.
-     *
-     * For a variant: that exact variant on tcgplayer, then on any
-     * marketplace, then a manual price for it (entered for a print tcgdex
-     * doesn't price — current market data still beats it), then, for a
-     * normal or holo print whose own price froze, the card-wide 'default'
-     * row. Never another print's row otherwise: a variant with no price of
-     * its own resolves to nothing rather than to a different print's value.
-     *
-     * @param  Collection<int, CardPriceSnapshot>  $snapshots
-     * @return array<int, Collection<int, CardPriceSnapshot>>
-     */
-    private function chainFor(Collection $snapshots, ?string $variant): array
-    {
-        if ($variant === null) {
-            $base = $snapshots->reject(fn (CardPriceSnapshot $s) => CardVariants::isSpecial($s->variant));
-
-            return [
-                $base->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer' && $s->variant === 'normal'),
-                $base->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer' && $s->variant === 'holofoil'),
-                $base->filter(fn (CardPriceSnapshot $s) => $s->source === 'cardmarket' && $s->variant === 'default'),
-                $base,
-            ];
-        }
-
-        $matching = $snapshots->filter(fn (CardPriceSnapshot $s) => $s->variant === $variant);
-        $market = $matching->reject(fn (CardPriceSnapshot $s) => $s->source === 'manual');
-
-        $chain = [
-            $market->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer'),
-            $market,
-            $matching->filter(fn (CardPriceSnapshot $s) => $s->source === 'manual'),
-        ];
-
-        // A base print whose own market price froze (a set tcgdex stopped
-        // pricing on TCGplayer, while cardmarket files the card as
-        // 'default') may fall back to the card-wide row; borrowedOnlyIfOwnPriced()
-        // drops that pick unless the print has a priced row of its own.
-        // Only the prints 'default' can stand for — cardmarket's primary
-        // listing is the normal print, or the holo on a holo-only card;
-        // never a reverse.
-        if (in_array($variant, ['normal', 'holofoil'], true)) {
-            $chain[] = $snapshots->filter(fn (CardPriceSnapshot $s) => $s->variant === 'default');
-        }
-
-        return $chain;
-    }
-
-    /**
-     * Drops a variant chain's card-wide 'default' pick (its fourth step)
-     * unless the variant's own marketplace pick (second step) exists and
-     * is priced — a print with no price of its own must not borrow
-     * another's. Decided on the picks, not the whole history, so a series
-     * day and a single as-of day agree.
-     *
-     * @param  array<int, CardPriceSnapshot|null>  $picks
-     * @return array<int, CardPriceSnapshot|null>
-     */
-    private function borrowedOnlyIfOwnPriced(array $picks, ?string $variant): array
-    {
-        if ($variant !== null && isset($picks[3]) && ($picks[1] === null || $picks[1]->market_minor === null)) {
-            $picks[3] = null;
-        }
-
-        return $picks;
-    }
-
-    /**
-     * Whether a marketplace still prices this exact print, judged the way
-     * a pick is made: the newest tcgplayer row and the newest marketplace
-     * row for the variant (priced or not, as chainFor() picks them), and
-     * whether either is priced and within STALE_AFTER_DAYS of the card's
-     * latest sync. A frozen or unpriced row doesn't count, so a manual
-     * price can stand in for it. Callers should pass a card whose
-     * snapshots are loaded through the same recent() window the listings
-     * use, or a row no screen shows any more would still block.
+     * Whether TCGplayer still prices this exact print, judged the way a
+     * pick is made: the variant's newest tcgplayer row (priced or not, as
+     * stepPicks() takes it), and whether it is priced and current today
+     * (see firstCurrent()). A frozen or unpriced row doesn't count, so a
+     * manual price can stand in for it; a manual price never counts either,
+     * so a print priced only by hand can be re-priced. Callers should pass
+     * a card whose snapshots are loaded through the same recent() window
+     * the listings use, or a row no screen shows any more would still block.
      */
     public function hasCurrentMarketPrice(Card $card, string $variant): bool
     {
-        $index = $this->indexOf($card->priceSnapshots);
-        $cutoff = $index['current'];
-        [$tcgplayer, $market] = $this->stepPicks($index['rows'], $variant, null);
+        $tcgplayer = $this->stepPicks($this->indexOf($card->priceSnapshots)['rows'], $variant, null)[0];
 
-        foreach ([$tcgplayer, $market] as $pick) {
-            if ($pick !== null && $pick->market_minor !== null && $pick->capturedOnKey() >= $cutoff) {
-                return true;
-            }
-        }
-
-        return false;
+        return $tcgplayer !== null && $tcgplayer[self::MINOR] !== null && $this->isCurrentRow($tcgplayer, $this->today());
     }
 
     /**
      * The newest day on which a marketplace priced this card ('Y-m-d'), or
-     * null when none did: the day the staleness checks measure against, read
-     * from the index this resolver already built for the card. A manual
-     * price is typed in, not synced, so it never dates a sync.
+     * null when none did, read from the index this resolver already built
+     * for the card: when the card's prices were last synced, as a cover
+     * dates them. It plays no part in staleness, which each row's market
+     * day decides against its feed's newest day. A manual price is typed
+     * in, not synced, so it never dates a sync.
      */
     public function syncedDay(Card $card): ?string
     {
         return $this->indexOf($card->priceSnapshots)['synced'];
     }
 
-    /** The earliest capture day still current against $syncedOn, or null when nothing is dated. */
-    private function currentFrom(?string $syncedOn): ?string
+    /**
+     * The day a row's price is from ('Y-m-d'): the UTC date of TCGplayer's
+     * own update time when the row carries one, else the day it was
+     * captured. A feed re-sends a price whose TCGplayer update froze with
+     * the old update time, captured anew every day, so only this day shows
+     * the price is old.
+     */
+    public function marketDayOf(CardPriceSnapshot $snapshot): string
     {
-        return $syncedOn === null
-            ? null
-            : Carbon::parse($syncedOn)->subDays(self::STALE_AFTER_DAYS)->toDateString();
+        return self::marketDay($snapshot->getAttributes()['source_updated_at'] ?? null, $snapshot->capturedOnKey());
     }
 
     /**
-     * The card's rows that come from a marketplace sync and carry a price
-     * — the ones that say how recently tcgdex priced this card at all.
-     *
-     * @param  Collection<int, CardPriceSnapshot>  $snapshots
-     * @return Collection<int, CardPriceSnapshot>
+     * Whether a row counts as current today, as firstCurrent() judges a
+     * pick: a manual price always, a marketplace row while its market day
+     * is within STALE_AFTER_DAYS of its feed's newest capture day.
      */
-    private function marketPriced(Collection $snapshots): Collection
+    public function isCurrent(CardPriceSnapshot $snapshot): bool
     {
-        return $snapshots->filter(fn (CardPriceSnapshot $s) => $s->source !== 'manual' && $s->market_minor !== null);
+        $attributes = $snapshot->getAttributes();
+
+        return $this->isCurrentOn(
+            $attributes['source'] ?? null,
+            self::originOf($attributes['origin'] ?? null),
+            $this->marketDayOf($snapshot),
+            $this->today(),
+        );
     }
 
     /**
-     * The first step's pick that is current — captured within
-     * STALE_AFTER_DAYS of $syncedOn, the card's latest priced marketplace
-     * row of any variant. Priority alone would keep a source tcgdex
-     * stopped sending (a set whose TCGplayer prices froze) ahead of one
-     * updated today, and measuring only against the chain's own picks
-     * would let a frozen row pass whenever nothing else of its variant is
-     * dated. The tolerance keeps a single missed sync from flipping the
-     * price to another source. A manual price is written once and stands
-     * until replaced (see CardPriceSnapshot::isRecent()), so it is current
-     * at any age. A pick with no price never wins.
+     * The first step's pick that is current on $day: a manual price at any
+     * age (it is written once and stands until replaced, see
+     * CardPriceSnapshot::isRecent()), a marketplace row while its market
+     * day is within STALE_AFTER_DAYS of the newest day its own feed
+     * (origin) captured TCGplayer prices on, up to $day. Priority alone
+     * would keep a price whose TCGplayer update froze ahead of one updated
+     * today; the market day sees the freeze even though the feed re-sends
+     * the row daily. Measuring against the row's own feed means an outage
+     * of one feed never stales the other's rows, and a feed that stopped
+     * altogether stops its own anchor with it. A feed with no TCGplayer row
+     * at all gives no evidence of staleness, so its rows count as current.
+     * A pick with no price never wins.
      *
-     * @param  array<int, CardPriceSnapshot|null>  $picks  one per chain step, best first
+     * @param  array<int, IndexRow|null>  $picks  one per chain step, best first
      */
-    private function firstCurrent(array $picks, ?string $syncedOn): ?CardPriceSnapshot
+    private function firstCurrent(array $picks, string $day): ?CardPriceSnapshot
     {
-        $cutoff = $this->currentFrom($syncedOn);
-
         foreach ($picks as $pick) {
-            if ($pick === null || $pick->market_minor === null) {
-                continue;
-            }
-
-            if ($pick->source === 'manual' || $cutoff === null || $pick->capturedOnKey() >= $cutoff) {
-                return $pick;
+            if ($pick !== null && $pick[self::MINOR] !== null && $this->isCurrentRow($pick, $day)) {
+                return $pick[self::MODEL];
             }
         }
 
         // Nothing current and priced: keep the old behaviour of returning
         // the best row there is, so callers still tell "synced, no price"
         // or "only an old price" apart from "never synced".
-        return array_values(array_filter($picks))[0] ?? null;
-    }
-
-    /**
-     * The card's price that makes no claim about WHICH print it is:
-     * cardmarket's 'default' row, stored for a card whose own `variants`
-     * flags were missing at sync time (see
-     * TcgdexCardCatalogProvider::extractPrices) and which therefore
-     * prices the card as a whole.
-     *
-     * No page reads it: a copy whose print has no price of its own shows
-     * no price, never this card-wide row (Valuation::headlineSnapshot()).
-     * It stays covered by the parity tests until the Cardmarket removal
-     * deletes it. Null when the card has no variant-agnostic price.
-     */
-    public function resolveCardWide(Card $card): ?CardPriceSnapshot
-    {
-        foreach ($this->indexOf($card->priceSnapshots)['rows'] as $row) {
-            if ($row[self::VARIANT] === 'default') {
-                return $row[self::MODEL];
+        foreach ($picks as $pick) {
+            if ($pick !== null) {
+                return $pick[self::MODEL];
             }
         }
 
         return null;
+    }
+
+    /** @param  IndexRow  $row */
+    private function isCurrentRow(array $row, string $day): bool
+    {
+        return $this->isCurrentOn($row[self::SOURCE], $row[self::ORIGIN], $row[self::MARKET_DAY], $day);
+    }
+
+    private function isCurrentOn(mixed $source, string $origin, string $marketDay, string $day): bool
+    {
+        if ($source === 'manual') {
+            return true;
+        }
+
+        $cutoff = $this->cutoffFor($origin, $day);
+
+        return $cutoff === null || $marketDay >= $cutoff;
+    }
+
+    /**
+     * The earliest market day still current for a row of $origin on $day:
+     * STALE_AFTER_DAYS before the newest day $origin captured TCGplayer
+     * prices on, up to $day. Null when $origin has no such day.
+     */
+    private function cutoffFor(string $origin, string $day): ?string
+    {
+        $key = $origin.'|'.$day;
+
+        if (! array_key_exists($key, $this->cutoffs)) {
+            $this->anchorDays ??= ($this->tcgplayerDays ?? app(TcgplayerDays::class))->all();
+            $anchor = TcgplayerDays::newestOnOrBefore($this->anchorDays[$origin] ?? [], $day);
+            $this->cutoffs[$key] = $anchor === null
+                ? null
+                : Carbon::parse($anchor)->subDays(self::STALE_AFTER_DAYS)->toDateString();
+        }
+
+        return $this->cutoffs[$key];
+    }
+
+    /** Today ('Y-m-d'), read once per resolver so every pick it makes agrees on it. */
+    private function today(): string
+    {
+        return $this->today ??= today()->toDateString();
+    }
+
+    /**
+     * A row's market day from its raw `source_updated_at` and capture day.
+     * The timestamp is converted to UTC from the offset it carries, so the
+     * day never depends on the database session's time zone; a value with
+     * no offset (a model filled in memory) is in the app's time zone, UTC.
+     */
+    private static function marketDay(mixed $updatedAt, string $capturedDay): string
+    {
+        if ($updatedAt === null || $updatedAt === '') {
+            return $capturedDay;
+        }
+
+        self::$utc ??= new DateTimeZone('UTC');
+
+        if ($updatedAt instanceof DateTimeInterface) {
+            return DateTimeImmutable::createFromInterface($updatedAt)->setTimezone(self::$utc)->format('Y-m-d');
+        }
+
+        $raw = is_scalar($updatedAt) ? (string) $updatedAt : '';
+        // Past 'Y-m-d H:i:s' and any fraction of a second: no offset, or a
+        // zero one, means the date part already is the UTC date.
+        $offset = ltrim(substr($raw, 19), '.0123456789');
+
+        if ($offset === '' || $offset === '+00' || $offset === '+00:00' || $offset === 'Z') {
+            return substr($raw, 0, 10);
+        }
+
+        return (new DateTimeImmutable($raw))->setTimezone(self::$utc)->format('Y-m-d');
+    }
+
+    /** The feed a row came through; one stored without an origin counts as tcgdex's, the original feed. */
+    private static function originOf(mixed $origin): string
+    {
+        return is_string($origin) && $origin !== '' ? $origin : 'tcgdex';
     }
 
     /**
@@ -611,18 +618,17 @@ final class CardPriceResolver
     /**
      * The comparison point for a price delta against $latest: the most
      * recent snapshot strictly BEFORE $latest's captured_on, matching
-     * $latest's exact source/variant/currency, with a real (non-null)
+     * $latest's exact source and variant, with a real (non-null)
      * market_minor. Two things this deliberately guards against:
      *
      * 1. Self-comparison — resolveAsOf() reapplies the whole priority
      *    chain per date, so asking "what's the price as of today" and
      *    "as of yesterday" can independently land on the SAME row (e.g.
-     *    today only has a cardmarket snapshot, yesterday had tcgplayer —
-     *    both calls fall back to yesterday's tcgplayer row). Requiring
+     *    today only has a reverse-holofoil row, yesterday had the normal
+     *    print — both calls land on yesterday's normal row). Requiring
      *    captured_on strictly before $latest's makes that impossible.
-     * 2. Mixed-basis deltas — subtracting across a different source,
-     *    variant, or currency (or a null market_minor tcgdex sometimes
-     *    omits) produces a number that looks like a real price move but
+     * 2. Mixed-basis deltas — subtracting across a different source
+     *    or variant (or a null market_minor tcgdex sometimes omits) produces a number that looks like a real price move but
      *    isn't one. No eligible predecessor means no delta, not zero.
      */
     public function previousComparable(Card $card, CardPriceSnapshot $latest): ?CardPriceSnapshot
@@ -651,10 +657,10 @@ final class CardPriceResolver
     /**
      * The price movement between this card's two most recent snapshot
      * days, or null when there is nothing honest to compare: fewer than
-     * two days, or the two days resolve to different sources/variants/
-     * currencies (each day walks the priority chain independently, so
-     * "latest" can be tcgplayer/USD while "previous" only had a
-     * cardmarket/EUR row).
+     * two days, or the two days resolve to different sources/variants
+     * (each day walks the priority chain independently, so
+     * "latest" can be the normal print while "previous" only had a
+     * holofoil row).
      */
     public function resolveDelta(Card $card): ?PriceDelta
     {
@@ -676,7 +682,7 @@ final class CardPriceResolver
         }
 
         // previousComparable() owns every guard (strictly earlier day, same
-        // source/variant/currency, non-null price) — including the
+        // source/variant, non-null price) — including the
         // self-comparison trap where two resolveAsOf() calls land on the
         // same row and would fabricate a 0.00 move.
         $previous = $this->previousComparable($card, $latest);
@@ -689,8 +695,8 @@ final class CardPriceResolver
     }
 
     /**
-     * Whether an indexed row is a priced row of the same source, variant and
-     * currency as a snapshot's attributes: the only rows a move may be
+     * Whether an indexed row is a priced row of the same source and variant
+     * as a snapshot's attributes: the only rows a move may be
      * measured against.
      *
      * @param  array<int, mixed>  $row
@@ -700,19 +706,18 @@ final class CardPriceResolver
     {
         return $row[self::SOURCE] === ($wanted['source'] ?? null)
             && $row[self::VARIANT] === ($wanted['variant'] ?? null)
-            && $row[self::CURRENCY] === ($wanted['currency'] ?? null)
             && $row[self::MINOR] !== null;
     }
 
     /**
      * The movement of a resolver pick against the same print a week
-     * earlier: the newest priced row of its source, variant and currency
+     * earlier: the newest priced row of its source and variant
      * captured WEEK_DAYS to WEEK_DAYS + WEEK_SLACK_DAYS before it, inside
      * the recent window. Null when there is nothing honest to compare: no
      * pick or an unpriced one, a manual price (typed in, not a market
-     * movement), a pick its marketplace stopped updating (older than
-     * STALE_AFTER_DAYS behind the card's newest marketplace sync), or no
-     * baseline in that span.
+     * movement), a pick that is not current today (its market day over
+     * STALE_AFTER_DAYS behind its feed's newest day, see isCurrent()), or
+     * no baseline in that span.
      *
      * The baseline is read from the pick's own row: DecidingPriceRows joins
      * the card_price_week_baselines read model (see WeekBaselines). It is
@@ -720,7 +725,7 @@ final class CardPriceResolver
      * the last refresh, a print never refreshed or a snapshot that is not
      * its print's newest gives null, never a move against the wrong week.
      * The returned `previous` carries the baseline's id, card, source,
-     * origin, variant, day, currency and market price, nothing else. No
+     * origin, variant, day and market price, nothing else. No
      * query.
      */
     public function weekDeltaFor(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
@@ -729,7 +734,7 @@ final class CardPriceResolver
         $id = $attributes['id'] ?? null;
 
         if (! is_int($id)) {
-            return $this->buildWeekDelta($card, $latest);
+            return $this->buildWeekDelta($latest);
         }
 
         // Built once per loaded relation, stored row and attached baseline: a page
@@ -741,7 +746,7 @@ final class CardPriceResolver
         $index = $this->indexOf($snapshots);
 
         if (! array_key_exists($key, $index['weeks'])) {
-            $index['weeks'][$key] = $this->buildWeekDelta($card, $latest);
+            $index['weeks'][$key] = $this->buildWeekDelta($latest);
             $this->indexes[$snapshots] = $index;
         }
 
@@ -757,19 +762,13 @@ final class CardPriceResolver
         return $prototype;
     }
 
-    private function buildWeekDelta(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
+    private function buildWeekDelta(?CardPriceSnapshot $latest): ?PriceDelta
     {
-        if ($latest === null || $latest->market_minor === null || $latest->source === 'manual') {
+        if ($latest === null || $latest->market_minor === null || $latest->source === 'manual' || ! $this->isCurrent($latest)) {
             return null;
         }
 
-        $current = $this->indexOf($card->priceSnapshots)['current'];
         $latestKey = $latest->capturedOnKey();
-
-        if ($current === null || $latestKey < $current) {
-            return null;
-        }
-
         $attributes = $latest->getAttributes();
         $anchor = $attributes['week_anchor_on'] ?? null;
         $minor = $attributes['week_baseline_minor'] ?? null;
@@ -786,7 +785,6 @@ final class CardPriceResolver
             'origin' => $attributes['week_baseline_origin'] ?? null,
             'variant' => $attributes['variant'] ?? null,
             'captured_on' => $attributes['week_baseline_on'] ?? null,
-            'currency' => $attributes['currency'] ?? null,
             'market_minor' => $minor,
         ], true);
 

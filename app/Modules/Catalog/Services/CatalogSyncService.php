@@ -239,10 +239,8 @@ final class CatalogSyncService
                     // applies on insert, and this may update a row another
                     // origin wrote for the same day.
                     'origin' => 'tcgdex',
-                    'currency' => $price->currency,
                     'market_minor' => $price->marketMinor,
                     'low_minor' => $price->lowMinor,
-                    'trend_minor' => $price->trendMinor,
                     'raw' => $price->raw,
                     'source_updated_at' => $price->sourceUpdatedAt,
                 ],

@@ -12,7 +12,7 @@
                     <a class="sts-sort" href="{{ route('gallery.sets', ['username' => $targetUser->username] + ($key === 'value' ? [] : ['sort' => $key])) }}" @if ($activeSort === $key) aria-current="true" @endif>{{ $label }}</a>
                 @endforeach
             </nav>
-            @if (collect($setValues)->contains(fn (array $totals) => array_filter($totals) !== []))
+            @if (collect($setValues)->contains(fn (int $value) => $value > 0))
                 <p class="sts-note">Approx. TCGplayer market prices.</p>
             @endif
             @if ($callout !== null)
@@ -37,9 +37,6 @@
                     $pct = Completion::percent($owned, $total);
                     $code = $set->display_code;
                     $year = $set->released_on?->format('Y');
-                    // The accessible name carries the headline value only; the visible row also lists other currencies.
-                    $values = array_filter($setValues[$set->id]);
-                    $head = array_key_first($values);
                     // Built here, not with @foreach in the markup: Livewire's morph markers would land inside the strip.
                     // Printed raw, so it may only ever hold the class constants and PrintedStrip's float percents, never catalogue text.
                     $runs = '';
@@ -47,7 +44,7 @@
                         $class = $run['state'] === PrintedStrip::OWNED ? 'sts-own' : 'sts-miss';
                         $runs .= '<i class="'.$class.'" style="left: '.$run['left'].'%; width: '.$run['width'].'%"></i>';
                     }
-                    $label = "{$set->name}, {$owned} of {$total} cards, {$pct}% collected".($head !== null ? ', '.Money::format($values[$head], $head).' owned' : '');
+                    $label = "{$set->name}, {$owned} of {$total} cards, {$pct}% collected".($setValues[$set->id] > 0 ? ', '.Money::format($setValues[$set->id]).' owned' : '');
                 @endphp
                 <li class="sts-set" style="--i: {{ min($loop->index, 12) }}">
                     <a class="sts-card" href="{{ route('gallery.show', ['username' => $targetUser->username, 'setTcgdexId' => $set->tcgdex_id]) }}" aria-label="{{ $label }}">
@@ -65,7 +62,7 @@
                                 <span class="sts-strip">{!! $runs !!}</span>
                                 <span class="sts-row">
                                     <span>Completed <b>{{ $owned }} / {{ $total }} <small>{{ $pct }}%</small></b></span>
-                                    <span class="sts-r">Owned value <b><x-value-totals :totals="$setValues[$set->id]" /></b>@if ($shares->get($set->id) !== null)<span class="sts-share">{{ $shares->get($set->id) }}% of value</span>@endif</span>
+                                    <span class="sts-r">Owned value <b><x-value-totals :total="$setValues[$set->id]" /></b>@if ($shares->get($set->id) !== null)<span class="sts-share">{{ $shares->get($set->id) }}% of value</span>@endif</span>
                                 </span>
                             </span>
                         </span>
@@ -76,7 +73,7 @@
         @if ($tailSets->isNotEmpty())
             <ol class="sts-table" role="list" aria-label="Sets holding the rest of the value">
                 @foreach ($tailSets as $set)
-                    <x-revamp.set-row :set="$set" :username="$targetUser->username" :totals="$setValues[$set->id]" :share="$shares->get($set->id)" :total="$totals[$set->id]" />
+                    <x-revamp.set-row :set="$set" :username="$targetUser->username" :value="$setValues[$set->id]" :share="$shares->get($set->id)" :total="$totals[$set->id]" />
                 @endforeach
             </ol>
         @endif

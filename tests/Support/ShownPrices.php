@@ -32,12 +32,10 @@ final class ShownPrices
     }
 
     /**
-     * The gallery home's collection value, by currency.
-     *
-     * @return array<string, int>
+     * The gallery home's collection value in US cents, 0 when nothing is priced.
      */
-    public static function totals(string $username): array
+    public static function total(string $username): int
     {
-        return Livewire::test(Index::class, ['username' => $username])->viewData('totals');
+        return Livewire::test(Index::class, ['username' => $username])->viewData('cover')->totalMinor ?? 0;
     }
 }

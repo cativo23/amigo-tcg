@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  * Finds the TCGplayer product of a card's base prints from what the product
  * itself says — its printed number and its name — instead of from what tcgdex
  * claims. Deliberately strict: a wrong link silently misprices a print and
- * persists in its price history, while a missing one shows as a price in the
- * wrong currency and is reported, so anything short of exactly one product
+ * persists in its price history, while a missing one shows as no price and
+ * is reported, so anything short of exactly one product
  * with the card's number, set total and exact name is refused.
  *
  * Only a card's base prints (normal, holofoil, reverse-holofoil, or its lone

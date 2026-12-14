@@ -6,6 +6,42 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every price is TCGplayer's market price in US dollars (from tcgdex and
+  tcgcsv) or a price entered by hand. A print with no dollar price of its own
+  shows "No price"; about 450 prints that only Cardmarket priced, none of them
+  owned, go blank.
+- A price counts as current while its own market date is within 3 days of the
+  newest day its feed (tcgdex or tcgcsv) delivered, so a TCGplayer price that
+  tcgdex keeps re-sending unchanged reads "as of" its last real day and loses
+  its 7-day move. An outage of one feed never makes the other's prices stale.
+  The card page's header date is now that market date.
+- Collection, set and card totals are one dollar amount.
+- The CSV export's `market_price` column is now `market_price_usd`, and the
+  `currency` column is gone.
+- The landing, the terms (version 2027-01, corrected) and the README describe
+  dollar-only pricing.
+
+### Removed
+
+- Cardmarket prices in euros: no longer stored, picked or shown, with the
+  "Also … priced in EUR" notes, the "Mixed currencies" label, the currency
+  badge, and the card page's "Avg" and "trend" figures.
+
+### Deploy notes
+
+- **Migration that the running release cannot survive:**
+  `2026_12_14_000001_usd_only_card_prices` deletes every Cardmarket price row
+  (about 732,000), drops `card_price_snapshots.currency` and `trend_minor` and
+  `card_price_week_baselines.currency`, adds `CHECK (source IN ('tcgplayer',
+  'manual'))` and an index on `(source, origin, captured_on)`. Follow
+  `deploy/README.md`, "A release whose migration the old code cannot run on":
+  maintenance mode, migrate, `VACUUM (FULL, ANALYZE)`,
+  `prices:refresh-week-baselines`, `prices:bump-version`, redeploy. The
+  deleted rows cannot be restored and there is no rollback to an older tag.
+  Not on the same day as another release with a migration.
+
 ## [2.0.0] - 2026-12-14
 
 ### Added

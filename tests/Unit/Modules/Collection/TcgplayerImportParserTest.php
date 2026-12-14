@@ -32,10 +32,9 @@ function fakePriceEntry(string $variant): PriceEntryData
     return new PriceEntryData(
         source: 'tcgplayer',
         variant: $variant,
-        currency: 'USD',
+
         marketMinor: 1000,
         lowMinor: 900,
-        trendMinor: null,
         sourceUpdatedAt: null,
         raw: [],
     );
@@ -153,8 +152,8 @@ test('flags a locally-synced card as variant-ambiguous when it has more than one
     // signal for which copies are which.
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-037', 'set_id' => $set->id, 'local_id' => '037', 'name' => 'Lampent']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 1500]);
 
     $provider = Mockery::mock(CardCatalogProvider::class);
 
@@ -170,7 +169,7 @@ test('flags a locally-synced card as variant-ambiguous when it has more than one
 test('does not flag a locally-synced card with only one known price variant', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-068', 'set_id' => $set->id, 'local_id' => '068', 'name' => 'Toucannon']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 500]);
 
     $provider = Mockery::mock(CardCatalogProvider::class);
 
@@ -183,7 +182,7 @@ test('resolving multiple locally-synced lines runs a constant number of queries,
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     foreach (['068' => 'Toucannon', '037' => 'Lampent', '052' => 'Malamar'] as $localId => $name) {
         $card = Card::create(['tcgdex_id' => "me05-{$localId}", 'set_id' => $set->id, 'local_id' => $localId, 'name' => $name]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 500]);
     }
 
     // Without this, a fixture that silently stopped resolving locally would

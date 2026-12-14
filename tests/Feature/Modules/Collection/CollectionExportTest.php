@@ -77,17 +77,17 @@ test('each item exports every field it has, priced for its own variant', functio
         'variant' => 'holofoil', 'condition' => 'NM', 'grade_company' => 'PSA', 'grade_value' => '10',
         'quantity' => 2, 'notes' => 'Pulled at launch',
     ]);
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 4250]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->toDateString(), 'market_minor' => 4250]);
 
     $rows = exportRows($this->actingAs($user)->get(route('admin.collection.export'))->streamedContent());
 
     expect($rows[0])->toBe([
         'card_name', 'set_name', 'set_id', 'number', 'tcgdex_id', 'variant', 'condition',
-        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price', 'currency', 'price_date',
+        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price_usd', 'price_date',
     ])->and($rows[1])->toBe([
         'Mega Darkrai ex', 'Pitch Black', 'me05', '116', 'me05-116', 'holofoil', 'NM',
-        'PSA', '10', '2', 'Pulled at launch', '42.50', 'USD', today()->toDateString(),
+        'PSA', '10', '2', 'Pulled at launch', '42.50', today()->toDateString(),
     ]);
 });
 
@@ -208,7 +208,7 @@ test('the export reads price rows only through the deciding query, once for the 
         $card = Card::create(['tcgdex_id' => "me05-{$n}", 'set_id' => $this->set->id, 'local_id' => (string) $n, 'name' => "Card {$n}"]);
         CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
         foreach (range(0, 39) as $day) {
-            $rows[] = ['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->subDays($day)->toDateString(), 'currency' => 'USD', 'market_minor' => 100 * $n + $day, 'raw' => '{}', 'created_at' => $now, 'updated_at' => $now];
+            $rows[] = ['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->subDays($day)->toDateString(), 'market_minor' => 100 * $n + $day, 'raw' => '{}', 'created_at' => $now, 'updated_at' => $now];
         }
     }
     CardPriceSnapshot::insert($rows);
@@ -240,7 +240,7 @@ test('a copy of a new card added while the export runs is still written, priced'
     $collection = Collection::factory()->for($user)->create(['slug' => 'main']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $this->card->id, 'card_tcgdex_id' => $this->card->tcgdex_id, 'condition' => 'NM', 'quantity' => 1]);
     $late = Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $this->set->id, 'local_id' => '001', 'name' => 'Fomantis']);
-    CardPriceSnapshot::create(['card_id' => $late->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 75]);
+    CardPriceSnapshot::create(['card_id' => $late->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 75]);
     // Adds the copy right after the export has read which cards to price.
     app()->instance(DecidingPriceRows::class, new class($collection, $late) extends DecidingPriceRows
     {

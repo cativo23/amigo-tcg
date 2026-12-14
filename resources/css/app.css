@@ -753,7 +753,6 @@ body::before {
 .nw-tile:hover .ticker,
 .nw-tile:focus-visible .ticker { background: var(--ink-2); }
 .nw-tile .ticker.up { color: var(--signal); }
-.nw-tile .ticker .cur { font-size: 9px; color: rgba(242, 239, 230, .5); letter-spacing: 0; margin-left: 4px; }
 .nw-tile .arrow { font-size: 9px; line-height: 1; transition: transform 300ms var(--ease); }
 .nw-tile:hover .arrow.up { transform: translateY(-3px); }
 .nw-tile:hover .arrow.down { transform: translateY(3px); }

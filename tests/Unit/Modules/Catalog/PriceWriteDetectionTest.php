@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Catalog\Listeners\BumpPriceDataVersion;
+use App\Modules\Catalog\Services\TcgplayerDays;
 
 /*
  * The price-data version bumps on a statement BumpPriceDataVersion calls a
@@ -31,6 +32,8 @@ dataset('statements that read the price rows', [
     'column named like a keyword' => ['select updated_at, created_at from card_price_snapshots'],
     'read of schema-qualified cards' => ['select * from public.cards where id = ?'],
     'read of cards' => ['select * from cards where id = ?'],
+    // Runs on page views whenever the anchors are not cached: as a write it would bump on every one.
+    'the TCGplayer days read (recursive CTE)' => [TcgplayerDays::SQL],
 ]);
 
 dataset('statements that write the price rows', [

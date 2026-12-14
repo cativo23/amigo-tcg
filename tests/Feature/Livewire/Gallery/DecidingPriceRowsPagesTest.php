@@ -42,8 +42,9 @@ use Tests\Support\ViewDataFingerprint;
 
 /**
  * A seeded collection over two sets, with long histories, unpriced and
- * frozen series, manual prices, mixed currencies, tcgcsv days, ghost cards
- * and copies of several variants.
+ * frozen series (some re-sent daily with a frozen TCGplayer update time),
+ * manual prices, tcgcsv days, ghost cards and copies of
+ * several variants.
  */
 function seedPagesCollection(int $seed = 1910): void
 {
@@ -56,7 +57,7 @@ function seedPagesCollection(int $seed = 1910): void
         Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black', 'card_count' => 30, 'released_on' => '2026-01-01']),
         Set::create(['tcgdex_id' => 'sv08', 'name' => 'Surging Sparks', 'card_count' => 20, 'released_on' => '2025-01-01']),
     ];
-    $sources = ['tcgplayer', 'tcgplayer', 'cardmarket', 'cardmarket', 'manual'];
+    $sources = ['tcgplayer', 'tcgplayer', 'tcgplayer', 'tcgplayer', 'manual'];
     $variants = ['normal', 'holofoil', 'reverse-holofoil', 'default', 'holofoil:cosmos+player-rewards-program'];
     $rarities = ['Common', 'Rare', 'Double rare', 'None'];
     $now = now();
@@ -72,10 +73,14 @@ function seedPagesCollection(int $seed = 1910): void
         for ($series = mt_rand(0, 5); $series > 0; $series--) {
             $source = $sources[mt_rand(0, 4)];
             $variant = $variants[mt_rand(0, 4)];
-            $currency = $source === 'cardmarket' ? 'EUR' : 'USD';
             $newest = mt_rand(0, $source === 'manual' ? 60 : 34);
+            $oldest = $newest + mt_rand(0, $source === 'manual' ? 2 : 40);
+            // TCGplayer's own update time trails the capture by up to two days; one series in
+            // six froze at its first day while the feed kept re-sending it. Derived, not drawn,
+            // so the generator's sequence (and every other row) stays the same.
+            $frozenSince = $source === 'tcgplayer' && ($n + $series) % 6 === 0 ? $oldest : null;
 
-            foreach (range($newest, $newest + mt_rand(0, $source === 'manual' ? 2 : 40)) as $day) {
+            foreach (range($newest, $oldest) as $day) {
                 if (mt_rand(0, 3) === 0 && $day !== $newest) {
                     continue;
                 }
@@ -83,8 +88,8 @@ function seedPagesCollection(int $seed = 1910): void
                     'card_id' => $card->id, 'source' => $source, 'variant' => $variant,
                     'origin' => $source === 'manual' ? 'hand' : (mt_rand(0, 6) === 0 ? 'tcgcsv' : 'tcgdex'),
                     'captured_on' => today()->subDays($day)->toDateString(),
-                    'currency' => mt_rand(0, 12) === 0 ? ($currency === 'USD' ? 'EUR' : 'USD') : $currency,
                     'market_minor' => mt_rand(0, 4) === 0 ? null : mt_rand(10, 30000),
+                    'source_updated_at' => $source === 'tcgplayer' ? today()->subDays($frozenSince ?? $day + ($day + $n) % 3)->toDateTimeString() : null,
                     'created_at' => $now, 'updated_at' => $now,
                 ];
             }
@@ -94,15 +99,33 @@ function seedPagesCollection(int $seed = 1910): void
         if ($n % 5 === 0) {
             continue;
         }
+        $owned = [];
         foreach (range(1, mt_rand(1, 3)) as $copy) {
             // Each copy added at its own moment, so "newest" orders have no ties
             // for the database to break differently from one query to the next.
             Carbon::setTestNow($now->copy()->subMinutes($n * 3 + $copy));
+            $owned[] = $variant = [null, 'normal', 'holofoil', 'reverse-holofoil'][mt_rand(0, 3)];
             CollectionItem::create([
                 'collection_id' => $n % 7 === 0 ? $private->id : $public->id, 'card_id' => $card->id,
-                'card_tcgdex_id' => $card->tcgdex_id, 'variant' => [null, 'normal', 'holofoil', 'reverse-holofoil'][mt_rand(0, 3)],
+                'card_tcgdex_id' => $card->tcgdex_id, 'variant' => $variant,
                 'condition' => ['NM', 'LP', 'MP'][$copy - 1], 'quantity' => mt_rand(1, 3),
             ]);
+        }
+
+        // On every third owned card, the print of the first copy is still synced nightly and
+        // priced above every random row, so it is the card's headline: current, with a
+        // week-old baseline, and the pages always show 7-day moves to compare.
+        if ($n % 3 === 0) {
+            $print = $owned[0] ?? 'normal';
+            foreach (range(0, 16) as $day) {
+                $rows["{$card->id}|tcgplayer|{$print}|{$day}"] = [
+                    'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $print, 'origin' => 'tcgdex',
+                    'captured_on' => today()->subDays($day)->toDateString(),
+                    'market_minor' => 40000 + $n * 10 + ($day % 5) * 37,
+                    'source_updated_at' => today()->subDays($day + 1)->toDateTimeString(),
+                    'created_at' => $now, 'updated_at' => $now,
+                ];
+            }
         }
     }
 
@@ -150,16 +173,16 @@ function renderPageWith(DecidingPriceRows $loader, string $component, array $par
 }
 
 dataset('gallery pages', [
-    'index by value' => [Index::class, [], ['sort' => 'value'], ['entries', 'totalEntries', 'hasMore', 'totals', 'updatedAt', 'topEntry', 'rarities']],
-    'index by newest' => [Index::class, [], ['sort' => 'newest'], ['entries', 'totals', 'updatedAt', 'topEntry']],
-    'index by number, filtered' => [Index::class, [], ['sort' => 'number', 'set' => 'me05', 'rarity' => 'Rare'], ['entries', 'totals', 'topEntry']],
+    'index by value' => [Index::class, [], ['sort' => 'value'], ['entries', 'totalEntries', 'hasMore', 'cover', 'updatedAt', 'topEntry', 'rarities']],
+    'index by newest' => [Index::class, [], ['sort' => 'newest'], ['entries', 'cover', 'updatedAt', 'topEntry']],
+    'index by number, filtered' => [Index::class, [], ['sort' => 'number', 'set' => 'me05', 'rarity' => 'Rare'], ['entries', 'cover', 'topEntry']],
     'sets' => [Sets::class, [], [], ['sets', 'setValues']],
-    'set page' => [Show::class, ['setTcgdexId' => 'me05'], [], ['entries', 'ownedCount', 'ownedTotals', 'mostValuable', 'missingTotals', 'missingSlots']],
-    'set page with missing cards, by value' => [Show::class, ['setTcgdexId' => 'sv08'], ['missing' => true, 'sort' => 'value'], ['entries', 'ownedCount', 'ownedTotals', 'mostValuable', 'missingTotals', 'missingSlots']],
-    'set page, searched' => [Show::class, ['setTcgdexId' => 'sv08'], ['search' => 'Card 1'], ['entries', 'ownedCount', 'ownedTotals', 'mostValuable', 'missingTotals', 'missingSlots']],
+    'set page' => [Show::class, ['setTcgdexId' => 'me05'], [], ['entries', 'ownedCount', 'ownedTotal', 'mostValuable', 'missingTotal', 'missingSlots']],
+    'set page with missing cards, by value' => [Show::class, ['setTcgdexId' => 'sv08'], ['missing' => true, 'sort' => 'value'], ['entries', 'ownedCount', 'ownedTotal', 'mostValuable', 'missingTotal', 'missingSlots']],
+    'set page, searched' => [Show::class, ['setTcgdexId' => 'sv08'], ['search' => 'Card 1'], ['entries', 'ownedCount', 'ownedTotal', 'mostValuable', 'missingTotal', 'missingSlots']],
     'card page' => [CardShow::class, ['setTcgdexId' => 'me05', 'localId' => '2'], [], ['related', 'snapshot', 'delta', 'weekDelta']],
-    'activity' => [Activity::class, [], [], ['feed', 'feedCount', 'totals', 'series', 'primaryCurrency', 'historySince']],
-    'activity over a year' => [Activity::class, [], ['range' => '1y'], ['feed', 'totals', 'series', 'historySince']],
+    'activity' => [Activity::class, [], [], ['feed', 'feedCount', 'total', 'series', 'historySince']],
+    'activity over a year' => [Activity::class, [], ['range' => '1y'], ['feed', 'total', 'series', 'historySince']],
 ]);
 
 test('a gallery page shows the same values from the deciding rows as from the whole recent window', function (string $component, array $params, array $query, array $keys) {
@@ -206,7 +229,7 @@ test('an admin page shows the same values from the deciding rows as from the who
             // A copy is a model to the fingerprint, so its price is added beside it.
             $page['data']['cardGroups'] = ViewDataFingerprint::of(array_map(fn (object $group) => [
                 ...(array) $group,
-                'itemValues' => $group->items->map(fn (CollectionItem $item) => [$item->id, $item->getAttribute('_valueMinor'), $item->getAttribute('_currency')])->all(),
+                'itemValues' => $group->items->map(fn (CollectionItem $item) => [$item->id, $item->getAttribute('_valueMinor')])->all(),
             ], $groups));
         }
 
@@ -265,12 +288,17 @@ test('a gallery page reads price rows only through the deciding query, and not a
     $render = fn () => Livewire::withQueryParams($query)->test($component, ['username' => 'carlos', ...$params]);
 
     $miss = PriceRowReads::during($render);
+    // The next request starts with no memo: whatever it skips, the cache saved.
+    app()->forgetScopedInstances();
     $hit = PriceRowReads::during($render);
 
     expect($miss->stray)->toBe([])
         ->and($miss->deciding)->toHaveCount($decidingLoads)
+        // The TCGplayer days the staleness anchors come from: at most one read per price-data version.
+        ->and(count($miss->anchor))->toBeLessThanOrEqual(1)
         ->and($hit->stray)->toBe([])
-        ->and($hit->deciding)->toBe([]);
+        ->and($hit->deciding)->toBe([])
+        ->and($hit->anchor)->toBe([]);
 })->with([
     'index' => [Index::class, [], [], 1],
     'index, searched' => [Index::class, [], ['search' => 'Card 1'], 1],
@@ -324,26 +352,26 @@ test('after a price write the next render shows the new price, not the cached on
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Card 1']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 500]);
-    $render = fn () => Livewire::test(Index::class, ['username' => 'carlos'])->viewData('totals');
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 500]);
+    $render = fn () => Livewire::test(Index::class, ['username' => 'carlos'])->viewData('cover')->totalMinor;
 
     $before = $render();
     $cached = PriceRowReads::during($render);
     $write($card);
 
-    expect($before)->toBe(['USD' => 500])
+    expect($before)->toBe(500)
         ->and($cached->deciding)->toBe([])
-        ->and($render())->toBe(['USD' => 650]);
+        ->and($render())->toBe(650);
 })->with([
     'Eloquent update' => [fn (Card $card) => CardPriceSnapshot::where('card_id', $card->id)->sole()->update(['market_minor' => 650])],
     'query-builder update' => [fn (Card $card) => DB::table('card_price_snapshots')->where('card_id', $card->id)->update(['market_minor' => 650])],
     'raw SQL update' => [fn (Card $card) => DB::update('UPDATE card_price_snapshots SET market_minor = 650 WHERE card_id = ?', [$card->id])],
     'insert of a newer row' => [fn (Card $card) => CardPriceSnapshot::insert([[
         'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(),
-        'currency' => 'USD', 'market_minor' => 650, 'created_at' => now(), 'updated_at' => now(),
+        'market_minor' => 650, 'created_at' => now(), 'updated_at' => now(),
     ]])],
     'delete of the newest row' => [function (Card $card) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 650]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'market_minor' => 650]);
         // The insert above bumped the version too; render so the cache holds the 500 again.
         Livewire::test(Index::class, ['username' => 'carlos']);
         CardPriceSnapshot::where('card_id', $card->id)->whereDate('captured_on', today()->subDay())->delete();

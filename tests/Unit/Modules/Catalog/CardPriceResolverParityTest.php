@@ -22,68 +22,79 @@ const PARITY_SPECIAL_COSMOS = 'holofoil:cosmos+player-rewards-program';
 const PARITY_SPECIAL_STAMP = 'normal+player-rewards-program';
 
 /**
- * Rows per hand-written card: [source, variant, days ago, currency, market_minor].
+ * Rows per hand-written card: [source, variant, days ago, market_minor,
+ * days ago TCGplayer last updated it?, origin?].
  *
- * @return array<string, list<array{0: string, 1: string, 2: int, 3: string, 4: ?int}>>
+ * @return array<string, list<array{0: string, 1: string, 2: int, 3: ?int, 4?: ?int, 5?: string}>>
  */
 function parityScenarios(): array
 {
     $stale = CardPriceResolver::STALE_AFTER_DAYS;
 
     return [
-        'every base print on both marketplaces' => [
-            ['tcgplayer', 'normal', 0, 'USD', 100], ['tcgplayer', 'holofoil', 0, 'USD', 900], ['tcgplayer', 'reverse-holofoil', 0, 'USD', 300],
-            ['cardmarket', 'normal', 0, 'EUR', 90], ['cardmarket', 'holofoil', 0, 'EUR', 800], ['cardmarket', 'reverse-holofoil', 0, 'EUR', 250],
-            ['tcgplayer', 'normal', 1, 'USD', 110], ['cardmarket', 'normal', 1, 'EUR', 95],
+        'every base print' => [
+            ['tcgplayer', 'normal', 0, 100], ['tcgplayer', 'holofoil', 0, 900], ['tcgplayer', 'reverse-holofoil', 0, 300],
+            ['tcgplayer', 'normal', 1, 110],
         ],
-        'frozen tcgplayer behind a current cardmarket default' => [
-            ['tcgplayer', 'normal', $stale + 5, 'USD', 400], ['tcgplayer', 'holofoil', $stale + 5, 'USD', 700],
-            ['cardmarket', 'default', 0, 'EUR', 350], ['cardmarket', 'default', 1, 'EUR', 340],
+        'frozen tcgplayer behind a current manual price' => [
+            ['tcgplayer', 'normal', $stale + 5, 400], ['tcgplayer', 'holofoil', $stale + 5, 700],
+            ['manual', 'normal', 0, 350], ['manual', 'normal', 1, 340],
         ],
-        'special prints next to the card-wide row' => [
-            ['tcgplayer', PARITY_SPECIAL_COSMOS, 0, 'USD', 5000], ['tcgplayer', PARITY_SPECIAL_STAMP, 0, 'USD', 2500],
-            ['cardmarket', 'default', 0, 'EUR', 120], ['tcgplayer', PARITY_SPECIAL_COSMOS, 2, 'USD', 4900],
+        'special prints next to a base print' => [
+            ['tcgplayer', PARITY_SPECIAL_COSMOS, 0, 5000], ['tcgplayer', PARITY_SPECIAL_STAMP, 0, 2500],
+            ['tcgplayer', 'normal', 0, 120], ['tcgplayer', PARITY_SPECIAL_COSMOS, 2, 4900],
         ],
         'only special prints' => [
-            ['tcgplayer', PARITY_SPECIAL_COSMOS, 0, 'USD', 5000], ['cardmarket', PARITY_SPECIAL_STAMP, 1, 'EUR', 2100],
+            ['tcgplayer', PARITY_SPECIAL_COSMOS, 0, 5000], ['tcgplayer', PARITY_SPECIAL_STAMP, 1, 2100],
         ],
         'old and new manual rows over a frozen reverse' => [
-            ['manual', 'reverse-holofoil', 90, 'USD', 700], ['manual', 'reverse-holofoil', 0, 'USD', 750],
-            ['tcgplayer', 'reverse-holofoil', $stale + 4, 'USD', 600], ['tcgplayer', 'normal', 0, 'USD', 80],
-            ['manual', 'holofoil', 60, 'USD', 1200],
+            ['manual', 'reverse-holofoil', 90, 700], ['manual', 'reverse-holofoil', 0, 750],
+            ['tcgplayer', 'reverse-holofoil', $stale + 4, 600], ['tcgplayer', 'normal', 0, 80],
+            ['manual', 'holofoil', 60, 1200],
         ],
         'only manual rows' => [
-            ['manual', 'normal', 120, 'USD', 300], ['manual', 'holofoil', 5, 'EUR', 900],
+            ['manual', 'normal', 120, 300], ['manual', 'holofoil', 5, 900],
         ],
         'unpriced newest rows over priced older ones' => [
-            ['tcgplayer', 'normal', 0, 'USD', null], ['tcgplayer', 'normal', 1, 'USD', 500], ['tcgplayer', 'normal', 2, 'USD', 480],
-            ['cardmarket', 'normal', 0, 'EUR', null], ['cardmarket', 'normal', 3, 'EUR', 450],
-            ['cardmarket', 'default', 0, 'EUR', null], ['cardmarket', 'default', 2, 'EUR', 430],
+            ['tcgplayer', 'normal', 0, null], ['tcgplayer', 'normal', 1, 500], ['tcgplayer', 'normal', 2, 480],
         ],
         'same-day ties across sources and variants' => [
-            ['ebay', 'normal', 0, 'USD', 200], ['cardmarket', 'normal', 0, 'USD', 100], ['tcgplayer', 'holofoil', 0, 'USD', 300],
-            ['cardmarket', 'holofoil', 0, 'EUR', 280], ['ebay', 'reverse-holofoil', 0, 'USD', 150], ['cardmarket', 'reverse-holofoil', 0, 'EUR', 140],
+            ['manual', 'normal', 0, 200], ['tcgplayer', 'holofoil', 0, 300], ['manual', 'holofoil', 0, 280],
+            ['tcgplayer', 'reverse-holofoil', 0, 150], ['manual', 'reverse-holofoil', 0, 140],
         ],
-        // No tcgplayer normal/holofoil and no cardmarket default, so the card-level pick falls to the
-        // any-base-print step, where only the source then variant tie order separates same-day rows:
-        // cardmarket|normal wins, and flipping either comparison picks another row.
+        // No tcgplayer normal/holofoil, so the card-level pick falls to the base TCGplayer-or-manual
+        // step, where only the source then variant tie order separates same-day rows: manual|normal
+        // wins, and flipping either comparison picks another row.
         'card-level tie order alone decides' => [
-            ['ebay', 'normal', 0, 'USD', 200], ['cardmarket', 'reverse-holofoil', 0, 'EUR', 140],
-            ['cardmarket', 'normal', 0, 'EUR', 100], ['ebay', 'holofoil', 0, 'USD', 300],
-        ],
-        'mixed currencies on one print' => [
-            ['tcgplayer', 'normal', 0, 'USD', 100], ['tcgplayer', 'normal', 1, 'EUR', 95], ['cardmarket', 'normal', 1, 'EUR', 90],
-            ['manual', 'normal', 3, 'GBP', 85], ['tcgplayer', 'normal', 2, 'USD', 98],
+            ['tcgplayer', 'reverse-holofoil', 0, 140], ['manual', 'reverse-holofoil', 0, 300],
+            ['manual', 'normal', 0, 200],
         ],
         'exactly at and one past the staleness edge' => [
-            ['tcgplayer', 'normal', $stale, 'USD', 100], ['tcgplayer', 'holofoil', $stale + 1, 'USD', 900],
-            ['cardmarket', 'default', 0, 'EUR', 80], ['cardmarket', 'reverse-holofoil', $stale + 1, 'EUR', 70],
+            ['tcgplayer', 'normal', $stale, 100], ['tcgplayer', 'holofoil', $stale + 1, 900],
+            ['manual', 'holofoil', 0, 80], ['manual', 'reverse-holofoil', $stale + 1, 70],
         ],
-        'card-wide row with no price over a frozen normal' => [
-            ['cardmarket', 'default', 0, 'EUR', null], ['tcgplayer', 'normal', $stale + 10, 'USD', 300], ['tcgplayer', 'holofoil', 0, 'USD', null],
+        'an unpriced holofoil over a frozen normal' => [
+            ['tcgplayer', 'normal', $stale + 10, 300], ['tcgplayer', 'holofoil', 0, null],
         ],
-        'a holo-only card borrowing the card-wide row' => [
-            ['tcgplayer', 'holofoil', $stale + 2, 'USD', 1500], ['cardmarket', 'holofoil', 0, 'EUR', 1300], ['cardmarket', 'default', 0, 'EUR', 1250],
+        'a frozen holo-only card beside a current manual price' => [
+            ['tcgplayer', 'holofoil', $stale + 2, 1500], ['manual', 'holofoil', 0, 1300],
+        ],
+        // Captured daily, TCGplayer update frozen six days back: stale today, current on the
+        // days up to three after the freeze.
+        'a print re-sent daily with a frozen TCGplayer update time' => array_merge(
+            array_map(fn (int $d) => ['tcgplayer', 'normal', $d, 1000 + $d, 6], range(0, 6)),
+            [['manual', 'normal', 20, 450], ['tcgplayer', 'holofoil', 0, 2000, 1]],
+        ),
+        'update times exactly three and four days behind' => [
+            ['tcgplayer', 'normal', 0, 100, $stale], ['tcgplayer', 'holofoil', 0, 900, $stale + 1],
+            ['manual', 'holofoil', 30, 850], ['tcgplayer', 'reverse-holofoil', 1, 300, $stale + 1],
+        ],
+        // tcgcsv has written nothing for four days (no parity card has a newer tcgcsv row): its rows
+        // are judged against its own newest day, where tcgdex's today would call the reverse stale.
+        'tcgcsv prints during a tcgcsv outage beside a lagging tcgdex one' => [
+            ['tcgplayer', 'normal', 4, 500, 4, 'tcgcsv'], ['tcgplayer', 'holofoil', 1, 900, 3],
+            ['manual', 'holofoil', 10, 880], ['tcgplayer', 'reverse-holofoil', 5, 300, 6, 'tcgcsv'],
+            ['manual', 'reverse-holofoil', 30, 280],
         ],
         'no price rows at all' => [],
     ];
@@ -91,16 +102,16 @@ function parityScenarios(): array
 
 /**
  * A seeded random history: a few (source, variant) series per card, each
- * running over its own span of days with gaps and unpriced days.
+ * running over its own span of days with gaps and unpriced days, some of it
+ * through tcgcsv, with TCGplayer update times that trail the capture or froze.
  *
- * @return list<list<array{0: string, 1: string, 2: int, 3: string, 4: ?int}>>
+ * @return list<list<array{0: string, 1: string, 2: int, 3: ?int, 4: ?int, 5: string}>>
  */
 function parityRandomCards(int $count): array
 {
     mt_srand(20261014);
-    $sources = ['tcgplayer', 'tcgplayer', 'cardmarket', 'cardmarket', 'manual', 'ebay'];
+    $sources = ['tcgplayer', 'tcgplayer', 'manual'];
     $variants = ['normal', 'holofoil', 'reverse-holofoil', 'default', PARITY_SPECIAL_COSMOS, PARITY_SPECIAL_STAMP, 'reverse-holofoil:pokeball'];
-    $currencies = ['USD', 'EUR'];
     $cards = [];
 
     for ($c = 0; $c < $count; $c++) {
@@ -110,19 +121,18 @@ function parityRandomCards(int $count): array
         for ($s = 0; $s < $series; $s++) {
             $source = $sources[mt_rand(0, count($sources) - 1)];
             $variant = $variants[mt_rand(0, count($variants) - 1)];
-            $currency = match ($source) {
-                'tcgplayer' => mt_rand(0, 9) === 0 ? 'EUR' : 'USD',
-                'cardmarket' => 'EUR',
-                default => $currencies[mt_rand(0, 1)],
-            };
-            $newest = mt_rand(0, 12);
+            $origin = $source === 'manual' ? 'hand' : (mt_rand(0, 3) === 0 ? 'tcgcsv' : 'tcgdex');
+            // tcgcsv has been silent for the last four days, so its anchor differs from tcgdex's.
+            $newest = mt_rand($origin === 'tcgcsv' ? 4 : 0, 12);
             $oldest = $newest + mt_rand(0, $source === 'manual' ? 3 : 20);
+            $frozenAt = $source === 'tcgplayer' && mt_rand(0, 3) === 0 ? $oldest : null;
 
             for ($day = $newest; $day <= $oldest; $day++) {
                 if (mt_rand(0, 3) === 0 && $day !== $newest) {
                     continue;
                 }
-                $rows["{$source}|{$variant}|{$day}"] = [$source, $variant, $day, $currency, mt_rand(0, 4) === 0 ? null : mt_rand(1, 20000)];
+                $updated = $source === 'tcgplayer' && mt_rand(0, 5) > 0 ? ($frozenAt ?? $day + mt_rand(0, 6)) : null;
+                $rows["{$source}|{$variant}|{$day}"] = [$source, $variant, $day, mt_rand(0, 4) === 0 ? null : mt_rand(1, 20000), $updated, $origin];
             }
         }
 
@@ -133,7 +143,7 @@ function parityRandomCards(int $count): array
 }
 
 /**
- * @param  list<array{0: string, 1: string, 2: int, 3: string, 4: ?int}>  $rows
+ * @param  list<array{0: string, 1: string, 2: int, 3: ?int, 4?: ?int, 5?: string}>  $rows
  */
 function parityCard(Set $set, int $n, array $rows): Card
 {
@@ -144,11 +154,12 @@ function parityCard(Set $set, int $n, array $rows): Card
         CardPriceSnapshot::insert(array_map(fn (array $r) => [
             'card_id' => $card->id,
             'source' => $r[0],
-            'origin' => $r[0] === 'manual' ? 'hand' : 'tcgdex',
+            'origin' => $r[5] ?? ($r[0] === 'manual' ? 'hand' : 'tcgdex'),
             'variant' => $r[1],
             'captured_on' => today()->subDays($r[2])->toDateString(),
-            'currency' => $r[3],
-            'market_minor' => $r[4],
+            'market_minor' => $r[3],
+            // Half past midnight UTC: the evening before in a time zone behind UTC.
+            'source_updated_at' => isset($r[4]) ? today()->subDays($r[4])->setTime(0, 30)->toDateTimeString() : null,
             'created_at' => $now,
             'updated_at' => $now,
         ], $rows));
@@ -233,7 +244,6 @@ test('every public method picks the same row as the legacy resolver', function (
             // Twice where a pick is memoized: the second call is served from the memo.
             $compare("{$tag} resolve", fn ($r) => $r->resolve($card), 2);
             $compare("{$tag} resolveDelta", fn ($r) => $r->resolveDelta($card));
-            $compare("{$tag} resolveCardWide", fn ($r) => $r->resolveCardWide($card));
             $compare("{$tag} distinctSnapshotDates", fn ($r) => $r->distinctSnapshotDates($card));
 
             foreach ($asOfDays as $asOf) {
@@ -275,12 +285,12 @@ test('every public method picks the same row as the legacy resolver', function (
 
 test('a new load of the relation is resolved afresh, never from an earlier load\'s memo', function () {
     $set = Set::create(['tcgdex_id' => 'par', 'name' => 'Parity']);
-    $card = parityCard($set, 1, [['tcgplayer', 'normal', 0, 'USD', 100]]);
+    $card = parityCard($set, 1, [['tcgplayer', 'normal', 0, 100]]);
     $resolver = new CardPriceResolver;
     $card->load('priceSnapshots');
     $first = $resolver->resolve($card);
 
-    $newer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->addDay(), 'currency' => 'USD', 'market_minor' => 150]);
+    $newer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->addDay(), 'market_minor' => 150]);
     $card->load('priceSnapshots');
 
     expect($first->id)->not->toBe($newer->id)

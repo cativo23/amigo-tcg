@@ -32,12 +32,12 @@ class FullRecentPriceRows extends DecidingPriceRows
             ->whereIn('card_id', $cards->modelKeys())
             ->where('baseline_on', '>=', CardPriceSnapshot::recentFrom()->toDateString())
             ->get()
-            ->keyBy(fn (object $b) => "{$b->card_id}|{$b->source}|{$b->variant}|{$b->currency}");
+            ->keyBy(fn (object $b) => "{$b->card_id}|{$b->source}|{$b->variant}");
 
         foreach ($cards as $card) {
             foreach ($card->priceSnapshots as $snapshot) {
                 $a = $snapshot->getAttributes();
-                $b = $baselines->get("{$a['card_id']}|{$a['source']}|{$a['variant']}|{$a['currency']}");
+                $b = $baselines->get("{$a['card_id']}|{$a['source']}|{$a['variant']}");
                 $snapshot->setRawAttributes([
                     ...$a,
                     'week_anchor_on' => $b?->anchor_on,

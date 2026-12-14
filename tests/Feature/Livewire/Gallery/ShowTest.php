@@ -31,8 +31,8 @@ test('shows only owned cards by default, computes stats from the whole set', fun
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $owned->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
 
-    CardPriceSnapshot::create(['card_id' => $owned->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5000]);
-    CardPriceSnapshot::create(['card_id' => $notOwned->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $owned->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 5000]);
+    CardPriceSnapshot::create(['card_id' => $notOwned->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1000]);
 
     $response = $this->get('/carlos/me05');
 
@@ -297,7 +297,7 @@ function seedSetPage(array $setAttributes = []): array
     }
 
     foreach (['003' => 2499, '005' => 150, '002' => 75] as $number => $minor) {
-        CardPriceSnapshot::create(['card_id' => $cards[$number]->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $cards[$number]->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $minor]);
     }
 
     return compact('user', 'collection', 'set', 'cards');
@@ -316,7 +316,7 @@ test('the strip, the counts and the missing number come from the whole set, what
         ->and(array_column($page->viewData('strip'), 'state'))->toBe(['owned', 'missing', 'owned', 'missing', 'owned'])
         ->and(array_column($page->viewData('strip'), 'number'))->toBe(['001', '002', '003', '004', '005'])
         ->and($page->viewData('ticks'))->toBe([['label' => 1, 'left' => '0.00'], ['label' => 5, 'left' => '100.00']])
-        ->and($page->viewData('ownedTotals'))->toBe(['USD' => 2649])
+        ->and($page->viewData('ownedTotal'))->toBe(2649)
         ->and($page->viewData('isFiltered'))->toBeTrue();
 });
 
@@ -361,8 +361,8 @@ test('the set code is the abbreviation, else the uppercase tcgdex id', function 
 test('each owned card carries its 7-day move; a missing card carries none', function () {
     $this->freezeTime();
     $seed = seedSetPage();
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['003']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 2399]);
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['002']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 50]);
+    CardPriceSnapshot::create(['card_id' => $seed['cards']['003']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'market_minor' => 2399]);
+    CardPriceSnapshot::create(['card_id' => $seed['cards']['002']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'market_minor' => 50]);
     app(WeekBaselines::class)->refreshAll();
 
     $entries = Livewire::withQueryParams(['missing' => true])->test(Show::class, ['username' => 'demo', 'setTcgdexId' => 'sv03.5'])
@@ -410,7 +410,7 @@ test('the set page costs the same number of queries for five cards as for thirty
             }
             // Ten daily rows rising one cent a day: every card's 7-day move is +7.
             foreach (range(0, 9) as $d) {
-                CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($d), 'currency' => 'USD', 'market_minor' => 1000 + $i - $d]);
+                CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($d), 'market_minor' => 1000 + $i - $d]);
             }
         }
     };
@@ -508,16 +508,6 @@ test('the summary drops the value without a price and the release without a date
         $seed['set']->update(['released_on' => null]);
     }, 'MEW · 3 of 5 cards'],
 ]);
-
-test('another currency is never added in: it moves to a note under the summary', function () {
-    $seed = seedSetPage();
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['001']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1000]);
-
-    $html = $this->get('/demo/sv03.5')->getContent();
-
-    expect(RevampHtml::summary($html))->toBe('MEW · 3 of 5 cards · $26.49 · released Sep 2023')
-        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices. Also €10.00 priced in EUR, not added to the total.');
-});
 
 test('the completion bar is a printed strip: one slot per card in number order, the missing ones hollow', function () {
     seedSetPage();
@@ -634,7 +624,7 @@ test('shown, the missing cards sit in number order as empty pockets with their n
 test('owned cards are the collection\'s tiles, numbered within the set, with the 7-day move', function () {
     $this->freezeTime();
     $seed = seedSetPage();
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['003']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 2399]);
+    CardPriceSnapshot::create(['card_id' => $seed['cards']['003']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'market_minor' => 2399]);
     app(WeekBaselines::class)->refreshAll();
 
     $html = $this->get('/demo/sv03.5')->getContent();
@@ -716,9 +706,9 @@ test('under value, an owned print with no price of its own sorts after the price
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
     $darkrai = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
 
-    CardPriceSnapshot::create(['card_id' => $gengar->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 177]);
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5000]);
+    CardPriceSnapshot::create(['card_id' => $gengar->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 177]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 5000]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $gengar->id, 'card_tcgdex_id' => 'me05-056', 'variant' => 'holofoil:masterball', 'condition' => 'NM', 'quantity' => 1]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
@@ -737,17 +727,18 @@ function restOfSet(string $html): string
 
 test('the missing cards\' total is the sum of their pockets\' prices, the same with the pockets hidden or a search on', function () {
     $seed = seedSetPage();
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['004']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => $seed['cards']['004']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 300]);
     $page = fn (array $query) => Livewire::withQueryParams($query)->test(Show::class, ['username' => 'demo', 'setTcgdexId' => 'sv03.5']);
 
     $shown = $page(['missing' => true]);
     $pockets = $shown->viewData('entries')->reject(fn (array $e) => $e['owned'])->sum(fn (array $e) => $e['snapshot']->market_minor);
 
     expect($pockets)->toBe(375)
-        ->and($shown->viewData('missingTotals'))->toBe(['totals' => ['USD' => 375], 'priced' => ['USD' => 2]])
+        ->and($shown->viewData('missingTotal'))->toBe(375)
+        ->and($shown->viewData('missingPriced'))->toBe(2)
         ->and($shown->viewData('missingSlots'))->toBe(2)
-        ->and($page([])->viewData('missingTotals'))->toBe($shown->viewData('missingTotals'))
-        ->and($page(['search' => 'Bulba', 'missing' => true])->viewData('missingTotals'))->toBe($shown->viewData('missingTotals'))
+        ->and($page([])->viewData('missingTotal'))->toBe($shown->viewData('missingTotal'))
+        ->and($page(['search' => 'Bulba', 'missing' => true])->viewData('missingTotal'))->toBe($shown->viewData('missingTotal'))
         ->and(restOfSet($this->get('/demo/sv03.5')->getContent()))->toBe('The rest of the set: $3.75 for the 2 missing cards, one of each.');
 });
 
@@ -784,12 +775,13 @@ test('there is no missing cards\' total when nothing is missing or no missing ca
 test('on a set the catalogue holds only in part, the cards not imported count as missing and unpriced', function () {
     // 5 of 8 imported, 3 owned: 5 strip slots are not owned, 2 of them imported and priced.
     $seed = seedSetPage(['card_count' => 8]);
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['004']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => $seed['cards']['004']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 300]);
 
     $page = Livewire::test(Show::class, ['username' => 'demo', 'setTcgdexId' => 'sv03.5']);
 
     expect($page->viewData('missingSlots'))->toBe(5)
-        ->and($page->viewData('missingTotals'))->toBe(['totals' => ['USD' => 375], 'priced' => ['USD' => 2]])
+        ->and($page->viewData('missingTotal'))->toBe(375)
+        ->and($page->viewData('missingPriced'))->toBe(2)
         ->and(restOfSet($this->get('/demo/sv03.5')->getContent()))->toBe('The rest of the set: $3.75 for one of each missing card. 2 of 5 missing cards priced.');
 });
 
@@ -802,18 +794,6 @@ test('with nothing owned priced, the missing cards\' total still carries the pag
     expect(RevampHtml::summary($html))->toBe('MEW · 3 of 5 cards · released Sep 2023')
         ->and(restOfSet($html))->toBe('The rest of the set: $0.75 for one of each missing card. 1 of 2 missing cards priced.')
         ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.');
-});
-
-test('a missing card priced in another currency is a separate footnote, never added to the total or counted in its cards', function () {
-    $seed = seedSetPage();
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['004']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1000]);
-    CardPriceSnapshot::create(['card_id' => $seed['cards']['001']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 400]);
-
-    $html = $this->get('/demo/sv03.5')->getContent();
-
-    // The dollar figure is #002 alone: #004 is priced only in EUR, so it is not one of the cards the figure covers.
-    expect(restOfSet($html))->toBe('The rest of the set: $0.75 for one of each missing card. 1 of 2 missing cards priced.')
-        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices. Also €4.00 priced in EUR, not added to the total. Also €10.00 for missing cards priced in EUR, not added to the total.');
 });
 
 /**
@@ -831,11 +811,11 @@ function seedOwnedSetWorth(array $dollars): void
     foreach ($dollars as $i => $dollar) {
         $card = Card::create(['tcgdex_id' => "me05-{$i}", 'set_id' => $set->id, 'local_id' => (string) ($i + 1), 'name' => "Owned {$i}"]);
         CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => "me05-{$i}", 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $dollar * 100]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $dollar * 100]);
     }
 
     $missing = Card::create(['tcgdex_id' => 'me05-x', 'set_id' => $set->id, 'local_id' => '49', 'name' => 'Missing Chase']);
-    CardPriceSnapshot::create(['card_id' => $missing->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 90000]);
+    CardPriceSnapshot::create(['card_id' => $missing->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 90000]);
 }
 
 test('shows the owned value of the set as the headline figure, never the missing cards', function () {
@@ -909,16 +889,16 @@ test('a cold collection total costs the set page one more deciding read, once', 
     expect($cold->deciding)->toHaveCount(2)->and($cold->stray)->toBe([]);
 });
 
-/** A second set in the same collection, one owned card at $dollars, in $currency. */
-function ownInAnotherSet(int $dollars, string $currency = 'USD'): void
+/** A second set in the same collection, one owned card at $dollars. */
+function ownInAnotherSet(int $dollars): void
 {
     $set = Set::create(['tcgdex_id' => 'other', 'name' => 'Other Set', 'card_count' => 10]);
     $card = Card::create(['tcgdex_id' => 'other-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Elsewhere']);
     CollectionItem::create(['collection_id' => CollectionItem::query()->value('collection_id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'other-1', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $currency === 'USD' ? 'tcgplayer' : 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => $currency, 'market_minor' => $dollars * 100]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $dollars * 100]);
 }
 
-test('states the set share of the collection value, in the same currency only', function () {
+test('states the set share of the collection value', function () {
     seedOwnedSetWorth([50, 10]);
     ownInAnotherSet(40);
 
@@ -927,15 +907,6 @@ test('states the set share of the collection value, in the same currency only', 
 
 test('states no share when the set is the whole collection', function () {
     seedOwnedSetWorth([50, 10]);
-
-    expect($this->get('/carlos/me05')->getContent())->not->toContain('set-share');
-});
-
-test('states no share when the set is priced in a currency other than the collection\'s', function () {
-    seedOwnedSetWorth([50, 10]);
-    // The set's value is USD here, so move the collection's primary currency by making the set EUR-only instead.
-    CardPriceSnapshot::query()->where('market_minor', '<', 90000)->update(['currency' => 'EUR', 'source' => 'cardmarket']);
-    ownInAnotherSet(40);
 
     expect($this->get('/carlos/me05')->getContent())->not->toContain('set-share');
 });

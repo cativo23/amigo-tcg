@@ -30,7 +30,7 @@ function renderPocket(array $with = []): string
 
 function pocketPrice(int $minor): CardPriceSnapshot
 {
-    return CardPriceSnapshot::make(['source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $minor]);
+    return CardPriceSnapshot::make(['source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $minor]);
 }
 
 test('a missing card is an empty pocket with its number pencilled in and its price on a slip', function () {

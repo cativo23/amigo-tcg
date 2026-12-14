@@ -152,31 +152,29 @@ final class Show extends Component
         $sorted = $sorted->values();
 
         $ownedCount = $ownedCards->count();
-        $ownedTotals = $valuation->totalsByCurrency($ownedCards);
+        $ownedTotal = $valuation->total($ownedCards);
         $mostValuable = $ownedCards
             ->map(fn (Card $card) => ['card' => $card, 'snapshot' => $valuation->headlineSnapshot($card)])
             ->filter(fn ($p) => $p['snapshot'] !== null && $p['snapshot']->market_minor !== null)
             ->sortByDesc(fn ($p) => $p['snapshot']->market_minor)
             ->first();
 
-        // The set's value head: the owned value's first currency leads; a card priced in another currency is
-        // never ranked against it. One card holding over half of it is the page's one fact.
-        $headCurrency = array_key_first(array_filter($ownedTotals));
-        $ranked = $headCurrency === null ? collect() : $ownedCards
-            ->map(fn (Card $card) => ['card' => $card, 'minor' => $valuation->cardTotal($card)[$headCurrency] ?? 0])
+        // One card holding over half of the owned value is the page's one fact.
+        $ranked = $ownedCards
+            ->map(fn (Card $card) => ['card' => $card, 'minor' => $valuation->cardTotal($card) ?? 0])
             ->filter(fn (array $p) => $p['minor'] > 0)
             ->sortByDesc('minor')
             ->values();
         $topCard = $ranked->first();
-        $callout = $ranked->count() >= 2 && $ownedTotals[$headCurrency] < $topCard['minor'] * 2
-            ? sprintf('%s is %d%% of the set value.', $topCard['card']->name, round($topCard['minor'] / $ownedTotals[$headCurrency] * 100))
+        $callout = $topCard !== null && $ranked->count() >= 2 && $ownedTotal < $topCard['minor'] * 2
+            ? sprintf('%s is %d%% of the set value.', $topCard['card']->name, round($topCard['minor'] / $ownedTotal * 100))
             : null;
         // The set's share of the collection, from the cached collection total (no price row of the rest of the
-        // collection is read here). Only in the collection's own primary currency, only when the set is part of a
-        // larger whole: a set that is all of it, or a figure past it (cards beyond the total's cap), says nothing.
-        $collectionTotals = $headCurrency === null ? [] : app(CollectionTotal::class)->for($public);
-        $share = $headCurrency !== null && $headCurrency === array_key_first($collectionTotals) && $collectionTotals[$headCurrency] > $ownedTotals[$headCurrency]
-            ? max(1, (int) round($ownedTotals[$headCurrency] / $collectionTotals[$headCurrency] * 100))
+        // collection is read here). Only when the set is part of a larger whole: a set that is all of it,
+        // or a figure past it (cards beyond the total's cap), says nothing.
+        $collectionTotal = $ownedTotal > 0 ? app(CollectionTotal::class)->for($public) : 0;
+        $share = $ownedTotal > 0 && $collectionTotal > $ownedTotal
+            ? max(1, (int) round($ownedTotal / $collectionTotal * 100))
             : null;
         $shelf = $ranked->count() > self::SHELF_SIZE
             ? $ranked->take(self::SHELF_SIZE)->map(function (array $p) use ($valuation, $resolver) {
@@ -198,7 +196,7 @@ final class Show extends Component
         // What the rest of the set costs: one of each card not owned, at its pocket's price. Over the whole
         // set, never the grid, so a search or the toggle never changes it. Every strip slot not owned counts
         // as missing, the numbers the catalogue has not imported included: they are missing, just unpriced.
-        $missingTotals = $valuation->missingTotals($byNumber->reject($owns));
+        $missing = $valuation->missingTotal($byNumber->reject($owns));
         $missingSlots = count(array_filter($strip, fn (array $slot) => $slot['state'] !== 'owned'));
 
         // tcgdex's literal "None" (promos, unrated prints) is not a rarity
@@ -214,7 +212,7 @@ final class Show extends Component
             'entries' => $sorted,
             'ownedCount' => $ownedCount,
             'totalCount' => $totalCount,
-            'ownedTotals' => $ownedTotals,
+            'ownedTotal' => $ownedTotal,
             'callout' => $callout,
             'share' => $share,
             'shelf' => $shelf,
@@ -223,7 +221,8 @@ final class Show extends Component
             // The pockets the toggle can reveal: imported cards the collector does not own. Cards the
             // catalogue has not imported are never pockets; they are the strip's absent slots.
             'missingCount' => $cards->count() - $ownedCount,
-            'missingTotals' => $missingTotals,
+            'missingTotal' => $missing['total'],
+            'missingPriced' => $missing['priced'],
             'missingSlots' => $missingSlots,
             'percent' => $percent,
             'strip' => $strip,

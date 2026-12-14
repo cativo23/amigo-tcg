@@ -316,7 +316,7 @@ test('the job still writes the card\'s prices, and neither fails nor retries, wh
         tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex',
         rarity: null, variants: [], officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp',
         prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', currency: 'USD', marketMinor: 19524, lowMinor: null, trendMinor: null, sourceUpdatedAt: null, raw: []),
+            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', marketMinor: 19524, lowMinor: null, sourceUpdatedAt: null, raw: []),
         ]),
         raw: ['id' => 'me05-116'],
     ));

@@ -34,7 +34,7 @@ beforeEach(function () {
     CollectionItem::create(['collection_id' => $this->collection->id, 'card_id' => $this->card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
 
     foreach ([0, 1, CardPriceSnapshot::RECENT_DAYS, CardPriceSnapshot::RECENT_DAYS + 1, 90] as $daysAgo) {
-        CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($daysAgo), 'currency' => 'USD', 'market_minor' => 1000 + $daysAgo]);
+        CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($daysAgo), 'market_minor' => 1000 + $daysAgo]);
     }
 });
 
@@ -117,27 +117,28 @@ test('the CSV export prices a copy from recent history only', function () {
     $row = array_combine(CollectionCsvExporter::HEADER, str_getcsv($lines[1], escape: ''));
 
     // Only rows older than the window remain, so the copy has no price.
-    expect($row['market_price'])->toBe('')->and($row['price_date'])->toBe('');
+    expect($row['market_price_usd'])->toBe('')->and($row['price_date'])->toBe('');
 });
 
 test('the card page prices a card from the same window as the listings, and charts the selected range', function () {
-    // tcgplayer stopped listing this print before the window; cardmarket
-    // still prices it. Without the window the card page would keep the old
-    // tcgplayer USD figure while every listing shows the cardmarket EUR one.
+    // tcgplayer stopped listing this print before the window; a manual
+    // price stands in for it. Without the window the card page would keep
+    // the old tcgplayer figure (nothing newer dates a sync, so it is not
+    // stale) while every listing shows the manual one.
     CardPriceSnapshot::query()->delete();
     $old = today()->subDays(CardPriceSnapshot::RECENT_DAYS + 10);
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => $old, 'currency' => 'USD', 'market_minor' => 5000]);
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => $old, 'currency' => 'EUR', 'market_minor' => 300]);
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 400]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => $old, 'market_minor' => 5000]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => $old, 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 400]);
 
     $grid = Livewire::test(Index::class, ['username' => 'carlos'])->viewData('entries')->first();
     $page = Livewire::test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116']);
 
     expect($page->viewData('snapshot')->market_minor)->toBe(400)
         ->and($grid['snapshot']->market_minor)->toBe(400)
-        ->and($page->viewData('marketReads')->pluck('source')->all())->toBe(['cardmarket'])
+        ->and($page->viewData('marketReads')->pluck('source')->all())->toBe(['manual'])
         ->and($page->viewData('history')->pluck('market_minor')->all())->toBe([400])
-        ->and($page->viewData('ownedTotal'))->toBe(['EUR' => 400]);
+        ->and($page->viewData('ownedTotal'))->toBe(400);
 
     expect($page->set('range', '3m')->viewData('history')->pluck('market_minor')->all())->toBe([300, 400]);
 });
@@ -167,8 +168,8 @@ test('a card never priced at all still says it has no price yet', function () {
 
 test('a recent row without a price does not hide that older rows were priced', function () {
     CardPriceSnapshot::query()->delete();
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => null]);
-    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(CardPriceSnapshot::RECENT_DAYS + 10), 'currency' => 'USD', 'market_minor' => 700]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => null]);
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(CardPriceSnapshot::RECENT_DAYS + 10), 'market_minor' => 700]);
 
     $this->get('/carlos/me05/116')
         ->assertOk()

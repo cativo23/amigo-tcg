@@ -14,11 +14,13 @@ use App\Modules\Catalog\Exceptions\CardNotFoundException;
 use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\Set;
+use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
 use App\Modules\Catalog\Services\ImportBudget;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -236,8 +238,7 @@ test('selecting a card narrows the variant dropdown to what that card actually h
         tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex',
         rarity: 'SIR', variants: [], officialImageUrl: null,
         prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', currency: 'USD', marketMinor: 1000, lowMinor: 800, trendMinor: 900, sourceUpdatedAt: null, raw: []),
-            new PriceEntryData(source: 'cardmarket', variant: 'holofoil', currency: 'EUR', marketMinor: 900, lowMinor: 700, trendMinor: 800, sourceUpdatedAt: null, raw: []),
+            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', marketMinor: 1000, lowMinor: 800, sourceUpdatedAt: null, raw: []),
         ]),
         raw: [],
     ));
@@ -251,8 +252,8 @@ test('selecting a card narrows the variant dropdown to what that card actually h
 
 test('selecting a card uses its own print flags, not just synced pricing coverage', function () {
     // A card that is normal + reverse-holofoil with no straight holo
-    // print, but whose only synced price is cardmarket's 'holofoil' row
-    // (mislabeled reverse-holo), must still offer the correct variants.
+    // print and no synced price must still offer the variants its own
+    // flags describe.
     $user = User::factory()->create();
     $this->actingAs($user);
     Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
@@ -263,10 +264,7 @@ test('selecting a card uses its own print flags, not just synced pricing coverag
         rarity: 'Common',
         variants: ['holo' => false, 'normal' => true, 'wPromo' => false, 'reverse' => true, 'firstEdition' => false],
         officialImageUrl: null,
-        prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'cardmarket', variant: 'default', currency: 'EUR', marketMinor: 4, lowMinor: 2, trendMinor: 3, sourceUpdatedAt: null, raw: []),
-            new PriceEntryData(source: 'cardmarket', variant: 'holofoil', currency: 'EUR', marketMinor: 9, lowMinor: 2, trendMinor: 13, sourceUpdatedAt: null, raw: []),
-        ]),
+        prices: new DataCollection(PriceEntryData::class, []),
         raw: [],
     ));
     $this->app->instance(CardCatalogProvider::class, $provider);
@@ -274,6 +272,26 @@ test('selecting a card uses its own print flags, not just synced pricing coverag
     Livewire::test(AddCollectionItem::class)
         ->call('selectCard', 'me03-068')
         ->assertSet('availableVariants', ['normal', 'reverse-holofoil']);
+});
+
+test('a card tcgdex prices only on cardmarket offers every known variant, since no price narrows the list', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
+
+    Http::fake([
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116', 'localId' => '116', 'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05', 'name' => 'Pitch Black'],
+            'pricing' => ['cardmarket' => ['unit' => 'EUR', 'idProduct' => 123456, 'avg' => 178.4, 'avg-holo' => 190.0]],
+        ], 200),
+    ]);
+    $this->app->instance(CardCatalogProvider::class, new TcgdexCardCatalogProvider(config('tcgdex.base_url')));
+
+    Livewire::test(AddCollectionItem::class)
+        ->call('selectCard', 'me05-116')
+        ->assertSet('availableVariants', ['normal', 'holofoil', 'reverse-holofoil'])
+        ->assertSet('rows.0.variant', null);
 });
 
 test('selecting a card falls back to the full known variant list when the catalog lookup fails', function () {
@@ -1275,7 +1293,7 @@ function unconfirmedDetail(string $id, string $setId, array $tcgplayerLabels = [
         tcgdexId: $id, setTcgdexId: $setId, localId: substr($id, -3), name: 'Growlithe',
         rarity: null, variants: ['normal' => true, 'holo' => false, 'reverse' => false], officialImageUrl: null,
         prices: new DataCollection(PriceEntryData::class, array_map(
-            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, currency: 'USD', marketMinor: 100, lowMinor: null, trendMinor: null, sourceUpdatedAt: null, raw: []),
+            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, marketMinor: 100, lowMinor: null, sourceUpdatedAt: null, raw: []),
             $tcgplayerLabels,
         )),
         raw: ['variants_detailed' => [['type' => 'normal', 'size' => 'standard', 'variantId' => 'generated']]],

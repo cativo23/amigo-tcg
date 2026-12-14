@@ -123,8 +123,8 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
             variants: $json['variants'] ?? [],
             officialImageUrl: isset($json['image']) ? "{$json['image']}/high.webp" : null,
             prices: new DataCollection(PriceEntryData::class, [
-                ...$this->extractPrices($json['pricing'] ?? [], $this->basePrintFlags($json), $this->hasDetailedPrints($json)),
-                ...$this->extractSpecialPrintPrices($json),
+                ...$this->extractPrices($tcgdexId, $json['pricing'] ?? []),
+                ...$this->extractSpecialPrintPrices($tcgdexId, $json),
             ]),
             raw: $json,
         );
@@ -438,85 +438,18 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
     /**
      * @param  array<string, mixed>  $pricing
-     * @param  array<string, mixed>  $variants  the card's base-print flags (see basePrintFlags())
-     * @param  bool  $flagsCorrected  whether $variants came from the corrected print list
      * @return array<int, PriceEntryData>
      */
-    private function extractPrices(array $pricing, array $variants = [], bool $flagsCorrected = false): array
+    private function extractPrices(string $tcgdexId, array $pricing): array
     {
         $entries = [];
-
-        if (isset($pricing['cardmarket'])) {
-            $cm = $pricing['cardmarket'];
-            $updated = isset($cm['updated']) ? CarbonImmutable::parse($cm['updated']) : null;
-
-            $entries[] = new PriceEntryData(
-                source: 'cardmarket',
-                // cardmarket's 'avg'/'low'/'trend' price the card's
-                // PRIMARY product listing. That's 'normal' whenever the
-                // card genuinely has a normal print; 'default' otherwise
-                // (e.g. a straight-holo-only card, where this same figure
-                // IS the holo price and 'avg-holo' is simply absent —
-                // CardPriceResolver's priority chain already treats
-                // cardmarket 'default' as a valid card-level price).
-                variant: ($variants['normal'] ?? false) === true ? 'normal' : 'default',
-                currency: $cm['unit'] ?? 'EUR',
-                marketMinor: $this->toMinorUnits($cm['avg'] ?? null),
-                lowMinor: $this->toMinorUnits($cm['low'] ?? null),
-                trendMinor: $this->toMinorUnits($cm['trend'] ?? null),
-                sourceUpdatedAt: $updated,
-                raw: $cm,
-            );
-
-            if (isset($cm['avg-holo'])) {
-                // cardmarket's 'avg-holo'/'low-holo'/'trend-holo' price
-                // whatever the card's OTHER foil-tier print is — tcgdex
-                // does not disambiguate straight-holo from reverse-holo
-                // in the field name itself, so a normal+reverse card with
-                // no straight holo print would otherwise get its
-                // reverse-holo price mislabeled 'holofoil'. Cross-reference
-                // the card's own `variants` flags instead of guessing from
-                // the field name.
-                $foilVariants = match (true) {
-                    // A meaningful share of the catalog has BOTH holo and
-                    // reverse true — a common case, not an edge case.
-                    // cardmarket's single aggregated figure can't tell
-                    // those two prints apart, so attributing it to only
-                    // one label would silently leave the other print
-                    // unpriced despite real market data existing. Surface
-                    // the same figure under BOTH labels instead of
-                    // dropping one — a shared estimate beats total silence.
-                    ($variants['holo'] ?? false) === true && ($variants['reverse'] ?? false) === true => ['holofoil', 'reverse-holofoil'],
-                    ($variants['holo'] ?? false) === true => ['holofoil'],
-                    ($variants['reverse'] ?? false) === true => ['reverse-holofoil'],
-                    // The corrected print list has no plain foil print (only
-                    // pattern reverses, each priced on its own entry): the
-                    // figure belongs to none of the card's base prints.
-                    $flagsCorrected => [],
-                    // No usable flags (older/incomplete sync): keep the
-                    // prior fallback rather than guess wrong with silence.
-                    default => ['holofoil'],
-                };
-
-                foreach ($foilVariants as $foilVariant) {
-                    $entries[] = new PriceEntryData(
-                        source: 'cardmarket',
-                        variant: $foilVariant,
-                        currency: $cm['unit'] ?? 'EUR',
-                        marketMinor: $this->toMinorUnits($cm['avg-holo'] ?? null),
-                        lowMinor: $this->toMinorUnits($cm['low-holo'] ?? null),
-                        trendMinor: $this->toMinorUnits($cm['trend-holo'] ?? null),
-                        sourceUpdatedAt: $updated,
-                        raw: $cm,
-                    );
-                }
-            }
-        }
 
         if (isset($pricing['tcgplayer'])) {
             $tp = $pricing['tcgplayer'];
             $updated = isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null;
-            $currency = $tp['unit'] ?? 'USD';
+            if (! $this->isUsd($tcgdexId, $tp)) {
+                return $entries;
+            }
 
             foreach ($tp as $variantKey => $variantData) {
                 if (! is_array($variantData) || ! isset($variantData['marketPrice'])) {
@@ -526,10 +459,8 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                 $entries[] = new PriceEntryData(
                     source: 'tcgplayer',
                     variant: $variantKey,
-                    currency: $currency,
                     marketMinor: $this->toMinorUnits($variantData['marketPrice']),
                     lowMinor: $this->toMinorUnits($variantData['lowPrice'] ?? null),
-                    trendMinor: null, // tcgplayer's per-variant payload has no trend figure
                     sourceUpdatedAt: $updated,
                     raw: $variantData,
                 );
@@ -537,39 +468,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
         }
 
         return $entries;
-    }
-
-    /**
-     * Which base prints the card really has, as tcgdex-style flags. tcgdex's
-     * own flags also count a special print — Boss's Orders is flagged holo
-     * only for its Prize Pack cosmos — so base prices are labelled from the
-     * corrected list instead (CardVariants::available()), and the raw flags
-     * only when there is nothing to correct them with.
-     *
-     * @param  array<string, mixed>  $json
-     * @return array<string, bool>
-     */
-    private function basePrintFlags(array $json): array
-    {
-        $flags = is_array($json['variants'] ?? null) ? $json['variants'] : [];
-
-        if (! $this->hasDetailedPrints($json)) {
-            return $flags;
-        }
-
-        $offered = CardVariants::available($flags, $json);
-
-        return [
-            'normal' => in_array('normal', $offered, true),
-            'holo' => in_array('holofoil', $offered, true),
-            'reverse' => in_array('reverse-holofoil', $offered, true),
-        ];
-    }
-
-    /** @param  array<string, mixed>  $json */
-    private function hasDetailedPrints(array $json): bool
-    {
-        return is_array($json['variants_detailed'] ?? null) && $json['variants_detailed'] !== [];
     }
 
     /**
@@ -585,7 +483,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
      * @param  array<string, mixed>  $json  the card's full tcgdex payload
      * @return array<int, PriceEntryData>
      */
-    private function extractSpecialPrintPrices(array $json): array
+    private function extractSpecialPrintPrices(string $tcgdexId, array $json): array
     {
         $entries = [];
 
@@ -596,25 +494,12 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
             $pricing = $entry['pricing'];
 
-            if (is_array($pricing['cardmarket'] ?? null)) {
-                $cm = $pricing['cardmarket'];
-                // A pattern/special-foil product is foil-only, so its
-                // -holo figures are its price; the plain ones are a
-                // fallback for entries that only carry those.
-                $entries[] = new PriceEntryData(
-                    source: 'cardmarket',
-                    variant: $key,
-                    currency: $cm['unit'] ?? 'EUR',
-                    marketMinor: $this->toMinorUnits($cm['avg-holo'] ?? $cm['avg'] ?? null),
-                    lowMinor: $this->toMinorUnits($cm['low-holo'] ?? $cm['low'] ?? null),
-                    trendMinor: $this->toMinorUnits($cm['trend-holo'] ?? $cm['trend'] ?? null),
-                    sourceUpdatedAt: isset($cm['updated']) ? CarbonImmutable::parse($cm['updated']) : null,
-                    raw: $cm,
-                );
-            }
-
             if (is_array($pricing['tcgplayer'] ?? null)) {
                 $tp = $pricing['tcgplayer'];
+                if (! $this->isUsd($tcgdexId, $tp)) {
+                    continue;
+                }
+
                 // tcgplayer files the product under whichever printing
                 // label it uses ('holofoil' for a pattern reverse); the
                 // entry is one product, so its first priced label is it.
@@ -624,10 +509,8 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                     $entries[] = new PriceEntryData(
                         source: 'tcgplayer',
                         variant: $key,
-                        currency: $tp['unit'] ?? 'USD',
                         marketMinor: $this->toMinorUnits($priced['marketPrice']),
                         lowMinor: $this->toMinorUnits($priced['lowPrice'] ?? null),
-                        trendMinor: null,
                         sourceUpdatedAt: isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null,
                         raw: $priced,
                     );
@@ -686,14 +569,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
         if (! isset($json['set']['id']) || ! is_string($json['set']['id'])) {
             throw MalformedCatalogResponseException::forCard($tcgdexId, 'missing or non-string "set.id".');
         }
-
-        $this->assertValidCurrencies($tcgdexId, $json['pricing'] ?? []);
-
-        foreach ($json['variants_detailed'] ?? [] as $entry) {
-            if (is_array($entry) && is_array($entry['pricing'] ?? null)) {
-                $this->assertValidCurrencies($tcgdexId, $entry['pricing']);
-            }
-        }
     }
 
     private function assertValidSetShape(string $tcgdexId, mixed $json): void
@@ -741,24 +616,27 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
     }
 
     /**
-     * @param  array<string, mixed>  $pricing
+     * Whether a tcgplayer pricing block is in US dollars: a missing unit means
+     * USD, and a block in any other unit is dropped (false) with a warning,
+     * since prices are stored in US dollars only. Never throws: a foreign unit
+     * must not fail the card's import.
+     *
+     * @param  array<string, mixed>  $tcgplayer
      */
-    private function assertValidCurrencies(string $tcgdexId, array $pricing): void
+    private function isUsd(string $tcgdexId, array $tcgplayer): bool
     {
-        $currencies = [];
+        $unit = $tcgplayer['unit'] ?? 'USD';
 
-        if (isset($pricing['cardmarket']['unit'])) {
-            $currencies[] = $pricing['cardmarket']['unit'];
+        if ($unit === 'USD') {
+            return true;
         }
 
-        if (isset($pricing['tcgplayer']['unit'])) {
-            $currencies[] = $pricing['tcgplayer']['unit'];
-        }
+        Log::warning(sprintf(
+            'tcgdex card [%s] has tcgplayer prices in [%s], not USD; skipping them.',
+            $tcgdexId,
+            is_scalar($unit) ? (string) $unit : get_debug_type($unit),
+        ));
 
-        foreach ($currencies as $currency) {
-            if (! is_string($currency) || strlen($currency) !== 3) {
-                throw MalformedCatalogResponseException::forCard($tcgdexId, "invalid currency code [{$currency}].");
-            }
-        }
+        return false;
     }
 }

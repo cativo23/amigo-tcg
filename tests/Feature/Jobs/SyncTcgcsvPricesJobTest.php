@@ -42,7 +42,7 @@ function shadowFixture(): array
     DB::table('set_tcgplayer_groups')->insert([['set_id' => $pb->id, 'group_id' => 24688], ['set_id' => $c30->id, 'group_id' => 24722]]);
 
     $darkrai = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $pb->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027, 'raw' => ['productId' => 704873]]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16027, 'raw' => ['productId' => 704873]]);
     $pikachu = Card::create(['tcgdex_id' => '30th-047', 'set_id' => $c30->id, 'local_id' => '047', 'name' => 'Pikachu', 'raw' => ['variants_detailed' => [
         ['type' => 'holo', 'size' => 'standard', 'stamp' => ['30th-anniversary'], 'thirdParty' => ['tcgplayer' => 696682]],
     ]]]);
@@ -303,14 +303,13 @@ test('a partly failed build is released for its retry', function () {
     $job->handle(app(TcgcsvClient::class), app(TcgplayerLinkDiscovery::class), app(TcgplayerIdentityMatcher::class));
 });
 
-/** The Tyranitar shape: a linked print tcgdex prices on cardmarket only. */
+/** The Tyranitar shape: a linked print tcgdex sends no TCGplayer price for. */
 function gapFixture(): Card
 {
     $set = Set::create(['tcgdex_id' => 'sv10', 'name' => 'Destined Rivals']);
     DB::table('set_tcgplayer_groups')->insert(['set_id' => $set->id, 'group_id' => 24269]);
     $card = Card::create(['tcgdex_id' => 'sv10-096', 'set_id' => $set->id, 'local_id' => '096', 'name' => "Team Rocket's Tyranitar"]);
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil:cosmos', 'product_id' => 659941, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'admin']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 144]);
 
     return $card;
 }
@@ -332,8 +331,8 @@ test('in fill mode a linked print tcgdex has no TCGplayer price for gets tcgcsv\
     runTcgcsvSync();
 
     $row = CardPriceSnapshot::where('card_id', $card->id)->where('source', 'tcgplayer')->sole();
-    expect([$row->origin, $row->variant, $row->currency, $row->market_minor, $row->low_minor, $row->capturedOnKey()])
-        ->toBe(['tcgcsv', 'holofoil:cosmos', 'USD', 129, 53, today()->toDateString()]);
+    expect([$row->origin, $row->variant, $row->market_minor, $row->low_minor, $row->capturedOnKey()])
+        ->toBe(['tcgcsv', 'holofoil:cosmos', 129, 53, today()->toDateString()]);
     expect($row->raw['productId'])->toBe(659941);
     expect($row->source_updated_at->toIso8601String())->toBe('2026-10-08T20:05:57+00:00');
     expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'holofoil:cosmos')->id)->toBe($row->id);
@@ -342,7 +341,7 @@ test('in fill mode a linked print tcgdex has no TCGplayer price for gets tcgcsv\
 test('fill mode never writes over a print tcgdex still prices on TCGplayer', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    $tcgdex = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 150]);
+    $tcgdex = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 150]);
     gapFake();
 
     runTcgcsvSync();
@@ -353,7 +352,7 @@ test('fill mode never writes over a print tcgdex still prices on TCGplayer', fun
 test('fill mode leaves a manual price in place, and the filled price is the one shown', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
+    $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 100]);
     gapFake();
 
     runTcgcsvSync();
@@ -393,7 +392,7 @@ test('a second run the same day updates the price it filled earlier', function (
 test('a tcgdex TCGplayer price older than the staleness window leaves a gap to fill', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(4), 'currency' => 'USD', 'market_minor' => 120]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(4), 'market_minor' => 120]);
     gapFake();
 
     runTcgcsvSync();
@@ -404,7 +403,7 @@ test('a tcgdex TCGplayer price older than the staleness window leaves a gap to f
 test('a tcgdex TCGplayer price captured recently but last updated by TCGplayer over three days ago leaves a gap to fill', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     gapFake();
 
     runTcgcsvSync();
@@ -415,7 +414,7 @@ test('a tcgdex TCGplayer price captured recently but last updated by TCGplayer o
 test('a tcgdex TCGplayer price for today that TCGplayer updated within three days is not a gap', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(2)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(2)]);
     gapFake();
 
     runTcgcsvSync();
@@ -426,7 +425,7 @@ test('a tcgdex TCGplayer price for today that TCGplayer updated within three day
 test('a gap price far from the print\'s last tcgdex TCGplayer price is held back', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.00, 'marketPrice' => 15.00, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -437,7 +436,7 @@ test('a gap price far from the print\'s last tcgdex TCGplayer price is held back
 test('a last tcgdex TCGplayer price TCGplayer updated long ago no longer holds a new one back', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(20)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(20)]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.00, 'marketPrice' => 15.00, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -463,7 +462,7 @@ test('a run keeps the price it fills for the next tcgdex sync', function () {
 test('a run also keeps tcgcsv\'s price for a print tcgdex still prices, without writing a row for it', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDay()]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 120, 'source_updated_at' => today()->subDay()]);
     gapFake();
 
     runTcgcsvSync();
@@ -475,7 +474,7 @@ test('a run also keeps tcgcsv\'s price for a print tcgdex still prices, without 
 test('a price that fails its checks is not kept', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.00, 'marketPrice' => 15.00, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -508,7 +507,7 @@ test('a build from an earlier UTC day keeps nothing', function () {
 test('a print tcgdex already wrote for today is not held back or reported when its tcgcsv price looks wrong', function () {
     config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     Http::fake(['discord.com/*' => Http::response('', 204)]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.00, 'marketPrice' => 15.00, 'subTypeName' => 'Holofoil']]);
 
@@ -521,7 +520,7 @@ test('a print tcgdex already wrote for today is not held back or reported when i
 test('a print tcgdex already wrote for today keeps its row, and tcgcsv\'s price is kept for the next sync', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    $tcgdex = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    $tcgdex = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     gapFake();
 
     runTcgcsvSync();
@@ -541,7 +540,7 @@ function lastTcgcsvSummary(): array
 test('a tcgcsv price that fails its checks for a print tcgdex already wrote for today is counted and named in the run summary', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.00, 'marketPrice' => 15.00, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -552,8 +551,7 @@ test('a tcgcsv price that fails its checks for a print tcgdex already wrote for 
 test('a price that passed the check against tcgdex\'s last price is not reported as accepted with nothing to check it against', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 120, 'source_updated_at' => today()->subDays(5)]);
     Cache::put('tcgcsv:held:'.$card->id.'|holofoil:cosmos', true, now()->addDays(7));
     gapFake();
 
@@ -567,7 +565,6 @@ test('a print only a third-party link vouches for is not kept without a price to
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
     gapFake();
 
     runTcgcsvSync();
@@ -599,7 +596,7 @@ test('the run reports how many gaps it filled', function () {
 test('fill mode never overwrites today\'s tcgdex row, even one without a market price', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    $tcgdex = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => null, 'low_minor' => 90]);
+    $tcgdex = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => null, 'low_minor' => 90]);
     gapFake();
 
     runTcgcsvSync();
@@ -620,7 +617,7 @@ test('a mode other than fill or shadow writes nothing, so a typo in the rollback
 test('a gap price far from the print\'s last tcgcsv price is not written', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 129]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 129]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.0, 'marketPrice' => 12.90, 'subTypeName' => 'Holofoil']]);
     $log = tcgcsvLog();
 
@@ -634,12 +631,12 @@ test('a gap price far from the print\'s last tcgcsv price is not written', funct
 test('a cheap print\'s large ratio but small absolute move is still written', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->update(['market_minor' => 5]);
+    earlierTcgcsvRow($card, 1);
     gapFake([['productId' => 659941, 'lowPrice' => 0.10, 'marketPrice' => 0.30, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
 
-    expect(CardPriceSnapshot::where('card_id', $card->id)->where('source', 'tcgplayer')->value('market_minor'))->toBe(30);
+    expect(CardPriceSnapshot::where('card_id', $card->id)->where('source', 'tcgplayer')->whereDate('captured_on', today())->value('market_minor'))->toBe(30);
 });
 
 test('a zero market price is not written as a price', function () {
@@ -693,7 +690,7 @@ test('in shadow mode a build from the previous UTC day is still compared', funct
 test('a print tcgdex priced yesterday but sent nothing for today is a gap tcgcsv fills', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDay()]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 120, 'source_updated_at' => today()->subDay()]);
     gapFake();
 
     runTcgcsvSync();
@@ -734,8 +731,7 @@ test('a complete run is recorded for the freshness check, a partly failed one is
 test('a last tcgcsv price older than the staleness window no longer holds a new one back, so a hold lasts days, not forever', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(8), 'currency' => 'USD', 'market_minor' => 129]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(8), 'market_minor' => 129]);
     gapFake([['productId' => 659941, 'lowPrice' => 9.0, 'marketPrice' => 12.90, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -747,7 +743,6 @@ test('a link only tcgdex\'s third-party ids vouch for is not filled without a pr
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
     gapFake();
     $log = tcgcsvLog();
 
@@ -773,8 +768,7 @@ test('an unknown mode is warned about once a day, not on every retry', function 
 test('a gap price far below the print\'s last tcgcsv price is held back too', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1290]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 1290]);
     gapFake();
 
     runTcgcsvSync();
@@ -785,7 +779,6 @@ test('a gap price far below the print\'s last tcgcsv price is held back too', fu
 test('an admin link with no price to check against is filled', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
     gapFake();
 
     runTcgcsvSync();
@@ -809,7 +802,6 @@ test('held-back gap prices are sent to Discord, not only logged', function () {
 test('a price accepted once its hold expires is reported to Discord', function () {
     config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
     Cache::put('tcgcsv:held:'.$card->id.'|holofoil:cosmos', true, now()->addDays(7));
     Http::fake(['discord.com/*' => Http::response('', 204)]);
     gapFake();
@@ -836,7 +828,6 @@ test('unverified prints are named in the log, not just counted', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete();
     gapFake();
     $log = tcgcsvLog();
 
@@ -848,7 +839,7 @@ test('unverified prints are named in the log, not just counted', function () {
 test('a normal price after a held glitch passes its check and is not reported as an expired hold', function () {
     config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 129]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(2), 'market_minor' => 129]);
     Cache::put('tcgcsv:held:'.$card->id.'|holofoil:cosmos', true, now()->addDays(7));
     Http::fake(['discord.com/*' => Http::response('', 204)]);
     gapFake();
@@ -863,8 +854,7 @@ test('a normal price after a held glitch passes its check and is not reported as
 test('an admin-confirmed link is still held back by a jump from its own recent tcgcsv price', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->delete(); // only the tcgcsv bound applies
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1290]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDay(), 'market_minor' => 1290]);
     gapFake([['productId' => 659941, 'lowPrice' => 62.24, 'marketPrice' => 64.16, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -888,7 +878,7 @@ test('a price tcgcsv fills is the one the next gallery render shows', function (
     tcgcsvLog();
     $card = gapFixture();
     $username = ShownPrices::ownPublicly($card, 'holofoil:cosmos');
-    $before = ShownPrices::totals($username);
+    $before = ShownPrices::total($username);
     Http::fake([
         'tcgcsv.com/last-updated.txt' => Http::sequence()->push('2026-10-08T20:05:57+0000')->push('2026-10-08T21:05:57+0000'),
         'tcgcsv.com/tcgplayer/3/2374/prices' => Http::sequence()
@@ -898,12 +888,13 @@ test('a price tcgcsv fills is the one the next gallery render shows', function (
     ]);
 
     runTcgcsvSync();
-    $filled = ShownPrices::totals($username);
+    $filled = ShownPrices::total($username);
     runTcgcsvSync();
 
-    expect($before)->toBe(['EUR' => 144])
-        ->and($filled)->toBe(['USD' => 129])
-        ->and(ShownPrices::totals($username))->toBe(['USD' => 135]);
+    // Before the fill the print has no price row.
+    expect($before)->toBe(0)
+        ->and($filled)->toBe(129)
+        ->and(ShownPrices::total($username))->toBe(135);
 });
 
 /**
@@ -998,7 +989,7 @@ test('a third-party link with no price of the print to check against is unverifi
 test('a lone stamped normal print is written against its last tcgcsv price', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = stampedPrintFixture(variant: 'normal', entries: [['type' => 'normal', 'size' => 'standard', 'stamp' => ['30th-anniversary'], 'thirdParty' => ['cardmarket' => 907637, 'tcgplayer' => 712938]]]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 60]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 60]);
     stampedPrintFake();
     tcgcsvLog();
 
@@ -1012,7 +1003,7 @@ test('an admin link into an extra group is held back by a price far from its las
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.extra_groups' => [1840]]);
     $card = deckExclusiveFixture();
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 707025, 'sub_type' => 'Normal', 'group_id' => 1840, 'method' => 'admin', 'verified_at' => now()]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 122]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 122]);
     deckExclusiveFake();
     tcgcsvLog();
 
@@ -1062,7 +1053,7 @@ test('an identity-verified link is held back by a jump from its own last tcgcsv 
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.extra_groups' => [1840]]);
     $card = deckExclusiveFixture();
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 707025, 'sub_type' => 'Normal', 'group_id' => 1840, 'method' => 'tcgdex-thirdparty', 'verified_at' => now()]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 122]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 122]);
     deckExclusiveFake(market: 25.00);
     tcgcsvLog();
 
@@ -1324,7 +1315,7 @@ test('a link refused because the card already has that product and subtype on an
     config(['tcgcsv.mode' => 'fill']);
     $card = identityFixture();
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'admin']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil+staff', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil+staff', 'captured_on' => today(), 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
     identityFake();
 
     runTcgcsvSync();
@@ -1346,12 +1337,12 @@ test('a run with no refused links reports none', function () {
 /** The print's tcgcsv row from an earlier day, as an earlier evening run left it. */
 function earlierTcgcsvRow(Card $card, int $market, int $daysAgo = 1): void
 {
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($daysAgo), 'currency' => 'USD', 'market_minor' => $market]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($daysAgo), 'market_minor' => $market]);
 }
 
-test('a price far from cardmarket\'s figure but near its last tcgcsv price is written', function () {
+test('a large price near its last tcgcsv price is written', function () {
     config(['tcgcsv.mode' => 'fill']);
-    $card = gapFixture(); // cardmarket 1.44 EUR, another print's price
+    $card = gapFixture();
     earlierTcgcsvRow($card, 2400);
     gapFake([['productId' => 659941, 'lowPrice' => 20.00, 'marketPrice' => 25.00, 'subTypeName' => 'Holofoil']]);
 
@@ -1361,7 +1352,7 @@ test('a price far from cardmarket\'s figure but near its last tcgcsv price is wr
         ->and(CardPriceSnapshot::where('card_id', $card->id)->where('captured_on', today())->where('source', 'tcgplayer')->value('market_minor'))->toBe(2500);
 });
 
-test('a link only tcgdex\'s ids vouch for is not filled when only cardmarket has a price for it', function () {
+test('a link only tcgdex\'s ids vouch for is not filled', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
@@ -1408,11 +1399,11 @@ test('a price 10x its last tcgcsv price of a few days ago is written', function 
     expect(lastTcgcsvSummary())->toMatchArray(['gaps_implausible_count' => 0, 'gaps_filled' => 1]);
 });
 
-test('a price tcgcsv checks out for a print tcgdex prices is kept even when cardmarket\'s figure is far from it', function () {
+test('a price tcgcsv checks out for a print tcgdex prices is kept', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1450, 'source_updated_at' => today()->subDay()]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 1450, 'source_updated_at' => today()->subDay()]);
     gapFake([['productId' => 659941, 'lowPrice' => 14.00, 'marketPrice' => 15.00, 'subTypeName' => 'Holofoil']]);
 
     runTcgcsvSync();
@@ -1424,24 +1415,12 @@ test('a tcgdex price of the print counts as a reference when there is no tcgcsv 
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(10), 'currency' => 'USD', 'market_minor' => 120, 'source_updated_at' => today()->subDays(10)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(10), 'market_minor' => 120, 'source_updated_at' => today()->subDays(10)]);
     gapFake();
 
     runTcgcsvSync();
 
     expect(lastTcgcsvSummary())->toMatchArray(['gaps_unverified' => 0, 'gaps_filled' => 1]);
-});
-
-test('a cardmarket price never decides a verdict, however absurd', function () {
-    config(['tcgcsv.mode' => 'fill']);
-    $card = gapFixture();
-    earlierTcgcsvRow($card, 125);
-    CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->update(['market_minor' => 99999999]);
-    gapFake();
-
-    runTcgcsvSync();
-
-    expect(lastTcgcsvSummary())->toMatchArray(['gaps_implausible_count' => 0, 'gaps_filled' => 1]);
 });
 
 test('every link left unverified is named', function () {
@@ -1500,7 +1479,7 @@ test('a tcgcsv price older than 90 days is no reference: a third-party link is u
     $other = Card::create(['tcgdex_id' => 'sv10-097', 'set_id' => $card->set_id, 'local_id' => '097', 'name' => 'Other']);
     CardTcgplayerLink::create(['card_id' => $other->id, 'variant' => 'holofoil:cosmos', 'product_id' => 659941, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
     earlierTcgcsvRow($card, 129, 91);
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(91), 'currency' => 'USD', 'market_minor' => 129]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(91), 'market_minor' => 129]);
     gapFake();
 
     runTcgcsvSync();
@@ -1512,7 +1491,7 @@ test('a tcgcsv price older than 90 days is no reference: a third-party link is u
 test('a filled price refreshes that card\'s week baseline', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 125]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(7), 'market_minor' => 125]);
     gapFake();
 
     runTcgcsvSync();

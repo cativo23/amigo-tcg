@@ -42,7 +42,7 @@ function linksOf(Card $card): array
 
 test('a print tcgdex already prices on TCGplayer links to the product it priced', function () {
     $card = linkCard('me05-116');
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027, 'raw' => ['productId' => 704873, 'marketPrice' => 160.27]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16027, 'raw' => ['productId' => 704873, 'marketPrice' => 160.27]]);
 
     app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24688, [704873 => ['Holofoil']]));
 
@@ -104,7 +104,7 @@ test('a link is replaced only by a method at least as trusted', function () {
     expect(linksOf($card)[0][1])->toBe(704873);
 
     CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgdex-thirdparty']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1, 'raw' => ['productId' => 111]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 1, 'raw' => ['productId' => 111]]);
     app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24688, [111 => ['Holofoil']]));
     expect(linksOf($card))->toBe([['holofoil', 111, 'Holofoil', 'tcgdex-price', 24688]]);
 });
@@ -313,7 +313,7 @@ test('a verified link stays verified once tcgdex prices the print itself on that
     $card = deckCard();
     $prices = priceIndex(1840, [707025 => ['Normal']]);
     app(TcgplayerLinkDiscovery::class)->discover($card, $prices, deckIdentity());
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 122, 'raw' => ['productId' => 707025]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 122, 'raw' => ['productId' => 707025]]);
 
     app(TcgplayerLinkDiscovery::class)->discover($card, $prices, deckIdentity());
 
@@ -325,7 +325,7 @@ test('a tcgdex-priced normal product that is the main product is not verified th
     config(['tcgcsv.extra_groups' => [1840]]);
     $card = deckCard();
     // tcgdex priced `normal` on the card's holo product, not on the deck product.
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 122, 'raw' => ['productId' => 704819]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 122, 'raw' => ['productId' => 704819]]);
 
     app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(1840, [704819 => ['Normal']]), [1840 => [704819 => ['name' => 'Bastiodon - 062/084', 'number' => '062/084']]]);
 
@@ -519,7 +519,7 @@ test('an admin link on the same print is not replaced by a stamped-print link', 
 
 test('a tcgdex-priced candidate for a stamped print never gets the only-subtype exception', function () {
     $card = stampedCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 22, 'raw' => ['productId' => 716451]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 22, 'raw' => ['productId' => 716451]]);
 
     app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24722, [716451 => ['Holofoil']]));
 
@@ -529,7 +529,7 @@ test('a tcgdex-priced candidate for a stamped print never gets the only-subtype 
 test('a product and subtype already linked to another print of the card is not linked to a second one', function () {
     $card = linkCard('30th-c-007', [], '30th', [24722]);
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 715000, 'sub_type' => 'Holofoil', 'group_id' => 24722, 'method' => 'admin']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil+staff', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 22, 'raw' => ['productId' => 715000]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil+staff', 'captured_on' => today(), 'market_minor' => 22, 'raw' => ['productId' => 715000]]);
 
     $discovery = app(TcgplayerLinkDiscovery::class);
     $discovery->discover($card, priceIndex(24722, [715000 => ['Holofoil']]));
@@ -541,7 +541,7 @@ test('a product and subtype already linked to another print of the card is not l
 test('the same product with another subtype is not a conflict', function () {
     $card = linkCard('me05-116');
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'admin']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 22, 'raw' => ['productId' => 704873]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 22, 'raw' => ['productId' => 704873]]);
 
     $discovery = app(TcgplayerLinkDiscovery::class);
     $discovery->discover($card, priceIndex(24688, [704873 => ['Holofoil', 'Reverse Holofoil']]));
@@ -552,7 +552,7 @@ test('the same product with another subtype is not a conflict', function () {
 
 test('re-confirming a print\'s own link is not a conflict', function () {
     $card = linkCard('me05-116');
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 22, 'raw' => ['productId' => 704873]]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 22, 'raw' => ['productId' => 704873]]);
 
     $discovery = app(TcgplayerLinkDiscovery::class);
     $discovery->discover($card, priceIndex(24688, [704873 => ['Holofoil']]));

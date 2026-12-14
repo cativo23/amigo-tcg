@@ -93,11 +93,10 @@ test('a stored price becomes the same snapshot row the evening fill writes', fun
 
     expect($attributes)->toMatchArray([
         'origin' => 'tcgcsv',
-        'currency' => 'USD',
         'market_minor' => 14207,
         'low_minor' => 13649,
-        'trend_minor' => null,
         'raw' => ['productId' => 704873, 'groupId' => 24688, 'subType' => 'Holofoil', 'build' => FALLBACK_BUILD],
     ]);
+    expect($attributes)->not->toHaveKey('trend_minor')->not->toHaveKey('currency');
     expect($attributes['source_updated_at']->toIso8601String())->toBe(FALLBACK_BUILD);
 });

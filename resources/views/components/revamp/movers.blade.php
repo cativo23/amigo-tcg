@@ -32,9 +32,9 @@
                                 </span>
                                 <span class="col-mv-move price-move price-move--{{ $direction }}">
                                     <b>{{ Money::glyph($mover->deltaMinor) }} {{ $mover->percentText() }}</b>
-                                    <small>{{ Money::move($mover->deltaMinor, $mover->currency) }}</small>
+                                    <small>{{ Money::move($mover->deltaMinor) }}</small>
                                 </span>
-                                <span class="col-mv-now col-mono">{{ Money::format($mover->currentMinor, $mover->currency) }}</span>
+                                <span class="col-mv-now col-mono">{{ Money::format($mover->currentMinor) }}</span>
                             </a>
                         </li>
                     @endforeach

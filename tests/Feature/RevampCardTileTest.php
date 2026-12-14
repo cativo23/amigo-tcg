@@ -19,9 +19,9 @@ function tileCard(string $rarity = 'Common', ?string $image = 'https://assets.tc
     ])->fresh('set');
 }
 
-function tilePrice(int $minor, string $currency = 'USD'): CardPriceSnapshot
+function tilePrice(int $minor): CardPriceSnapshot
 {
-    return CardPriceSnapshot::make(['source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => $currency, 'market_minor' => $minor]);
+    return CardPriceSnapshot::make(['source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $minor]);
 }
 
 function tileMove(CardPriceSnapshot $latest, int $deltaMinor): PriceDelta

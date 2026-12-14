@@ -12,6 +12,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Models\Set;
+use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\CatalogSyncService;
 use App\Modules\Catalog\Services\TcgdexImageFallback;
@@ -50,8 +51,8 @@ function fakeCardDetail(): CardDetailData
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp',
         prices: new DataCollection(PriceEntryData::class, [
             new PriceEntryData(
-                source: 'tcgplayer', variant: 'holofoil', currency: 'USD',
-                marketMinor: 19524, lowMinor: 19016, trendMinor: null,
+                source: 'tcgplayer', variant: 'holofoil',
+                marketMinor: 19524, lowMinor: 19016,
                 sourceUpdatedAt: CarbonImmutable::parse('2026-09-14T17:11:20Z'),
                 raw: [],
             ),
@@ -80,6 +81,7 @@ test('syncCard creates the set, the card, and its price snapshots on first sync'
     expect($snapshot->source)->toBe('tcgplayer');
     expect($snapshot->variant)->toBe('holofoil');
     expect($snapshot->market_minor)->toBe(19524);
+    expect($snapshot->trend_minor)->toBeNull();
     expect($snapshot->captured_on->toDateString())->toBe(CarbonImmutable::today()->toDateString());
 });
 
@@ -131,6 +133,27 @@ test('syncing the same card twice on the same day updates the card but does not 
 
     expect(Card::where('tcgdex_id', 'me05-116')->count())->toBe(1);
     expect(CardPriceSnapshot::count())->toBe(1);
+});
+
+test('a card tcgdex prices only on cardmarket syncs twice on the same day and stores no price row', function () {
+    Http::fake([
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116', 'localId' => '116', 'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05', 'name' => 'Pitch Black'],
+            'variants' => ['holo' => true, 'normal' => true, 'reverse' => false],
+            'pricing' => ['cardmarket' => ['unit' => 'EUR', 'idProduct' => 123456, 'avg' => 178.4, 'avg-holo' => 190.0]],
+        ], 200),
+        'api.tcgdex.net/v2/en/sets/me05' => Http::response(['id' => 'me05', 'name' => 'Pitch Black'], 200),
+    ]);
+    $service = new CatalogSyncService(new TcgdexCardCatalogProvider(config('tcgdex.base_url')));
+
+    $service->syncCard('me05-116');
+    $card = $service->syncCard('me05-116');
+
+    expect(Card::where('tcgdex_id', 'me05-116')->count())->toBe(1)
+        ->and(CardPriceSnapshot::count())->toBe(0)
+        ->and(CardPriceSnapshot::where('source', 'cardmarket')->exists())->toBeFalse()
+        ->and($card->raw['pricing']['cardmarket']['idProduct'])->toBe(123456);
 });
 
 test('syncCard only fetches the set once across two cards in the same set', function () {
@@ -192,8 +215,9 @@ test('re-syncing an already-known card from a FRESH service instance never calls
 });
 
 test('a rolled back card sync does not poison the memoized set for a later card in the same set', function () {
-    // First card has a price entry that violates the `currency` column's
-    // char(3) constraint, so its DB::transaction() rolls back AFTER the
+    // First card has a price entry the schema refuses (a source outside
+    // the card_price_snapshots_source_check list), so its DB::transaction()
+    // rolls back AFTER the
     // Set has already been synced by syncSet(). On the old (buggy)
     // implementation, syncSet() ran inside that same transaction, so the
     // rollback would also undo the Set row while the in-memory
@@ -209,8 +233,8 @@ test('a rolled back card sync does not poison the memoized set for a later card 
         officialImageUrl: null,
         prices: new DataCollection(PriceEntryData::class, [
             new PriceEntryData(
-                source: 'tcgplayer', variant: 'holofoil', currency: 'TOO-LONG-FOR-CHAR3',
-                marketMinor: 19524, lowMinor: 19016, trendMinor: null,
+                source: 'cardmarket', variant: 'holofoil',
+                marketMinor: 19524, lowMinor: 19016,
                 sourceUpdatedAt: null, raw: [],
             ),
         ]),
@@ -366,7 +390,7 @@ test('a re-synced tcgdex price is the one the next gallery render shows', functi
         tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex', rarity: null, variants: ['holo' => true],
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp', raw: ['id' => 'me05-116'],
         prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', currency: 'USD', marketMinor: $minor, lowMinor: null, trendMinor: null, sourceUpdatedAt: null, raw: []),
+            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', marketMinor: $minor, lowMinor: null, sourceUpdatedAt: null, raw: []),
         ]),
     );
     $provider = Mockery::mock(CardCatalogProvider::class);
@@ -376,12 +400,12 @@ test('a re-synced tcgdex price is the one the next gallery render shows', functi
     ));
     $service = new CatalogSyncService($provider);
     $username = ShownPrices::ownPublicly($service->syncCard('me05-116'), 'holofoil');
-    $before = ShownPrices::totals($username);
+    $before = ShownPrices::total($username);
 
     $service->syncCard('me05-116');
 
-    expect($before)->toBe(['USD' => 19524])
-        ->and(ShownPrices::totals($username))->toBe(['USD' => 20100]);
+    expect($before)->toBe(19524)
+        ->and(ShownPrices::total($username))->toBe(20100);
 });
 
 const SYNC_FALLBACK_BUILD = '2026-10-21T20:05:22+00:00';
@@ -423,21 +447,16 @@ function syncDarkrai(array $prices, ?TcgcsvFallbackPrices $store): Card
 function tcgplayerEntry(?int $market, ?string $updated, string $variant = 'holofoil'): PriceEntryData
 {
     return new PriceEntryData(
-        source: 'tcgplayer', variant: $variant, currency: 'USD', marketMinor: $market, lowMinor: null, trendMinor: null,
+        source: 'tcgplayer', variant: $variant, marketMinor: $market, lowMinor: null,
         sourceUpdatedAt: $updated === null ? null : CarbonImmutable::parse($updated), raw: [],
     );
-}
-
-function cardmarketEntry(int $market): PriceEntryData
-{
-    return new PriceEntryData(source: 'cardmarket', variant: 'default', currency: 'EUR', marketMinor: $market, lowMinor: null, trendMinor: null, sourceUpdatedAt: CarbonImmutable::parse('2026-10-21T13:13:25Z'), raw: []);
 }
 
 /** The row the previous evening's run left for the print. */
 function yesterdaysTcgcsvRow(Card $card, string $variant, int $market): void
 {
     CardPriceSnapshot::create([
-        'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => $variant, 'currency' => 'USD',
+        'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => $variant,
         'captured_on' => CarbonImmutable::today()->subDay()->toDateString(), 'market_minor' => $market,
         'source_updated_at' => CarbonImmutable::parse(SYNC_FALLBACK_BUILD),
     ]);
@@ -460,14 +479,14 @@ test('a TCGplayer price tcgdex last updated over three days ago is not written w
     expect(todaysTcgplayer($card))->toBeNull();
 });
 
-test('a linked print tcgdex sends no TCGplayer price for gets no TCGplayer row, and cardmarket\'s row is still written', function () {
+test('a linked print tcgdex sends no TCGplayer price for gets no TCGplayer row', function () {
     $this->travelTo(CarbonImmutable::parse(SYNC_FALLBACK_NOW, 'UTC'));
     $card = linkedDarkrai();
 
-    syncDarkrai([cardmarketEntry(21322)], keptFor($card));
+    syncDarkrai([], keptFor($card));
 
     expect(todaysTcgplayer($card))->toBeNull();
-    expect(CardPriceSnapshot::where('card_id', $card->id)->where('source', 'cardmarket')->sole()->origin)->toBe('tcgdex');
+    expect(CardPriceSnapshot::where('card_id', $card->id)->exists())->toBeFalse();
 });
 
 test('a TCGplayer price with a zero market price counts as missing', function () {
@@ -561,14 +580,14 @@ test('the service the container builds holds the day back too, since every calle
     expect(todaysTcgplayer($card))->toBeNull();
 });
 
-test('after a sync that holds the TCGplayer row back, the collection still shows yesterday\'s tcgcsv USD price instead of cardmarket\'s EUR', function () {
+test('after a sync that holds the TCGplayer row back, the collection still shows yesterday\'s tcgcsv USD price', function () {
     $this->travelTo(CarbonImmutable::parse(SYNC_FALLBACK_NOW, 'UTC'));
     $card = linkedDarkrai();
     yesterdaysTcgcsvRow($card, 'holofoil', 14207);
-    $synced = syncDarkrai([cardmarketEntry(21322)], keptFor($card));
+    $synced = syncDarkrai([], keptFor($card));
     $username = ShownPrices::ownPublicly($synced, 'holofoil');
 
-    expect(ShownPrices::totals($username))->toBe(['USD' => 14207]);
+    expect(ShownPrices::total($username))->toBe(14207);
 });
 
 test('a deck exclusive normal print tcgdex never prices on TCGplayer gets no row of its own, and the collection shows last evening\'s tcgcsv price', function () {
@@ -584,16 +603,14 @@ test('a deck exclusive normal print tcgdex never prices on TCGplayer gets no row
     $provider->shouldReceive('findCard')->with('me05-062')->andReturn(new CardDetailData(
         tcgdexId: 'me05-062', setTcgdexId: 'me05', localId: '062', name: 'Bastiodon', rarity: null, variants: ['normal' => true, 'holo' => true],
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/062/high.webp', raw: ['id' => 'me05-062'],
-        // tcgdex's only price for the print is the main product's cardmarket one.
-        prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'cardmarket', variant: 'normal', currency: 'EUR', marketMinor: 7, lowMinor: null, trendMinor: null, sourceUpdatedAt: CarbonImmutable::parse('2026-10-21T13:13:25Z'), raw: []),
-        ]),
+        // tcgdex sends no TCGplayer price for the print.
+        prices: new DataCollection(PriceEntryData::class, []),
     ));
 
     $synced = (new CatalogSyncService($provider, null, $store))->syncCard('me05-062');
 
     expect(CardPriceSnapshot::where('card_id', $card->id)->where('source', 'tcgplayer')->where('captured_on', CarbonImmutable::today()->toDateString())->count())->toBe(0);
-    expect(ShownPrices::totals(ShownPrices::ownPublicly($synced, 'normal')))->toBe(['USD' => 122]);
+    expect(ShownPrices::total(ShownPrices::ownPublicly($synced, 'normal')))->toBe(122);
 });
 
 test('before the evening run the print\'s movement is yesterday\'s real one, not zero', function () {
@@ -601,12 +618,12 @@ test('before the evening run the print\'s movement is yesterday\'s real one, not
     $card = linkedDarkrai();
     foreach ([2 => 14000, 1 => 14207] as $daysAgo => $market) {
         CardPriceSnapshot::create([
-            'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil', 'currency' => 'USD',
+            'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil',
             'captured_on' => CarbonImmutable::today()->subDays($daysAgo)->toDateString(), 'market_minor' => $market,
         ]);
     }
 
-    $synced = syncDarkrai([cardmarketEntry(21322)], keptFor($card));
+    $synced = syncDarkrai([], keptFor($card));
     $delta = app(CardPriceResolver::class)->resolveDelta($synced->fresh());
 
     expect($delta->latest->market_minor)->toBe(14207)
@@ -632,7 +649,7 @@ function syncedWithWeekOld(): array
     ));
     $service = new CatalogSyncService($provider);
     $card = $service->syncCard('me05-116');
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 19000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(7), 'market_minor' => 19000]);
 
     return [$service, $card];
 }
@@ -644,8 +661,8 @@ test('a sync refreshes the card\'s week baselines with the prices it wrote', fun
     $service->syncCard('me05-116');
 
     $row = DB::table('card_price_week_baselines')->where('card_id', $card->id)->sole();
-    expect([$row->source, $row->variant, $row->currency, $row->anchor_on, $row->baseline_on, (int) $row->baseline_minor])
-        ->toBe(['tcgplayer', 'holofoil', 'USD', today()->toDateString(), today()->subDays(7)->toDateString(), 19000]);
+    expect([$row->source, $row->variant, $row->anchor_on, $row->baseline_on, (int) $row->baseline_minor])
+        ->toBe(['tcgplayer', 'holofoil', today()->toDateString(), today()->subDays(7)->toDateString(), 19000]);
 });
 
 test('the baseline refresh runs inside the sync\'s transaction', function () {

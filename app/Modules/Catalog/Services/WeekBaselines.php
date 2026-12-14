@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The read model behind CardPriceResolver::weekDeltaFor(): for every
- * marketplace print (card, source, variant, currency) with a priced row in
+ * marketplace print (card, source, variant) with a priced row in
  * the recent window, the newest priced row captured WEEK_DAYS to WEEK_DAYS +
  * WEEK_SLACK_DAYS days before the print's newest priced day (`anchor_on`).
  * Origin is not part of the print: a tcgcsv-filled day is a baseline like a
@@ -99,7 +99,6 @@ final class WeekBaselines
             ->where('card_id', $row->card_id)
             ->where('source', $row->source)
             ->where('variant', $row->variant)
-            ->where('currency', $row->currency)
             ->where('baseline_on', '>=', CardPriceSnapshot::recentFrom()->toDateString())
             ->first();
 
@@ -137,20 +136,20 @@ final class WeekBaselines
             DB::delete("delete from card_price_week_baselines where true {$scope}", $bindings);
 
             return DB::affectingStatement(<<<SQL
-                insert into card_price_week_baselines (card_id, source, variant, currency, anchor_on, baseline_id, baseline_on, baseline_origin, baseline_minor)
-                select distinct on (g.card_id, g.source, g.variant, g.currency)
-                    g.card_id, g.source, g.variant, g.currency, g.anchor_on, s.id, s.captured_on, s.origin, s.market_minor
+                insert into card_price_week_baselines (card_id, source, variant, anchor_on, baseline_id, baseline_on, baseline_origin, baseline_minor)
+                select distinct on (g.card_id, g.source, g.variant)
+                    g.card_id, g.source, g.variant, g.anchor_on, s.id, s.captured_on, s.origin, s.market_minor
                 from (
-                    select card_id, source, variant, currency, max(captured_on) as anchor_on
+                    select card_id, source, variant, max(captured_on) as anchor_on
                     from card_price_snapshots
                     where source <> 'manual' and market_minor is not null and captured_on >= ?::date {$scope}
-                    group by card_id, source, variant, currency
+                    group by card_id, source, variant
                 ) as g
                 join card_price_snapshots as s
-                    on s.card_id = g.card_id and s.source = g.source and s.variant = g.variant and s.currency = g.currency
+                    on s.card_id = g.card_id and s.source = g.source and s.variant = g.variant
                    and s.market_minor is not null
                    and s.captured_on between g.anchor_on - {$reach} and g.anchor_on - {$week}
-                order by g.card_id, g.source, g.variant, g.currency, s.captured_on desc
+                order by g.card_id, g.source, g.variant, s.captured_on desc
                 SQL, [$from, ...$bindings]);
         });
     }

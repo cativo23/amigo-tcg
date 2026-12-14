@@ -21,23 +21,25 @@ use Illuminate\Support\Facades\DB;
  * unique index):
  *
  * - The newest row of every (card, source, variant) group. Every chain step
- *   picks the newest row of a subset made of whole groups, and the staleness
- *   reference (the card's newest priced marketplace row) is the newest priced
- *   row of its own group, which the next rule keeps.
- * - The two newest priced rows of every (card, source, variant, currency):
+ *   picks the newest row of a subset made of whole groups. Whether a pick is
+ *   current depends on the pick alone (its market day against its feed's
+ *   newest day, from TcgplayerDays), never on the card's other rows. The
+ *   card's newest priced marketplace day (CardPriceResolver::syncedDay()) is
+ *   the newest priced row of its own group, which the next rule keeps.
+ * - The two newest priced rows of every (card, source, variant):
  *   previousComparable() looks, for a pick, for the newest earlier priced row
- *   of the same source, variant and currency.
+ *   of the same source and variant.
  * - The newest priced marketplace row of every (card, source, variant,
  *   origin), so each origin's newest read is there, as over the whole
  *   window: a card page tag names its read's provenance on hover.
  *
  * The relation then answers current-price questions only, exactly as the
- * whole window would: resolve(), resolveForVariant(), resolveCardWide(),
+ * whole window would: resolve(), resolveForVariant(),
  * hasCurrentMarketPrice(), deltaFor() / resolveDelta(), Valuation's
- * totalsByCurrency(), cardTotal(), headlineSnapshot() and missingTotals(), and
+ * total(), cardTotal(), headlineSnapshot() and missingTotal(), and
  * the newest priced marketplace day and its origins. It does NOT answer as-of or
  * history questions (resolveForVariantAsOf(), resolveAsOf(),
- * totalsByCurrencyAsOf(), resolveForVariantOnDays(),
+ * totalAsOf(), resolveForVariantOnDays(),
  * distinctSnapshotDates()): those need the rows this drops. historyIn()
  * reads the database and is unaffected. weekDeltaFor() answers only through
  * the joined baseline columns below: a relation loaded some other way (a
@@ -46,7 +48,7 @@ use Illuminate\Support\Facades\DB;
  * Rows carry CardPriceSnapshot::CHART_COLUMNS, not the `raw` payload, then
  * WeekBaselines::ATTRIBUTES: their print's week baseline from the
  * card_price_week_baselines read model, joined on its key (card, source,
- * variant, currency) and only when the baseline lies inside the window,
+ * variant) and only when the baseline lies inside the window,
  * null otherwise. The join adds columns, never rows: the key is the
  * table's primary key. CardPriceResolver::weekDeltaFor() reads them.
  *
@@ -64,7 +66,7 @@ use Illuminate\Support\Facades\DB;
 class DecidingPriceRows
 {
     /** Bump when the query or the entry's shape changes, so a deploy never reads an entry the old code wrote. */
-    private const CACHE_VERSION = 2;
+    private const CACHE_VERSION = 3;
 
     private const TTL_SECONDS = 86400;
 
@@ -200,7 +202,7 @@ class DecidingPriceRows
                 select {$columns},
                     row_number() over (partition by card_id, source, variant order by captured_on desc) as newest,
                     count(*) filter (where market_minor is not null)
-                        over (partition by card_id, source, variant, currency order by captured_on desc rows unbounded preceding) as priced_rank,
+                        over (partition by card_id, source, variant order by captured_on desc rows unbounded preceding) as priced_rank,
                     count(*) filter (where market_minor is not null)
                         over (partition by card_id, source, variant, origin order by captured_on desc rows unbounded preceding) as origin_rank
                 from "card_price_snapshots"
@@ -211,7 +213,6 @@ class DecidingPriceRows
                 select * from "card_price_week_baselines" where card_id = any(?::bigint[]) and baseline_on >= ?::date
             ) as wb
                 on wb.card_id = windowed.card_id and wb.source = windowed.source and wb.variant = windowed.variant
-               and wb.currency = windowed.currency
             where windowed.newest = 1
                or (windowed.market_minor is not null and windowed.priced_rank <= 2)
                or (windowed.market_minor is not null and windowed.source <> 'manual' and windowed.origin_rank = 1)

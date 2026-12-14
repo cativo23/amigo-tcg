@@ -33,13 +33,13 @@ beforeEach(function () {
 
         return $card;
     };
-    $this->price = fn (Card $card, int $daysAgo, ?int $minor, string $variant = 'normal', string $source = 'tcgplayer', string $currency = 'USD') => CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'currency' => $currency, 'market_minor' => $minor]);
+    $this->price = fn (Card $card, int $daysAgo, ?int $minor, string $variant = 'normal', string $source = 'tcgplayer') => CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'market_minor' => $minor]);
     $this->series = function (ChartRange $range) {
         $cards = PublicCollection::for($this->user)->cardsQuery()->get();
 
-        return (new CollectionValueSeries(new Valuation(new CardPriceResolver)))->for($cards, 'USD', $range);
+        return (new CollectionValueSeries(new Valuation(new CardPriceResolver)))->for($cards, $range);
     };
-    $this->headline = fn () => (new Valuation(new CardPriceResolver))->totalsByCurrency((new DecidingPriceRows)->loadOnto(PublicCollection::for($this->user)->cardsQuery()->get()))['USD'] ?? 0;
+    $this->headline = fn () => (new Valuation(new CardPriceResolver))->total((new DecidingPriceRows)->loadOnto(PublicCollection::for($this->user)->cardsQuery()->get()));
     $this->seedMixed = function (): void {
         $a = ($this->own)('101', 'normal', 2);
         $b = ($this->own)('102', 'reverse-holofoil');
@@ -50,8 +50,6 @@ beforeEach(function () {
         for ($ago = 100; $ago >= 0; $ago--) {
             // priced to 5 days ago, then an unpriced newest row over older priced ones
             ($this->price)($a, $ago, $ago <= 4 ? null : 100 + $ago);
-            // a second marketplace on the very same days as the first
-            ($this->price)($a, $ago, 50 + ($ago % 7), 'normal', 'cardmarket');
             if ($ago % 2 === 0) {
                 ($this->price)($b, $ago, 300 + $ago, 'reverse-holofoil');
                 ($this->price)($b, $ago, $ago % 4 === 0 ? null : 20 + $ago);
@@ -61,11 +59,9 @@ beforeEach(function () {
                 ($this->price)($c, $ago, 900 - $ago);
             }
         }
-        // A sparse tcgplayer print beside a marketplace that alternates priced and unpriced days: on an
-        // unpriced day the newest cardmarket row says nothing, so the staleness reference is the priced
-        // row a day older, which makes a 4+ day old tcgplayer row stale and leaves the manual price.
+        // A sparse tcgplayer print beside a manual price: a 4+ day old tcgplayer row is stale
+        // and leaves the manual price.
         for ($ago = 100; $ago >= 0; $ago--) {
-            ($this->price)($e, $ago, $ago % 2 === 1 ? 40 + $ago : null, 'normal', 'cardmarket');
             if ($ago % 10 === 0) {
                 ($this->price)($e, $ago, 2000 + $ago);
             }
@@ -79,28 +75,19 @@ beforeEach(function () {
 
         // a copy with no variant prices from the card-level chain, manual rows included
         $f = ($this->own)('106', null);
-        // a normal copy whose own tcgplayer row freezes while cardmarket's card-wide 'default' keeps moving
+        // a normal copy whose own tcgplayer row freezes
         $g = ($this->own)('107');
-        // a normal copy whose own cardmarket row turns unpriced: it must not borrow the 'default' price
+        // a normal copy whose own tcgplayer row turns unpriced
         $h = ($this->own)('108');
-        // a card only priced in EUR, which the USD series ignores
-        $i = ($this->own)('109');
 
         for ($ago = 100; $ago >= 0; $ago--) {
             if ($ago % 3 === 0) {
                 ($this->price)($f, $ago, 150 + $ago);
             }
-            ($this->price)($f, $ago, 80 + $ago, 'default', 'cardmarket');
-            ($this->price)($g, $ago, 300 + $ago, 'default', 'cardmarket');
             if ($ago >= 50) {
                 ($this->price)($g, $ago, 700 + $ago);
             }
-            ($this->price)($h, $ago, 400 + $ago, 'default', 'cardmarket');
-            ($this->price)($h, $ago, $ago >= 40 ? 500 + $ago : null, 'normal', 'cardmarket');
-            ($this->price)($i, $ago, 10 + $ago, 'normal', 'cardmarket', 'EUR');
-            if ($ago % 5 === 0) {
-                ($this->price)($g, $ago, 90 + $ago, 'normal', 'cardmarket', 'EUR');
-            }
+            ($this->price)($h, $ago, $ago >= 40 ? 500 + $ago : null);
         }
         ($this->price)($f, 70, 55, 'normal', 'manual');
 
@@ -170,14 +157,12 @@ test('a row older than a day\'s own 30-day window does not price that day', func
 test('manual prices count at any age, from their own day on', function () {
     $a = ($this->own)('001');
     ($this->price)($a, 150, 4200, 'normal', 'manual');
-    // An EUR row moves the collection's earliest day before the manual price without adding to the USD series.
-    ($this->price)($a, 200, 1, 'normal', 'cardmarket', 'EUR');
 
     $series = ($this->series)(ChartRange::OneYear);
     $before = $series->filter(fn ($p) => $p['date']->lt(today()->subDays(150)));
     $after = $series->filter(fn ($p) => $p['date']->gte(today()->subDays(150)));
 
-    expect($before->pluck('minor')->unique()->all())->toBe([0])
+    expect($before)->toBeEmpty()
         ->and($after->pluck('minor')->unique()->values()->all())->toBe([4200]);
 });
 
@@ -250,7 +235,7 @@ test('every point of a mixed collection matches pricing the full window the slow
                 && ($r->captured_on->toDateString() >= $floor || $r->source === 'manual'))
             ->values()));
 
-        expect($point['minor'])->toBe($valuation->totalsByCurrencyOver($dayCards, [$day])[$day->toDateString()]['USD'] ?? 0, $day->toDateString());
+        expect($point['minor'])->toBe($valuation->totalOver($dayCards, [$day])[$day->toDateString()], $day->toDateString());
     }
 });
 
@@ -268,7 +253,7 @@ test('no query binds a value per card or per row, so a large collection stays un
         $max = max($max, count($query->bindings));
     });
 
-    $series = (new CollectionValueSeries(new Valuation(new CardPriceResolver)))->for($cards, 'USD', ChartRange::OneMonth);
+    $series = (new CollectionValueSeries(new Valuation(new CardPriceResolver)))->for($cards, ChartRange::OneMonth);
 
     expect($series)->toHaveCount(31)
         ->and($max)->toBeLessThanOrEqual(8);
@@ -303,13 +288,13 @@ test('a second identical call is served from the cache without rebuilding the se
 
     $cards = PublicCollection::for($this->user)->cardsQuery()->get();
     $service = new CollectionValueSeries(new Valuation(new CardPriceResolver));
-    $first = $service->for($cards, 'USD', ChartRange::ThreeMonths);
+    $first = $service->for($cards, ChartRange::ThreeMonths);
 
     $queries = [];
     DB::listen(function ($query) use (&$queries) {
         $queries[] = $query->sql;
     });
-    $second = $service->for($cards, 'USD', ChartRange::ThreeMonths);
+    $second = $service->for($cards, ChartRange::ThreeMonths);
 
     expect($second->map(fn ($p) => [$p['date']->toDateString(), $p['minor']])->all())->toBe($first->map(fn ($p) => [$p['date']->toDateString(), $p['minor']])->all())
         ->and($second->first()['date'])->toBeInstanceOf(CarbonImmutable::class)
@@ -489,7 +474,7 @@ test('a NULL variant is kept apart from an empty one and from normal', function 
     'normal to null' => ['normal', null],
 ]);
 
-test('the public entry point returns what an anonymous visitor sees: cards, totals, primary currency, series and earliest day', function () {
+test('the public entry point returns what an anonymous visitor sees: cards, total, series and earliest day', function () {
     $a = ($this->own)('001', 'normal', 2);
     foreach ([40, 10, 0] as $ago) {
         ($this->price)($a, $ago, 100 + $ago);
@@ -499,8 +484,7 @@ test('the public entry point returns what an anonymous visitor sees: cards, tota
     $result = $service->forPublicCollection(PublicCollection::for($this->user), ChartRange::ThreeMonths);
 
     expect($result['cards']->pluck('id')->all())->toBe([$a->id])
-        ->and($result['totals'])->toBe(['USD' => 200])
-        ->and($result['currency'])->toBe('USD')
+        ->and($result['total'])->toBe(200)
         ->and($result['series']->last()['minor'])->toBe(200)
         ->and($result['earliest']?->toDateString())->toBe(today()->subDays(40)->toDateString())
         ->and($result['cached'])->toBeFalse();
@@ -527,7 +511,7 @@ test('today\'s point follows the headline after a price write today, without reb
     expect($lateral)->toBe(0)
         ->and($second['cached'])->toBeTrue()
         ->and($first['series']->last()['minor'])->toBe(200)
-        ->and($second['totals'])->toBe(['USD' => 1110])
+        ->and($second['total'])->toBe(1110)
         ->and($second['series']->last()['minor'])->toBe(1110)
         ->and($second['series']->last()['date']->toDateString())->toBe(today()->toDateString())
         ->and($second['series']->slice(0, -1)->values()->all())->toEqual($first['series']->slice(0, -1)->values()->all())
@@ -591,34 +575,28 @@ test('the public entry point sees every public collection of the user and never 
 
     $result = (new CollectionValueSeries(new Valuation(new CardPriceResolver)))->forPublicCollection(PublicCollection::for($this->user), ChartRange::OneMonth);
 
-    expect($result['totals'])->toBe(['USD' => 150])
+    expect($result['total'])->toBe(150)
         ->and($result['series']->last()['minor'])->toBe(150);
 });
 
-test('the public entry point has no currency and no series for a user with nothing public', function () {
+test('the public entry point has no total and no series for a user with nothing public', function () {
     Collection::query()->update(['is_public' => false]);
 
     $result = (new CollectionValueSeries(new Valuation(new CardPriceResolver)))->forPublicCollection(PublicCollection::for($this->user), ChartRange::OneMonth);
 
     expect($result['cards'])->toBeEmpty()
-        ->and($result['currency'])->toBeNull()
+        ->and($result['total'])->toBeNull()
         ->and($result['series'])->toBeEmpty()
         ->and($result['earliest'])->toBeNull();
 });
 
-test('warming sums the totals over card chunks, so its primary currency and keys are the page\'s', function () {
+test('warming sums the total over card chunks, so its keys are the page\'s', function () {
     $service = new CollectionValueSeries(new Valuation(new CardPriceResolver));
     $price = $this->price;
-    // Valuation::order() puts USD first and otherwise keeps the order currencies first appear in, which
-    // follows the cards' load order; the page and the warm-up must agree on it across chunks of cards.
-    $first = ($this->own)('000');
-    foreach ([40, 0] as $ago) {
-        $price($first, $ago, 100, 'normal', 'cardmarket', 'EUR');
-    }
-    for ($i = 1; $i < CollectionValueSeries::WARM_CHUNK + 5; $i++) {
+    for ($i = 0; $i < CollectionValueSeries::WARM_CHUNK + 5; $i++) {
         $card = ($this->own)(sprintf('%03d', $i));
         foreach ([40, 0] as $ago) {
-            $price($card, $ago, 50000, 'normal', 'cardmarket', 'GBP');
+            $price($card, $ago, 100);
         }
     }
 
@@ -627,6 +605,7 @@ test('warming sums the totals over card chunks, so its primary currency and keys
 
     expect($result)->toBe(['computed' => 4, 'warm' => 0])
         ->and($page['cached'])->toBeTrue()
+        ->and($page['total'])->toBe(100 * (CollectionValueSeries::WARM_CHUNK + 5))
         ->and($service->warm(PublicCollection::for($this->user), ChartRange::cases()))->toBe(['computed' => 0, 'warm' => 4]);
 });
 
@@ -641,32 +620,6 @@ test('the cards a public page prices are read in id order', function () {
 
     expect(collect($statements)->first(fn (string $sql) => str_starts_with($sql, 'select * from "cards"')))
         ->toContain('order by "cards"."id" asc');
-});
-
-test('warming and the page agree on the primary currency whatever order the rows are stored in', function () {
-    $service = new CollectionValueSeries(new Valuation(new CardPriceResolver));
-    $price = $this->price;
-    // Card 000 alone is priced in EUR and every other card in GBP, so the primary currency is whichever
-    // currency the first card read carries: the two reads agree only if they read the cards in one order.
-    $first = ($this->own)('000');
-    foreach ([40, 0] as $ago) {
-        $price($first, $ago, 100, 'normal', 'cardmarket', 'EUR');
-    }
-    for ($i = 1; $i < CollectionValueSeries::WARM_CHUNK + 5; $i++) {
-        $card = ($this->own)(sprintf('%03d', $i));
-        foreach ([40, 0] as $ago) {
-            $price($card, $ago, 50000, 'normal', 'cardmarket', 'GBP');
-        }
-    }
-
-    $service->warm(PublicCollection::for($this->user), ChartRange::cases());
-    // An update writes a new tuple at the end of the table, so a read in storage order now meets card 000 last.
-    DB::table('cards')->where('id', $first->id)->update(['updated_at' => now()->addSecond()]);
-    DB::table('collection_items')->where('card_id', $first->id)->update(['updated_at' => now()->addSecond()]);
-    $page = $service->forPublicCollection(PublicCollection::for($this->user), ChartRange::OneYear);
-
-    expect($page['currency'])->toBe('EUR')
-        ->and($page['cached'])->toBeTrue();
 });
 
 test('a capped read takes the lowest ids', function () {
@@ -688,7 +641,7 @@ test('warming also stores the collection total, so a set or card page reads it w
     $service->warm(PublicCollection::for($this->user), ChartRange::cases());
     // The price rows' own cache would answer a rebuild without a query; only the stored total can.
     Cache::forget(DecidingPriceRows::cacheKey([$card->id]));
-    $reads = PriceRowReads::during(fn () => expect(app(CollectionTotal::class)->for(PublicCollection::for($this->user)))->toBe(['USD' => 5000]));
+    $reads = PriceRowReads::during(fn () => expect(app(CollectionTotal::class)->for(PublicCollection::for($this->user)))->toBe(5000));
 
     expect($reads->deciding)->toBe([])->and($reads->stray)->toBe([]);
 });

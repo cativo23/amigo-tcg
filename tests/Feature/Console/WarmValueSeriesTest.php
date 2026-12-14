@@ -27,7 +27,7 @@ function publicCollector(string $username, bool $public = true, int $minor = 100
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
 
     foreach ([40, 10, 0] as $ago) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor + $ago]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor + $ago]);
     }
 
     // Adding the copy queued a warm of its own (see the item observer) and took the
@@ -108,7 +108,7 @@ test('every public collection of a user is warmed together, as the page shows th
     $card = Card::create(['tcgdex_id' => 'me05-extra', 'set_id' => Set::first()->id, 'local_id' => 'extra', 'name' => 'Extra']);
     CollectionItem::create(['collection_id' => $second->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     foreach ([40, 0] as $ago) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => 50]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'market_minor' => 50]);
     }
 
     $this->artisan('gallery:warm-value-series --sync')->assertSuccessful();

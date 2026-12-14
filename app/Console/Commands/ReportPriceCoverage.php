@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Names the holes in TCGplayer pricing before a collector meets them as a
- * price in the wrong currency: cards no link points at, sets with no mapped
+ * missing or stale price: cards no link points at, sets with no mapped
  * group, prints whose TCGplayer price is old (see PriceCoverage) and sets
  * whose cards use deduced variant lists, with the ones that stopped.
  * Read-only; the only thing it writes is the

@@ -47,7 +47,7 @@ final class Activity extends Component
     private const MAX_ITEMS = PublicCollection::MAX_CARDS;
 
     /**
-     * The groups of small additions the visitor opened, as `{day}|{currency}`
+     * The groups of small additions the visitor opened, as `{day}`
      * keys. Locked: only toggleGroup() changes it, and it only ever holds a
      * key it was given in that shape.
      *
@@ -57,8 +57,7 @@ final class Activity extends Component
     public array $openGroups = [];
 
     /**
-     * The smallest price move the feed lists, in minor units of the move's
-     * own currency ($1.00, €1.00), per card as the row shows it, never
+     * The smallest price move the feed lists, in US cents ($1.00), per card as the row shows it, never
      * multiplied by the copies held. Smaller moves are day-to-day noise
      * that would crowd out the rest; additions are always listed.
      */
@@ -83,7 +82,7 @@ final class Activity extends Component
 
     public function toggleGroup(mixed $key): void
     {
-        if (! is_string($key) || preg_match('/^\d{4}-\d{2}-\d{2}\|[A-Z]{3}$/', $key) !== 1) {
+        if (! is_string($key) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $key) !== 1) {
             return;
         }
 
@@ -110,10 +109,9 @@ final class Activity extends Component
         // the line, and measure its move, on the first day most of the cards had a price.
         $cover = (new CollectionCover($seriesService))->for($public, $chartRange);
         $cards = $cover->cards;
-        $totals = $cover->totals;
-        $primaryCurrency = $cover->currency;
+        $total = $cover->totalMinor;
         $series = $cover->series;
-        $earliest = $primaryCurrency === null ? null : $seriesService->earliestDay($cards);
+        $earliest = $total === null ? null : $seriesService->earliestDay($cards);
 
         $moves = $cards
             ->map(function (Card $card) use ($resolver, $valuation) {
@@ -172,9 +170,7 @@ final class Activity extends Component
                 // different card's value.
                 //
                 // No fallback when the print has no price of its own: the
-                // tile, the totals and the CSV show none for it either, and
-                // the card-wide average would put another print's value
-                // under this row's label.
+                // tile, the totals and the CSV show none for it either.
                 'snapshot' => $resolver->resolveForVariant($item->card, $item->variant),
                 'at' => $item->created_at,
             ]);
@@ -226,13 +222,12 @@ final class Activity extends Component
             'openGroups' => $this->openGroups,
             'days' => $days,
             'updatedAt' => $updatedAt,
-            'totals' => $totals,
+            'total' => $total,
             'series' => $series,
-            'primaryCurrency' => $primaryCurrency,
             'chartRange' => $chartRange,
             'historySince' => $historySince,
             'linePricedSince' => $cover->linePricedSince,
-            'chart' => $primaryCurrency === null ? null : ValueChart::of($series, $primaryCurrency),
+            'chart' => $total === null ? null : ValueChart::of($series),
         ])->layoutData([
             'title' => "Activity · {$name}'s collection",
             'description' => "Price movements and recent additions in {$name}'s Pokémon TCG collection.",

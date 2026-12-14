@@ -21,7 +21,7 @@ final class CollectionCsvExporter
 {
     public const HEADER = [
         'card_name', 'set_name', 'set_id', 'number', 'tcgdex_id', 'variant', 'condition',
-        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price', 'currency', 'price_date',
+        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price_usd', 'price_date',
     ];
 
     public function __construct(private readonly CardPriceResolver $resolver = new CardPriceResolver) {}
@@ -80,7 +80,6 @@ final class CollectionCsvExporter
             (string) $item->quantity,
             (string) $item->notes,
             $snapshot?->market_minor !== null ? number_format($snapshot->market_minor / 100, 2, '.', '') : '',
-            (string) $snapshot?->currency,
             (string) $snapshot?->captured_on?->toDateString(),
         ]);
     }

@@ -45,7 +45,7 @@ function coverageRow(Card $card, string $source, string $origin, ?string $update
 {
     $row = CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => $source, 'origin' => $origin, 'variant' => $variant,
-        'captured_on' => now()->toDateString(), 'currency' => $source === 'cardmarket' ? 'EUR' : 'USD',
+        'captured_on' => now()->toDateString(),
         'market_minor' => 100, 'source_updated_at' => $updatedAt ?? now()->toDateTimeString(),
     ]);
     $row->forceFill(['created_at' => $createdAt ?? now()->toDateTimeString()])->save();
@@ -123,7 +123,7 @@ test('a print with no TCGplayer price in the recent window is unpriced, not stal
     $old = coverageCard('mep-002');
     CardPriceSnapshot::create([
         'card_id' => $old->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil',
-        'captured_on' => now()->subDays(40)->toDateString(), 'currency' => 'USD', 'market_minor' => 100,
+        'captured_on' => now()->subDays(40)->toDateString(), 'market_minor' => 100,
         'source_updated_at' => now()->subDays(40)->toDateTimeString(),
     ]);
 
@@ -135,7 +135,7 @@ test('a print with no TCGplayer price in the recent window is unpriced, not stal
 test('the age of the newest price rows is not a finding, the sync alerts watch that', function () {
     $card = coverageCard('mep-001');
     coverageRow($card, 'tcgplayer', 'tcgcsv', createdAt: now()->subHours(40)->toDateTimeString());
-    coverageRow($card, 'cardmarket', 'tcgdex', createdAt: now()->subHours(40)->toDateTimeString(), variant: 'normal');
+    coverageRow($card, 'manual', 'hand', createdAt: now()->subHours(40)->toDateTimeString(), variant: 'normal');
 
     $this->artisan('catalog:report-price-coverage')->assertSuccessful();
 
@@ -192,7 +192,7 @@ test('a print is judged by its newest TCGplayer price across origins', function 
     coverageRow($card, 'tcgplayer', 'tcgdex', updatedAt: now()->subDays(8)->toDateTimeString());
     CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil',
-        'captured_on' => now()->subDay()->toDateString(), 'currency' => 'USD', 'market_minor' => 100,
+        'captured_on' => now()->subDay()->toDateString(), 'market_minor' => 100,
         'source_updated_at' => now()->subDay()->toDateTimeString(),
     ]);
 
@@ -206,7 +206,7 @@ test('a stale print without a TCGplayer date falls back to its capture day', fun
     $card = coverageCard('mep-002');
     CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil',
-        'captured_on' => now()->subDays(8)->toDateString(), 'currency' => 'USD', 'market_minor' => 100,
+        'captured_on' => now()->subDays(8)->toDateString(), 'market_minor' => 100,
     ]);
 
     $this->artisan('catalog:report-price-coverage')->assertSuccessful();

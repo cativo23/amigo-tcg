@@ -224,8 +224,8 @@ test('the value sort interleaves owned and missing cards, priciest first', funct
     $user = setGridUser();
     ['first' => $first, 'second' => $second] = setGridFixture();
     setGridOwn($user, $first);
-    CardPriceSnapshot::create(['card_id' => $second->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5000]);
-    CardPriceSnapshot::create(['card_id' => $first->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $second->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 5000]);
+    CardPriceSnapshot::create(['card_id' => $first->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1000]);
 
     $component = Livewire::test(SetGrid::class, ['setTcgdexId' => 'me05'])->call('sortBy', 'value');
 
@@ -944,7 +944,7 @@ test('the set grid reads price rows only through the deciding query, once per se
     setGridOwn($user, $first, ['variant' => 'normal']);
     foreach ([$first, $second] as $card) {
         foreach (range(0, 39) as $day) {
-            CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($day), 'currency' => 'USD', 'market_minor' => 100 + $day, 'raw' => ['day' => $day]]);
+            CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($day), 'market_minor' => 100 + $day, 'raw' => ['day' => $day]]);
         }
     }
     $render = fn () => Livewire::withQueryParams($query)->test(SetGrid::class, ['setTcgdexId' => 'me05']);
@@ -968,15 +968,13 @@ test('the set grid shows an owned card\'s latest price however long its history'
     ['first' => $first] = setGridFixture();
     setGridOwn($user, $first, ['variant' => 'normal']);
     foreach (range(0, 39) as $day) {
-        CardPriceSnapshot::create(['card_id' => $first->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($day), 'currency' => 'USD', 'market_minor' => 2500 + $day]);
-        CardPriceSnapshot::create(['card_id' => $first->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today()->subDays($day), 'currency' => 'EUR', 'market_minor' => 900 + $day]);
+        CardPriceSnapshot::create(['card_id' => $first->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($day), 'market_minor' => 2500 + $day]);
     }
 
     $entry = Livewire::test(SetGrid::class, ['setTcgdexId' => 'me05'])->viewData('entries')
         ->first(fn (array $entry) => $entry['card']->is($first));
 
     expect($entry['snapshot']->market_minor)->toBe(2500)
-        ->and($entry['snapshot']->currency)->toBe('USD')
         ->and($entry['card']->priceSnapshots->count())->toBeLessThan(10);
 });
 

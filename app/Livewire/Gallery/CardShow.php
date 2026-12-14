@@ -118,7 +118,7 @@ final class CardShow extends Component
 
         $items = $card->collectionItems;
         // Prices come from the same recent window the listings load, so
-        // this page never shows a different price (or currency) for the
+        // this page never shows a different price for the
         // card than its grid tile does. The chart reads its own range.
         $priced = $card;
         // A card with no known prints gets an empty unlabeled chip for loose
@@ -162,7 +162,7 @@ final class CardShow extends Component
         // grid tile only summarises. Sorted so the resolved one leads.
         $marketReads = $priced->priceSnapshots
             ->filter(fn (CardPriceSnapshot $s) => $s->market_minor !== null)
-            ->filter(fn (CardPriceSnapshot $s) => $selected === null || $this->readBelongsTo($s, $selected['variant'], $card) || $this->isSameRead($s, $snapshot))
+            ->filter(fn (CardPriceSnapshot $s) => $selected === null || $this->readBelongsTo($s, $selected['variant']))
             ->groupBy(fn (CardPriceSnapshot $s) => $s->source.'|'.$s->variant)
             ->map(fn ($group) => $group->sortByDesc(fn (CardPriceSnapshot $s) => $s->capturedOnKey())->first())
             ->filter()
@@ -275,12 +275,20 @@ final class CardShow extends Component
             'ownerId' => $this->targetUser->id,
             'related' => $related,
             'facts' => $this->facts($raw),
-            // The day a marketplace last priced this card. A read behind it is
-            // from a source that stopped updating; manual prices don't
-            // count, since they are entered once and stand.
+            // The newest day a marketplace price of this card is from (its
+            // market day), for the header; manual prices don't count, since
+            // they are entered once and stand.
             'newestMarketDay' => $priced->priceSnapshots
                 ->reject(fn (CardPriceSnapshot $s) => $s->source === 'manual' || $s->market_minor === null)
-                ->max(fn (CardPriceSnapshot $s) => $s->capturedOnKey()),
+                ->map(fn (CardPriceSnapshot $s) => $resolver->marketDayOf($s))
+                ->max(),
+            // Each shown read the resolver no longer counts as current, by id, with the
+            // market day it is from: its source stopped updating it. Judged as a pick is,
+            // against the read's own feed, so a feed a day behind another is not "old".
+            'frozenReads' => $marketReads
+                ->reject(fn (CardPriceSnapshot $s) => $resolver->isCurrent($s))
+                ->mapWithKeys(fn (CardPriceSnapshot $s) => [$s->getKey() => $resolver->marketDayOf($s)])
+                ->all(),
             'pricedBeforeWindow' => $pricedBeforeWindow,
             'recentDays' => CardPriceSnapshot::RECENT_DAYS,
         ])->layoutData([
@@ -300,27 +308,24 @@ final class CardShow extends Component
 
     /**
      * The card's share of the collection's value, from the cached collection total (no price row of the
-     * rest of the collection is read here). Only in the collection's own primary currency and only when
-     * the card is part of a larger whole: a card that is all of it, or a figure past it (copies beyond
-     * the total's cap), says nothing.
+     * rest of the collection is read here). Only when the card is part of a larger whole: a card that
+     * is all of it, or a figure past it (copies beyond the total's cap), says nothing.
      *
-     * @param  array<string, int>|null  $ownedTotal  the card's copies by currency
+     * @param  int|null  $ownedTotal  the card's copies in US cents
      */
-    private function shareOfCollection(PublicCollection $public, ?array $ownedTotal): ?int
+    private function shareOfCollection(PublicCollection $public, ?int $ownedTotal): ?int
     {
-        $currency = $ownedTotal === null ? null : array_key_first(array_filter($ownedTotal));
-
-        if ($currency === null) {
+        if ($ownedTotal === null || $ownedTotal <= 0) {
             return null;
         }
 
-        $collectionTotals = app(CollectionTotal::class)->for($public);
+        $collectionTotal = app(CollectionTotal::class)->for($public);
 
-        if ($currency !== array_key_first($collectionTotals) || $collectionTotals[$currency] <= $ownedTotal[$currency]) {
+        if ($collectionTotal <= $ownedTotal) {
             return null;
         }
 
-        return max(1, (int) round($ownedTotal[$currency] / $collectionTotals[$currency] * 100));
+        return max(1, (int) round($ownedTotal / $collectionTotal * 100));
     }
 
     /** Days back the 1-month move looks for its comparison price, and the least history that still counts as a month. */
@@ -388,33 +393,14 @@ final class CardShow extends Component
     }
 
     /**
-     * Whether a read is the one the headline price came from. A variant can
-     * borrow the card-wide 'default' row, and that read stays listed even
-     * though it is not one of the variant's own.
+     * Whether a market read belongs under a pill: a read of that exact
+     * print. Unspecified copies are priced by the card-level chain, which
+     * reads every base print.
      */
-    private function isSameRead(CardPriceSnapshot $read, ?CardPriceSnapshot $headline): bool
-    {
-        return $headline !== null && $read->source === $headline->source && $read->variant === $headline->variant;
-    }
-
-    /**
-     * Whether a market read belongs under a pill. The card-wide cardmarket
-     * 'default' row stands for the normal print, or the holo on a card with
-     * no normal print — the same prints the resolver lets it price — and
-     * never for a reverse or a special print. Unspecified copies are priced
-     * by the card-level chain, which reads every base print.
-     */
-    private function readBelongsTo(CardPriceSnapshot $read, ?string $variant, Card $card): bool
+    private function readBelongsTo(CardPriceSnapshot $read, ?string $variant): bool
     {
         if ($variant === null) {
             return ! CardVariants::isSpecial($read->variant);
-        }
-
-        if ($read->variant === 'default') {
-            $offered = CardVariants::available($card->variants ?? [], $card->raw ?? [], $card->inferred_variants);
-            $home = in_array('normal', $offered, true) ? 'normal' : (in_array('holofoil', $offered, true) ? 'holofoil' : null);
-
-            return $variant === $home;
         }
 
         return $read->variant === $variant;

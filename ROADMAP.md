@@ -144,39 +144,20 @@ While part 3 waits on the nightly runs, take Phase D's first part.
 
 ## Phase D — USD only
 
-`L · high` · specs: `phase-07-usd-only-stop-cardmarket.md`,
-`phase-08-usd-only-purge.md`, `SPEC-B.md` (the B2 page); plan
-`.superpowers/roadmap/refs/remove-cardmarket/`. Cardmarket's figure is EUR
-and often another print's. Needs Phase C done.
+`L · high` · spec: Speckit feature `011-usd-only` (local), which replaces
+`phase-07-usd-only-stop-cardmarket.md` and `phase-08-usd-only-purge.md`.
+Cardmarket's figure is EUR and often another print's; the owner decided that
+euro data is not kept and never returns.
 
-1. **Read only TCGplayer and hand prices.** `M` — re-count the prints that
-   will go blank first. One market-sources filter at every price read site,
-   the parity oracle, staleness by the print's market date (anchored on the
-   newest TCGplayer day). These two never ship apart.
-2. **Stop storing Cardmarket.** `M` — the provider emits none, the sync
-   skips non-USD entries; delete the dead card-wide code; stop reading
-   `trend_minor`.
-3. **The public copy, as a correction.** `S` — the landing's euro line,
-   `terms.blade.php` (and its "Last updated"), the README. The owner
-   approves every line. Parts 1–3 are one branch and one PR, never released
-   in pieces. 🚀 **Minor**. About 331 prints (14 cards, none owned) go blank.
-4. **How prices work.** `S–M · med` — a public page on the binder system
-   explaining the method (TCGplayer market in USD, each copy at its own
-   print, "No price", daily refresh, hand prices, frozen sources), linked
-   from the "Approx." notes. Copy, then a mockup, then the build. 🚀
-   **Minor**.
-5. **The purge command.** `M` — `prices:purge-source` (dry run by default)
-   and the test fixtures rewritten. May merge during the wait. 🚀 **Patch**.
-   Then, at least 7 nights after part 3's release: ✋ a restore test, a dump
-   of the table, ✋ the purge (about 445,000 rows, irreversible except from
-   the dump), `VACUUM (ANALYZE)`.
-6. **Constrain the data.** `S–M` — 7 days after the purge: `CHECK` on
-   `source` and `currency`, drop `trend_minor`. Reversible with
-   `migrate:rollback`. 🚀 **Patch** (migration). After it, no rollback to a
-   tag older than part 3's.
-7. **Remove the two-currency code.** `S` — `Valuation::order`, the secondary
-   totals and notes, the mixed-currency paths in `CollectionItems`, the
-   legacy resolver. Dead once part 6 is live. Rides the next release.
+1. **Remove Cardmarket and euros.** `L` — the provider stores none, the
+   resolver never picks one, staleness by each price's market date against its
+   feed's newest day, one dollar amount everywhere, the CSV header, the public
+   copy (approved), and the migration that deletes the Cardmarket rows, drops
+   `currency` and `trend_minor` and adds the source CHECK. ✋ Before the window:
+   the new image's read-only diff of every owned copy and collection total
+   against the running app, approved by the owner. ✋ The release runs in a
+   maintenance window (`deploy/README.md`), never on a day with another
+   migration, and cannot be rolled back. 🚀 **Minor**.
 
 ## Phase E — Code cleanup and tooling
 
@@ -325,8 +306,9 @@ Each waits on a trigger; none is a part until it fires.
   cold `/admin` render after the nightly sync (about 2 s) bothers.
 - **The nightly sync refreshes `sets.card_count`** — if more sets keep
   growing after release (a stale count hid 26 cards once).
-- **Rename the product-id signals** (the remove-cardmarket plan's S3) —
-  after Phase D; nothing depends on it.
+- **Rename the product-id signals** (the remove-cardmarket plan's S3): the
+  Cardmarket product ids in `cards.raw` that tell prints apart — after Phase D;
+  nothing depends on it.
 - **Wishlist alerts by email** — its own spec, after Phase F part 3.
 - **Automatic links for stamped prints** (Prize Pack group 22880 by name
   and number) — postponed by the owner; `catalog:link-tcgplayer` covers it

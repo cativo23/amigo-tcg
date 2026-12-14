@@ -37,8 +37,7 @@ function seedCollection(): array
     $fomantis = Card::create(['tcgdex_id' => 'me05-003', 'set_id' => $set->id, 'local_id' => '003', 'name' => 'Fomantis', 'rarity' => 'Common']);
     $pikachu = Card::create(['tcgdex_id' => 'fut2020-1', 'set_id' => $other->id, 'local_id' => '1', 'name' => 'Pikachu on the Ball', 'rarity' => 'Promo']);
 
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 19468]);
-    CardPriceSnapshot::create(['card_id' => $pikachu->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 16665]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 19468]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $darkrai->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 2]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $pikachu->id, 'card_tcgdex_id' => 'fut2020-1', 'condition' => 'NM', 'quantity' => 1]);
@@ -87,15 +86,14 @@ test('the summary counts cards and sets, and the figure carries the value and it
         ->and(RevampHtml::text('col-asof col-mono', $html))->toBe('on '.today()->format('j M'));
 });
 
-test('the collection value never adds two currencies together', function () {
+test('a card with no price adds nothing to the collection value', function () {
     seedCollection();
 
     $html = $this->get('/carlos')->getContent();
 
-    // 2 × $194.68 in USD is the figure; the EUR-priced copies are a note, not part of the sum.
+    // 2 × $194.68 is the figure; the Pikachu copies have no price row.
     expect(RevampHtml::text('col-figure', $html))->toBe('$389.36')
-        ->and(RevampHtml::summary($html))->not->toContain('€')
-        ->and($html)->toContain('€333.30')
+        ->and($html)->not->toContain('333.30')
         ->and($html)->not->toContain('722.66');
 });
 
@@ -179,9 +177,9 @@ test('value sort orders by unit price, not total owned value, and uses the prici
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
     $misty = Card::create(['tcgdex_id' => 'me05-080', 'set_id' => $set->id, 'local_id' => '080', 'name' => "Misty's Vitality"]);
 
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 45]);
-    CardPriceSnapshot::create(['card_id' => $misty->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 20]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 45]);
+    CardPriceSnapshot::create(['card_id' => $misty->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 20]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 3]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $misty->id, 'card_tcgdex_id' => 'me05-080', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
@@ -438,8 +436,8 @@ test('cards past the stat band\'s card cap are priced through the deciding query
     ])->values()->all());
     // Two priced days per card, as a live collection has.
     DB::table('card_price_snapshots')->insert(Card::pluck('id')->flatMap(fn (int $id) => [
-        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 1000 + $id, 'created_at' => $now, 'updated_at' => $now],
-        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->subDay()->toDateString(), 'currency' => 'USD', 'market_minor' => 900 + $id, 'created_at' => $now, 'updated_at' => $now],
+        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'market_minor' => 1000 + $id, 'created_at' => $now, 'updated_at' => $now],
+        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->subDay()->toDateString(), 'market_minor' => 900 + $id, 'created_at' => $now, 'updated_at' => $now],
     ])->all());
 
     $entries = null;
@@ -468,8 +466,8 @@ test('cards past the stat band\'s card cap are priced through the deciding query
 test('the summary dates the latest marketplace sync, never a manual entry, and the note says prices are approximate without naming a feed', function () {
     ['darkrai' => $darkrai] = seedCollection();
     CardPriceSnapshot::query()->delete(); // start from this test's own prices only
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today()->subDays(2), 'currency' => 'EUR', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(2), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 500]);
 
     $html = $this->get('/carlos')->assertOk()->getContent();
 
@@ -483,7 +481,7 @@ test('the summary dates the latest marketplace sync, never a manual entry, and t
 test('with only a manual price the figure shows the value and adds no date', function () {
     ['darkrai' => $darkrai] = seedCollection();
     CardPriceSnapshot::query()->delete();
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 500]);
 
     $html = $this->get('/carlos')->assertOk()->getContent();
 
@@ -512,7 +510,7 @@ test('each entry carries its 7-day move next to the previous-day delta', functio
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     foreach ([0 => 1240, 1 => 1230, 7 => 1000] as $days => $minor) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($days), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($days), 'market_minor' => $minor]);
     }
     app(WeekBaselines::class)->refreshAll();
 
@@ -540,7 +538,7 @@ test('the 7-day move costs no extra queries however many cards the page prices',
         // Ten daily rows per card, rising one cent a day: every card's 7-day move is +7.
         DB::table('card_price_snapshots')->insert($tcgdexIds->keys()->flatMap(fn (int $id) => collect(range(0, 9))->map(fn (int $d) => [
             'card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-            'captured_on' => today()->subDays($d)->toDateString(), 'currency' => 'USD', 'market_minor' => 1000 + $id - $d,
+            'captured_on' => today()->subDays($d)->toDateString(), 'market_minor' => 1000 + $id - $d,
             'created_at' => $now, 'updated_at' => $now,
         ]))->all());
     };
@@ -580,7 +578,7 @@ function seedPricedCollection(int $cards): void
             'tcgdex_id' => "me05-$i", 'set_id' => $set->id, 'local_id' => (string) $i, 'name' => "Card $i",
             'official_image_url' => "https://assets.tcgdex.net/en/me/me05/$i/high.webp",
         ]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $i * 100]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $i * 100]);
         CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => "me05-$i", 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     }
 }
@@ -626,12 +624,12 @@ test('a collection past the stat band\'s cap still reports its real card count',
         ->and(RevampHtml::summary($this->get('/carlos')->getContent()))->toStartWith('601 cards');
 });
 
-test('other currencies are never added in: they move to a note beside the price attribution', function () {
+test('the note says the prices are approximate TCGplayer market prices', function () {
     seedCollection();
 
     $html = $this->get('/carlos')->getContent();
 
-    expect(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices. Also €333.30 priced in EUR, not added to the total. 1 card priced in another currency is left out of Top cards and the movers.')
+    expect(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.')
         ->and($html)->not->toContain('722.66');
 });
 
@@ -749,8 +747,8 @@ test('a tile shows its 7-day move and only a rise is green', function () {
     foreach ([['Riser', 1240, 1000], ['Faller', 900, 1000]] as $n => [$name, $now, $then]) {
         $card = Card::create(['tcgdex_id' => "me05-$n", 'set_id' => $set->id, 'local_id' => (string) $n, 'name' => $name]);
         CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => "me05-$n", 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $now]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => $then]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $now]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(7), 'market_minor' => $then]);
     }
     app(WeekBaselines::class)->refreshAll();
 
@@ -908,8 +906,8 @@ test('an owned print with no price of its own shows No price and sorts after the
     $gengar = Card::create(['tcgdex_id' => 'me05-056', 'set_id' => $set->id, 'local_id' => '056', 'name' => 'Mega Gengar ex']);
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
 
-    CardPriceSnapshot::create(['card_id' => $gengar->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 177]);
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $gengar->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 177]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $gengar->id, 'card_tcgdex_id' => 'me05-056', 'variant' => 'holofoil:masterball', 'condition' => 'NM', 'quantity' => 1]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);

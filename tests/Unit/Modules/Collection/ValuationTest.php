@@ -12,29 +12,27 @@ use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
 
-test('totals are kept per currency and multiplied by owned quantity, USD listed first', function () {
+test('totals are multiplied by owned quantity, and an unpriced card adds nothing', function () {
     $user = User::factory()->create(['username' => 'carlos']);
     $collection = Collection::factory()->for($user)->create(['is_public' => true, 'slug' => 'main']);
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
 
     $usd = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    $eur = Card::create(['tcgdex_id' => 'me05-003', 'set_id' => $set->id, 'local_id' => '003', 'name' => 'Fomantis']);
     $unpriced = Card::create(['tcgdex_id' => 'me05-004', 'set_id' => $set->id, 'local_id' => '004', 'name' => 'Lurantis']);
 
-    CardPriceSnapshot::create(['card_id' => $eur->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
-    CardPriceSnapshot::create(['card_id' => $usd->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $usd->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1000]);
 
     // two copies of the USD card across two rows (NM ×2, LP ×1) → 3 × $10.00
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $usd->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 2]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $usd->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'LP', 'quantity' => 1]);
-    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $eur->id, 'card_tcgdex_id' => 'me05-003', 'condition' => 'NM', 'quantity' => 1]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $unpriced->id, 'card_tcgdex_id' => 'me05-004', 'condition' => 'NM', 'quantity' => 1]);
 
     $cards = (new DecidingPriceRows)->loadOnto(PublicCollection::for($user)->cardsInIdOrder()->get());
 
-    $totals = (new Valuation)->totalsByCurrency($cards);
+    $valuation = new Valuation;
 
-    expect($totals)->toBe(['USD' => 3000, 'EUR' => 900]);
+    expect($valuation->total($cards))->toBe(3000)
+        ->and($valuation->totalAndPriced($cards))->toBe(['total' => 3000, 'priced' => 1]);
 });
 
 test('cardTotal values each owned copy at its OWN variant\'s price, not one blanket card price times total quantity', function () {
@@ -48,8 +46,8 @@ test('cardTotal values each owned copy at its OWN variant\'s price, not one blan
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
 
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 45]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 45]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 2]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'reverse-holofoil', 'condition' => 'NM', 'quantity' => 1]);
@@ -59,7 +57,7 @@ test('cardTotal values each owned copy at its OWN variant\'s price, not one blan
     $total = (new Valuation)->cardTotal($inkay);
 
     // 2 × $0.11 (normal) + 1 × $0.45 (reverse-holofoil) = $0.67, never 3 × either single price.
-    expect($total)->toBe(['USD' => 67]);
+    expect($total)->toBe(67);
 });
 
 test('cardTotal falls back to the default priority chain for items with no assigned variant', function () {
@@ -68,12 +66,12 @@ test('cardTotal falls back to the default priority chain for items with no assig
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
 
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1000]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 2]);
 
     $card->load('priceSnapshots', 'collectionItems');
 
-    expect((new Valuation)->cardTotal($card))->toBe(['USD' => 2000]);
+    expect((new Valuation)->cardTotal($card))->toBe(2000);
 });
 
 test('headlineSnapshot shows the priciest owned variant, not whichever the default chain would pick', function () {
@@ -82,8 +80,8 @@ test('headlineSnapshot shows the priciest owned variant, not whichever the defau
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
 
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
-    $reverseHolo = CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 45]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
+    $reverseHolo = CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 45]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 2]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'reverse-holofoil', 'condition' => 'NM', 'quantity' => 1]);
@@ -98,7 +96,7 @@ test('headlineSnapshot shows the priciest owned variant, not whichever the defau
 test('headlineSnapshot falls back to the default priority chain for a ghost card (nothing owned)', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    $tcgplayer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
+    $tcgplayer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1000]);
 
     $card->load('priceSnapshots', 'collectionItems');
 
@@ -114,7 +112,7 @@ test('headlineSnapshot is null when the collector owns the card but no copy has 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
 
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 177]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 177]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'holofoil:masterball', 'condition' => 'NM', 'quantity' => 1]);
 
     $card->load('priceSnapshots', 'collectionItems');
@@ -128,7 +126,7 @@ test('headlineSnapshot still prices an owned copy saved with no print from the c
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
 
-    $normal = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 177]);
+    $normal = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 177]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => null, 'condition' => 'NM', 'quantity' => 1]);
 
     $card->load('priceSnapshots', 'collectionItems');
@@ -142,8 +140,8 @@ test('headlineItem is the owned copy whose variant prices highest', function () 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
 
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 45]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 45]);
 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 2]);
     $reverse = CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'reverse-holofoil', 'condition' => 'NM', 'quantity' => 1]);
@@ -159,7 +157,7 @@ test('headlineItem passes over an owned copy with no price, and is null when no 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
 
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
     $normal = CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'holofoil:masterball', 'condition' => 'NM', 'quantity' => 1]);
 
@@ -177,8 +175,8 @@ test('headlineItem keeps the first copy when two variants price the same', funct
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $inkay = Card::create(['tcgdex_id' => 'me05-051', 'set_id' => $set->id, 'local_id' => '051', 'name' => 'Inkay']);
 
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 45]);
-    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 45]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 45]);
+    CardPriceSnapshot::create(['card_id' => $inkay->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 45]);
 
     $first = CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     $second = CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $inkay->id, 'card_tcgdex_id' => 'me05-051', 'variant' => 'reverse-holofoil', 'condition' => 'NM', 'quantity' => 1]);
@@ -219,14 +217,14 @@ test('sets are annotated with distinct owned cards, not item rows', function () 
         ->and($annotated->real_card_count)->toBe(1);
 });
 
-test('totals over a run of days match totalsByCurrencyAsOf day by day, on any price history', function () {
+test('totals over a run of days match totalAsOf day by day, on any price history', function () {
     // Randomised but seeded: gaps between days, several sources and
     // variants on one day (the tie-breaking case), missing market prices,
     // copies with no variant yet. The many-days method exists only to be
     // faster; any difference from asking day by day is a bug.
     mt_srand(20261005);
     $variants = [null, 'normal', 'holofoil', 'reverse-holofoil', 'default'];
-    $sources = [['tcgplayer', 'USD'], ['cardmarket', 'EUR']];
+    $sources = ['tcgplayer', 'manual'];
 
     $cards = collect(range(1, 40))->map(function (int $id) use ($variants, $sources) {
         $card = (new Card)->forceFill(['id' => $id]);
@@ -237,12 +235,11 @@ test('totals over a run of days match totalsByCurrencyAsOf day by day, on any pr
                 continue;
             }
             foreach (range(1, mt_rand(1, 4)) as $_) {
-                [$source, $currency] = $sources[mt_rand(0, 1)];
+                $source = $sources[mt_rand(0, 1)];
                 $snapshots->push(new CardPriceSnapshot([
                     'source' => $source,
                     'variant' => $variants[mt_rand(1, 4)],
                     'captured_on' => today()->subDays($daysAgo),
-                    'currency' => $currency,
                     'market_minor' => mt_rand(0, 5) === 0 ? null : mt_rand(1, 50000),
                 ]));
             }
@@ -259,29 +256,32 @@ test('totals over a run of days match totalsByCurrencyAsOf day by day, on any pr
     $days = collect(range(25, 0))->map(fn (int $daysAgo) => today()->subDays($daysAgo));
     $valuation = new Valuation;
 
-    $expected = $days->mapWithKeys(fn ($day) => [$day->toDateString() => $valuation->totalsByCurrencyAsOf($cards, $day)])->all();
+    $expected = $days->mapWithKeys(fn ($day) => [$day->toDateString() => $valuation->totalAsOf($cards, $day)])->all();
 
-    expect($valuation->totalsByCurrencyOver($cards, $days))->toBe($expected);
+    expect($valuation->totalOver($cards, $days))->toBe($expected);
+
+    $priced = $valuation->totalAndPricedOver($cards, $days);
+    expect($priced['totals'])->toBe($expected)
+        ->and(array_keys($priced['priced']))->toBe(array_keys($expected));
 });
 
-test('missingTotals sums one copy of each card at its card-level price, and counts the priced cards, each currency apart', function () {
+test('missingTotal sums one copy of each card at its card-level price, and counts the priced cards', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = fn (string $n, string $name) => Card::create(['tcgdex_id' => "me05-$n", 'set_id' => $set->id, 'local_id' => $n, 'name' => $name]);
-    $eur = $card('003', 'Fomantis');
     $usd = $card('051', 'Inkay');
     $special = $card('056', 'Mega Gengar ex');
     $unpriced = $card('004', 'Lurantis');
     $holo = $card('116', 'Mega Darkrai ex');
 
-    CardPriceSnapshot::create(['card_id' => $eur->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
-    CardPriceSnapshot::create(['card_id' => $usd->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 11]);
+    CardPriceSnapshot::create(['card_id' => $usd->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 11]);
     // A special print never prices the card: only its plain row counts.
-    CardPriceSnapshot::create(['card_id' => $special->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 177]);
-    CardPriceSnapshot::create(['card_id' => $special->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:masterball', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 9999]);
-    CardPriceSnapshot::create(['card_id' => $holo->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5000]);
+    CardPriceSnapshot::create(['card_id' => $special->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 177]);
+    CardPriceSnapshot::create(['card_id' => $special->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:masterball', 'captured_on' => today(), 'market_minor' => 9999]);
+    CardPriceSnapshot::create(['card_id' => $holo->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 5000]);
 
     $cards = (new DecidingPriceRows)->loadOnto(Card::with('collectionItems')->orderBy('local_id')->get());
 
-    expect((new Valuation)->missingTotals($cards))->toBe(['totals' => ['USD' => 5188, 'EUR' => 900], 'priced' => ['USD' => 3, 'EUR' => 1]])
-        ->and((new Valuation)->missingTotals([]))->toBe(['totals' => [], 'priced' => []]);
+    // Lurantis has no price row: it is neither summed nor counted as priced.
+    expect((new Valuation)->missingTotal($cards))->toBe(['total' => 5188, 'priced' => 3])
+        ->and((new Valuation)->missingTotal([]))->toBe(['total' => 0, 'priced' => 0]);
 });

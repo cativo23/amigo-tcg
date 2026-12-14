@@ -97,9 +97,7 @@ final class PublicCollection
     /**
      * cardsQuery() in card id order, for the reads that cap it: without an
      * order Postgres returns rows in whatever order it meets them, so two
-     * identical capped reads could keep different cards, and two full reads
-     * could see a different first card (the primary currency follows the
-     * order currencies are first met). Kept out of cardsQuery() itself
+     * identical capped reads could keep different cards. Kept out of cardsQuery() itself
      * because callers that sort append their own ORDER BY, which a leading
      * id would override.
      *

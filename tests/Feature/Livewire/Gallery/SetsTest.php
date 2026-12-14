@@ -41,7 +41,7 @@ function seedSetsShelf(): void
     }
     Card::create(['tcgdex_id' => 'me05-004', 'set_id' => $pitch->id, 'local_id' => '004', 'name' => 'Lurantis']);
 
-    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-116')->value('id'), 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1250]);
+    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-116')->value('id'), 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1250]);
 }
 
 /**
@@ -166,7 +166,7 @@ test('the sets page reads the same number of queries however many sets it lists'
             $set = Set::create(['tcgdex_id' => "s{$n}", 'name' => "Set {$n}", 'card_count' => 10, 'released_on' => today()->subYears($n), 'logo_url' => "https://assets.tcgdex.net/en/s/s{$n}/logo.png"]);
             foreach (['001', '002'] as $localId) {
                 $card = Card::create(['tcgdex_id' => "s{$n}-{$localId}", 'set_id' => $set->id, 'local_id' => $localId, 'name' => "Card {$n}-{$localId}"]);
-                CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100 * $n]);
+                CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100 * $n]);
                 CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => "s{$n}-{$localId}", 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
             }
             // Imported but not owned: its number must reach the page without a query of its own.
@@ -190,7 +190,8 @@ test('the sets page reads the same number of queries however many sets it lists'
     $addSets(3, 8);
     $many = $queriesFor();
 
-    expect($few)->toBe(7)
+    // One of them is the TCGplayer days the staleness anchors come from, read once per price-data version.
+    expect($few)->toBe(8)
         ->and($many)->toBe($few);
 });
 
@@ -450,7 +451,7 @@ function seedSetsInThreeOrders(): void
         for ($n = 1; $n <= $owned; $n++) {
             $card = Card::create(['tcgdex_id' => "{$id}-{$n}", 'set_id' => $set->id, 'local_id' => (string) $n, 'name' => "{$name} {$n}"]);
             CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => "{$id}-{$n}", 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-            CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $minor]);
+            CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $minor]);
         }
     }
 }
@@ -495,17 +496,16 @@ function seedSetsWorth(array $dollars): void
         $set = Set::create(['tcgdex_id' => "s{$i}", 'name' => "Set {$i}", 'card_count' => 10, 'released_on' => now()->subDays(100 - $i)]);
         $card = Card::create(['tcgdex_id' => "s{$i}-1", 'set_id' => $set->id, 'local_id' => '1', 'name' => "Card {$i}"]);
         CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => "s{$i}-1", 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $dollar * 100]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $dollar * 100]);
     }
 }
 
-test('shows each set share of the collection value, in the primary currency only', function () {
+test('shows each set share of the collection value, and none for a set TCGplayer does not price', function () {
     seedSetsInThreeOrders();
-    // A set priced only in EUR has no share: amounts in two currencies are never compared.
-    $eur = Set::create(['tcgdex_id' => 'eur', 'name' => 'Euro Only', 'card_count' => 10, 'released_on' => '2024-01-01']);
-    $card = Card::create(['tcgdex_id' => 'eur-1', 'set_id' => $eur->id, 'local_id' => '1', 'name' => 'Euro Card']);
-    CollectionItem::create(['collection_id' => CollectionItem::query()->value('collection_id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'eur-1', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 9000]);
+    // A set with no price row is unpriced: it has no share and takes none of the others'.
+    $bare = Set::create(['tcgdex_id' => 'bare', 'name' => 'Unpriced', 'card_count' => 10, 'released_on' => '2024-01-01']);
+    $card = Card::create(['tcgdex_id' => 'bare-1', 'set_id' => $bare->id, 'local_id' => '1', 'name' => 'Unpriced Card']);
+    CollectionItem::create(['collection_id' => CollectionItem::query()->value('collection_id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'bare-1', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
 
     $html = $this->get('/demo/sets')->getContent();
 

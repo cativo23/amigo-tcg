@@ -63,7 +63,7 @@
     <p>Apart from those serious cases, before I suspend or delete an account I’ll email you, explain why and give you a chance to respond and export your data.</p>
 
     <h2>Prices are references, not appraisals</h2>
-    <p>Card data, artwork and market prices come from tcgdex, which aggregates TCGplayer and Cardmarket, and are refreshed on a daily schedule. They can be wrong, late or missing. Don’t rely on them alone to buy, sell, insure or trade.</p>
+    <p>Card data and artwork come from tcgdex. Market prices are TCGplayer’s, in US dollars, read through tcgdex and tcgcsv or entered by hand, and are refreshed on a daily schedule. They can be wrong, late or missing. Don’t rely on them alone to buy, sell, insure or trade.</p>
 
     <h2>Acceptable use</h2>
     <p>Don’t try to break, overload or scrape the service, create accounts automatically or in bulk, get around limits or checks, access other people’s accounts, or use it to send spam or abuse.</p>
