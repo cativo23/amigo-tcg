@@ -275,12 +275,20 @@ final class CardShow extends Component
             'ownerId' => $this->targetUser->id,
             'related' => $related,
             'facts' => $this->facts($raw),
-            // The day a marketplace last priced this card. A read behind it is
-            // from a source that stopped updating; manual prices don't
-            // count, since they are entered once and stand.
+            // The newest day a marketplace price of this card is from (its
+            // market day), for the header; manual prices don't count, since
+            // they are entered once and stand.
             'newestMarketDay' => $priced->priceSnapshots
                 ->reject(fn (CardPriceSnapshot $s) => $s->source === 'manual' || $s->market_minor === null)
-                ->max(fn (CardPriceSnapshot $s) => $s->capturedOnKey()),
+                ->map(fn (CardPriceSnapshot $s) => $resolver->marketDayOf($s))
+                ->max(),
+            // Each shown read the resolver no longer counts as current, by id, with the
+            // market day it is from: its source stopped updating it. Judged as a pick is,
+            // against the read's own feed, so a feed a day behind another is not "old".
+            'frozenReads' => $marketReads
+                ->reject(fn (CardPriceSnapshot $s) => $resolver->isCurrent($s))
+                ->mapWithKeys(fn (CardPriceSnapshot $s) => [$s->getKey() => $resolver->marketDayOf($s)])
+                ->all(),
             'pricedBeforeWindow' => $pricedBeforeWindow,
             'recentDays' => CardPriceSnapshot::RECENT_DAYS,
         ])->layoutData([

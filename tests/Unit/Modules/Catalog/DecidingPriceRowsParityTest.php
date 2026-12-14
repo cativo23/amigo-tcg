@@ -30,9 +30,10 @@ const DECIDING_COSMOS = 'holofoil:cosmos+player-rewards-program';
 const DECIDING_STAMP = 'normal+player-rewards-program';
 
 /**
- * Rows per hand-written card: [source, variant, days ago, currency, market_minor, origin?].
+ * Rows per hand-written card: [source, variant, days ago, currency, market_minor, origin?,
+ * days ago TCGplayer last updated it?].
  *
- * @return array<string, list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5?: string}>>
+ * @return array<string, list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5?: string, 6?: ?int}>>
  */
 function decidingScenarios(): array
 {
@@ -129,15 +130,23 @@ function decidingScenarios(): array
                 ['tcgplayer', 'reverse-holofoil', 0, 'USD', 300], ['tcgplayer', 'reverse-holofoil', 15, 'USD', 250]],
             $daily('ebay', 'normal', 'USD', 0, 25, 60),
         ),
+        // tcgdex re-sends a print daily with the TCGplayer update time it froze at; the deciding rows
+        // still pick by capture day, and the market day alone makes it stale.
+        'a print re-sent daily with a frozen TCGplayer update time' => array_merge(
+            array_map(fn (int $d) => ['tcgplayer', 'normal', $d, 'USD', 1000 + $d, 'tcgdex', 12], range(0, 12)),
+            array_map(fn (int $d) => ['tcgplayer', 'holofoil', $d, 'USD', 2000 + $d, 'tcgdex', $d + 1], range(0, 12)),
+            [['manual', 'normal', 20, 'USD', 450]],
+        ),
         'no price rows at all' => [],
     ];
 }
 
 /**
  * A seeded random history over about two windows, with gaps, unpriced days,
- * a currency switch now and then, and tcgcsv days among tcgdex ones.
+ * a currency switch now and then, tcgcsv days among tcgdex ones, and
+ * TCGplayer update times that trail the capture or froze.
  *
- * @return list<list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5: string}>>
+ * @return list<list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5: string, 6: ?int}>>
  */
 function decidingRandomCards(int $count): array
 {
@@ -156,6 +165,8 @@ function decidingRandomCards(int $count): array
             $currency = $source === 'cardmarket' ? 'EUR' : 'USD';
             $newest = mt_rand(0, $source === 'manual' ? 90 : 36);
             $oldest = $newest + mt_rand(0, $source === 'manual' ? 3 : 30);
+            // TCGplayer's update time: none, a lag of up to two days, or frozen at the series' first day.
+            $frozenAt = $source === 'tcgplayer' && mt_rand(0, 4) === 0 ? $oldest : null;
 
             for ($day = $newest; $day <= $oldest; $day++) {
                 if (mt_rand(0, 3) === 0 && $day !== $newest) {
@@ -163,7 +174,8 @@ function decidingRandomCards(int $count): array
                 }
                 $dayCurrency = mt_rand(0, 9) === 0 ? ($currency === 'USD' ? 'EUR' : 'USD') : $currency;
                 $origin = $source === 'manual' ? 'hand' : (mt_rand(0, 7) === 0 ? 'tcgcsv' : 'tcgdex');
-                $rows["{$source}|{$variant}|{$day}"] = [$source, $variant, $day, $dayCurrency, mt_rand(0, 4) === 0 ? null : mt_rand(1, 20000), $origin];
+                $updated = $source === 'tcgplayer' && mt_rand(0, 5) > 0 ? ($frozenAt ?? $day + mt_rand(0, 2)) : null;
+                $rows["{$source}|{$variant}|{$day}"] = [$source, $variant, $day, $dayCurrency, mt_rand(0, 4) === 0 ? null : mt_rand(1, 20000), $origin, $updated];
             }
         }
 
@@ -174,7 +186,7 @@ function decidingRandomCards(int $count): array
 }
 
 /**
- * @param  list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5?: string}>  $rows
+ * @param  list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5?: string, 6?: ?int}>  $rows
  */
 function decidingCard(Set $set, int $n, array $rows): Card
 {
@@ -190,6 +202,7 @@ function decidingCard(Set $set, int $n, array $rows): Card
             'captured_on' => today()->subDays($r[2])->toDateString(),
             'currency' => $r[3],
             'market_minor' => $r[4],
+            'source_updated_at' => isset($r[6]) ? today()->subDays($r[6])->toDateTimeString() : null,
             'created_at' => $now,
             'updated_at' => $now,
         ], $rows));

@@ -147,8 +147,10 @@ test('a manually entered market price is labelled as manual, never as a marketpl
 });
 
 test('a stale TCGplayer read says how old it is, and stays the headline over a current Cardmarket one', function () {
-    ['collection' => $collection, 'card' => $card] = seedCardPage();
+    ['collection' => $collection, 'card' => $card, 'other' => $other] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
+    // tcgdex synced another card tonight, so this card's TCGplayer row is behind its feed.
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
 
@@ -173,8 +175,10 @@ test('the headline read is never marked as old, and a manual price does not date
 });
 
 test('a headline price that is all there is but frozen says how old it is instead of showing a move', function () {
-    ['collection' => $collection, 'card' => $card] = seedCardPage();
+    ['collection' => $collection, 'card' => $card, 'other' => $other] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
+    // tcgdex synced another card tonight, so this card's TCGplayer rows are behind its feed.
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(13), 'currency' => 'USD', 'market_minor' => 1000]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 900]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 50]);
@@ -185,6 +189,31 @@ test('a headline price that is all there is but frozen says how old it is instea
     // The tile says how old the price is instead of a move; the price
     // history chart below still dates its own points.
     $response->assertSeeInOrder(['$9.00', 'as of '.DayLabel::of(today()->subDays(12)), 'Price history']);
+});
+
+test('a TCGplayer read re-sent daily with a frozen update day says "as of" the day TCGplayer last updated it', function () {
+    ['collection' => $collection, 'card' => $card] = seedCardPage();
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
+    // Captured today, so tcgdex ran tonight: the market day is what is old.
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1231, 'source_updated_at' => today()->subDays(12)]);
+
+    $response = $this->get('/carlos/me05/116');
+
+    $response->assertOk();
+    $response->assertSee('as of '.DayLabel::of(today()->subDays(12)));
+});
+
+test('a tcgdex read a day behind its capture beside a same-day tcgcsv read is not labelled "as of"', function () {
+    ['collection' => $collection, 'card' => $card] = seedCardPage();
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 15000, 'source_updated_at' => today()]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027, 'source_updated_at' => today()->subDay()]);
+
+    $response = $this->get('/carlos/me05/116');
+
+    $response->assertOk();
+    $response->assertSee('$160.27');
+    $response->assertDontSee('as of');
 });
 
 test('the market header says the prices are approximate and dates the latest sync, not a manual entry, without naming a feed', function () {

@@ -22,9 +22,10 @@ const PARITY_SPECIAL_COSMOS = 'holofoil:cosmos+player-rewards-program';
 const PARITY_SPECIAL_STAMP = 'normal+player-rewards-program';
 
 /**
- * Rows per hand-written card: [source, variant, days ago, currency, market_minor].
+ * Rows per hand-written card: [source, variant, days ago, currency, market_minor,
+ * days ago TCGplayer last updated it?, origin?].
  *
- * @return array<string, list<array{0: string, 1: string, 2: int, 3: string, 4: ?int}>>
+ * @return array<string, list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5?: ?int, 6?: string}>>
  */
 function parityScenarios(): array
 {
@@ -86,15 +87,33 @@ function parityScenarios(): array
         'a frozen holo-only card beside current Cardmarket rows' => [
             ['tcgplayer', 'holofoil', $stale + 2, 'USD', 1500], ['cardmarket', 'holofoil', 0, 'EUR', 1300], ['cardmarket', 'default', 0, 'EUR', 1250],
         ],
+        // Captured daily, TCGplayer update frozen six days back: stale today, current on the
+        // days up to three after the freeze.
+        'a print re-sent daily with a frozen TCGplayer update time' => array_merge(
+            array_map(fn (int $d) => ['tcgplayer', 'normal', $d, 'USD', 1000 + $d, 6], range(0, 6)),
+            [['manual', 'normal', 20, 'USD', 450], ['tcgplayer', 'holofoil', 0, 'USD', 2000, 1]],
+        ),
+        'update times exactly three and four days behind' => [
+            ['tcgplayer', 'normal', 0, 'USD', 100, $stale], ['tcgplayer', 'holofoil', 0, 'USD', 900, $stale + 1],
+            ['manual', 'holofoil', 30, 'USD', 850], ['tcgplayer', 'reverse-holofoil', 1, 'USD', 300, $stale + 1],
+        ],
+        // tcgcsv has written nothing for four days (no parity card has a newer tcgcsv row): its rows
+        // are judged against its own newest day, where tcgdex's today would call the reverse stale.
+        'tcgcsv prints during a tcgcsv outage beside a lagging tcgdex one' => [
+            ['tcgplayer', 'normal', 4, 'USD', 500, 4, 'tcgcsv'], ['tcgplayer', 'holofoil', 1, 'USD', 900, 3],
+            ['manual', 'holofoil', 10, 'USD', 880], ['tcgplayer', 'reverse-holofoil', 5, 'USD', 300, 6, 'tcgcsv'],
+            ['manual', 'reverse-holofoil', 30, 'USD', 280],
+        ],
         'no price rows at all' => [],
     ];
 }
 
 /**
  * A seeded random history: a few (source, variant) series per card, each
- * running over its own span of days with gaps and unpriced days.
+ * running over its own span of days with gaps and unpriced days, some of it
+ * through tcgcsv, with TCGplayer update times that trail the capture or froze.
  *
- * @return list<list<array{0: string, 1: string, 2: int, 3: string, 4: ?int}>>
+ * @return list<list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5: ?int, 6: string}>>
  */
 function parityRandomCards(int $count): array
 {
@@ -116,14 +135,18 @@ function parityRandomCards(int $count): array
                 'cardmarket' => 'EUR',
                 default => $currencies[mt_rand(0, 1)],
             };
-            $newest = mt_rand(0, 12);
+            $origin = $source === 'manual' ? 'hand' : (mt_rand(0, 3) === 0 ? 'tcgcsv' : 'tcgdex');
+            // tcgcsv has been silent for the last four days, so its anchor differs from tcgdex's.
+            $newest = mt_rand($origin === 'tcgcsv' ? 4 : 0, 12);
             $oldest = $newest + mt_rand(0, $source === 'manual' ? 3 : 20);
+            $frozenAt = $source === 'tcgplayer' && mt_rand(0, 3) === 0 ? $oldest : null;
 
             for ($day = $newest; $day <= $oldest; $day++) {
                 if (mt_rand(0, 3) === 0 && $day !== $newest) {
                     continue;
                 }
-                $rows["{$source}|{$variant}|{$day}"] = [$source, $variant, $day, $currency, mt_rand(0, 4) === 0 ? null : mt_rand(1, 20000)];
+                $updated = $source === 'tcgplayer' && mt_rand(0, 5) > 0 ? ($frozenAt ?? $day + mt_rand(0, 6)) : null;
+                $rows["{$source}|{$variant}|{$day}"] = [$source, $variant, $day, $currency, mt_rand(0, 4) === 0 ? null : mt_rand(1, 20000), $updated, $origin];
             }
         }
 
@@ -134,7 +157,7 @@ function parityRandomCards(int $count): array
 }
 
 /**
- * @param  list<array{0: string, 1: string, 2: int, 3: string, 4: ?int}>  $rows
+ * @param  list<array{0: string, 1: string, 2: int, 3: string, 4: ?int, 5?: ?int, 6?: string}>  $rows
  */
 function parityCard(Set $set, int $n, array $rows): Card
 {
@@ -145,11 +168,13 @@ function parityCard(Set $set, int $n, array $rows): Card
         CardPriceSnapshot::insert(array_map(fn (array $r) => [
             'card_id' => $card->id,
             'source' => $r[0],
-            'origin' => $r[0] === 'manual' ? 'hand' : 'tcgdex',
+            'origin' => $r[6] ?? ($r[0] === 'manual' ? 'hand' : 'tcgdex'),
             'variant' => $r[1],
             'captured_on' => today()->subDays($r[2])->toDateString(),
             'currency' => $r[3],
             'market_minor' => $r[4],
+            // Half past midnight UTC: the evening before in a time zone behind UTC.
+            'source_updated_at' => isset($r[5]) ? today()->subDays($r[5])->setTime(0, 30)->toDateTimeString() : null,
             'created_at' => $now,
             'updated_at' => $now,
         ], $rows));

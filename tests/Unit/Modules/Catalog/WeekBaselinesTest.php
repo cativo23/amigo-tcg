@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\PriceDataVersion;
+use App\Modules\Catalog\Services\TcgplayerDays;
 use App\Modules\Catalog\Services\WeekBaselines;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
@@ -222,6 +223,8 @@ test('attach gives a price row the baseline columns the resolver reads, with one
     app(WeekBaselines::class)->refreshCards([$card->id]);
     $card->load(['priceSnapshots' => fn ($q) => $q->recent()]);
     $row = $card->priceSnapshots->first(fn (CardPriceSnapshot $s) => $s->is($latest));
+    // The staleness anchors are read once per price-data version, not per row: read them first.
+    app(TcgplayerDays::class)->all();
 
     $reads = [];
     DB::listen(function ($query) use (&$reads) {

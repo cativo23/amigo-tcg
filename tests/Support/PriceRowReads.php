@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Modules\Catalog\Services\TcgplayerDays;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
@@ -12,9 +13,11 @@ use Illuminate\Support\Facades\DB;
  * runs, split into the DecidingPriceRows query and everything else. The
  * value series' own reads (its earliest-day min(), group list and per-day
  * lookups) are set aside: they query the database by
- * design and never fill a card's relation. Anything left in `stray` read
- * price rows some other way: an eager load of the recent window, or a lazy
- * one-card-at-a-time load of a card's whole history. Not used by the app.
+ * design and never fill a card's relation. So is TcgplayerDays' read of the
+ * days each TCGplayer feed captured on (`anchor`), which reads no card's
+ * rows. Anything left in `stray` read price rows some other way: an eager
+ * load of the recent window, or a lazy one-card-at-a-time load of a card's
+ * whole history. Not used by the app.
  */
 final class PriceRowReads
 {
@@ -23,6 +26,9 @@ final class PriceRowReads
 
     /** @var list<string> */
     public array $series = [];
+
+    /** @var list<string> */
+    public array $anchor = [];
 
     /** @var list<string> */
     public array $stray = [];
@@ -39,6 +45,8 @@ final class PriceRowReads
 
             if (preg_match('/row_number\(\) over \(partition by card_id, source, variant order by captured_on desc\)/i', $query->sql)) {
                 $reads->deciding[] = ['sql' => $query->sql, 'bindings' => $query->bindings];
+            } elseif ($query->sql === TcgplayerDays::SQL) {
+                $reads->anchor[] = $query->sql;
             } elseif (self::isSeriesRead($query->sql)) {
                 $reads->series[] = $query->sql;
             } else {

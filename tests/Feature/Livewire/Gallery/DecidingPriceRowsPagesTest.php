@@ -42,8 +42,9 @@ use Tests\Support\ViewDataFingerprint;
 
 /**
  * A seeded collection over two sets, with long histories, unpriced and
- * frozen series, manual prices, mixed currencies, tcgcsv days, ghost cards
- * and copies of several variants.
+ * frozen series (some re-sent daily with a frozen TCGplayer update time),
+ * manual prices, mixed currencies, tcgcsv days, ghost cards and copies of
+ * several variants.
  */
 function seedPagesCollection(int $seed = 1910): void
 {
@@ -74,8 +75,13 @@ function seedPagesCollection(int $seed = 1910): void
             $variant = $variants[mt_rand(0, 4)];
             $currency = $source === 'cardmarket' ? 'EUR' : 'USD';
             $newest = mt_rand(0, $source === 'manual' ? 60 : 34);
+            $oldest = $newest + mt_rand(0, $source === 'manual' ? 2 : 40);
+            // TCGplayer's own update time trails the capture by up to two days; one series in
+            // six froze at its first day while the feed kept re-sending it. Derived, not drawn,
+            // so the generator's sequence (and every other row) stays the same.
+            $frozenSince = $source === 'tcgplayer' && ($n + $series) % 6 === 0 ? $oldest : null;
 
-            foreach (range($newest, $newest + mt_rand(0, $source === 'manual' ? 2 : 40)) as $day) {
+            foreach (range($newest, $oldest) as $day) {
                 if (mt_rand(0, 3) === 0 && $day !== $newest) {
                     continue;
                 }
@@ -85,6 +91,7 @@ function seedPagesCollection(int $seed = 1910): void
                     'captured_on' => today()->subDays($day)->toDateString(),
                     'currency' => mt_rand(0, 12) === 0 ? ($currency === 'USD' ? 'EUR' : 'USD') : $currency,
                     'market_minor' => mt_rand(0, 4) === 0 ? null : mt_rand(10, 30000),
+                    'source_updated_at' => $source === 'tcgplayer' ? today()->subDays($frozenSince ?? $day + ($day + $n) % 3)->toDateTimeString() : null,
                     'created_at' => $now, 'updated_at' => $now,
                 ];
             }
@@ -94,15 +101,33 @@ function seedPagesCollection(int $seed = 1910): void
         if ($n % 5 === 0) {
             continue;
         }
+        $owned = [];
         foreach (range(1, mt_rand(1, 3)) as $copy) {
             // Each copy added at its own moment, so "newest" orders have no ties
             // for the database to break differently from one query to the next.
             Carbon::setTestNow($now->copy()->subMinutes($n * 3 + $copy));
+            $owned[] = $variant = [null, 'normal', 'holofoil', 'reverse-holofoil'][mt_rand(0, 3)];
             CollectionItem::create([
                 'collection_id' => $n % 7 === 0 ? $private->id : $public->id, 'card_id' => $card->id,
-                'card_tcgdex_id' => $card->tcgdex_id, 'variant' => [null, 'normal', 'holofoil', 'reverse-holofoil'][mt_rand(0, 3)],
+                'card_tcgdex_id' => $card->tcgdex_id, 'variant' => $variant,
                 'condition' => ['NM', 'LP', 'MP'][$copy - 1], 'quantity' => mt_rand(1, 3),
             ]);
+        }
+
+        // On every third owned card, the print of the first copy is still synced nightly and
+        // priced above every random row, so it is the card's headline: current, with a
+        // week-old baseline, and the pages always show 7-day moves to compare.
+        if ($n % 3 === 0) {
+            $print = $owned[0] ?? 'normal';
+            foreach (range(0, 16) as $day) {
+                $rows["{$card->id}|tcgplayer|{$print}|{$day}"] = [
+                    'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $print, 'origin' => 'tcgdex',
+                    'captured_on' => today()->subDays($day)->toDateString(), 'currency' => 'USD',
+                    'market_minor' => 40000 + $n * 10 + ($day % 5) * 37,
+                    'source_updated_at' => today()->subDays($day + 1)->toDateTimeString(),
+                    'created_at' => $now, 'updated_at' => $now,
+                ];
+            }
         }
     }
 
@@ -265,12 +290,17 @@ test('a gallery page reads price rows only through the deciding query, and not a
     $render = fn () => Livewire::withQueryParams($query)->test($component, ['username' => 'carlos', ...$params]);
 
     $miss = PriceRowReads::during($render);
+    // The next request starts with no memo: whatever it skips, the cache saved.
+    app()->forgetScopedInstances();
     $hit = PriceRowReads::during($render);
 
     expect($miss->stray)->toBe([])
         ->and($miss->deciding)->toHaveCount($decidingLoads)
+        // The TCGplayer days the staleness anchors come from: at most one read per price-data version.
+        ->and(count($miss->anchor))->toBeLessThanOrEqual(1)
         ->and($hit->stray)->toBe([])
-        ->and($hit->deciding)->toBe([]);
+        ->and($hit->deciding)->toBe([])
+        ->and($hit->anchor)->toBe([]);
 })->with([
     'index' => [Index::class, [], [], 1],
     'index, searched' => [Index::class, [], ['search' => 'Card 1'], 1],

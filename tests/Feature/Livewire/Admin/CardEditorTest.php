@@ -1248,6 +1248,24 @@ test('a manual price is refused for a print tcgdex already prices', function () 
     expect(CardPriceSnapshot::where('source', 'manual')->count())->toBe(0);
 });
 
+test('a manual price can be saved for a print whose TCGplayer price froze, though tcgdex still re-sends it daily', function () {
+    Role::findOrCreate('super-admin');
+    $admin = User::factory()->create();
+    $admin->assignRole('super-admin');
+    $this->actingAs($admin);
+    [$card, $item] = prizePackBudew($admin);
+    $item->update(['variant' => 'reverse-holofoil:masterball']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 266, 'source_updated_at' => today()->subDays(10)]);
+
+    Livewire::test(CardEditor::class)
+        ->call('openCardEditor', $card->id)
+        ->set('editingRows.0.manual_price', '0.70')
+        ->call('saveManualPrice', 0)
+        ->assertHasNoErrors();
+
+    expect(CardPriceSnapshot::where('source', 'manual')->pluck('market_minor')->all())->toBe([70]);
+});
+
 test('a manual price refused for a print tcgcsv fills does not blame tcgdex', function () {
     Role::findOrCreate('super-admin');
     $admin = User::factory()->create();
@@ -1332,9 +1350,12 @@ test('a manual price is allowed when the print\'s only market price has frozen',
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'normal']);
-    // 30th Celebration's shape: TCGplayer froze 12 days ago, cardmarket syncs daily as 'default'.
+    // 30th Celebration's shape: TCGplayer froze 12 days ago for this print while tcgdex kept
+    // syncing other cards daily.
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
+    $synced = Card::create(['tcgdex_id' => 'sv08.5-002', 'set_id' => $card->set_id, 'local_id' => '002', 'name' => 'Synced tonight']);
+    CardPriceSnapshot::create(['card_id' => $synced->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)

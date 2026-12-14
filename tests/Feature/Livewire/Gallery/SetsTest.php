@@ -190,7 +190,8 @@ test('the sets page reads the same number of queries however many sets it lists'
     $addSets(3, 8);
     $many = $queriesFor();
 
-    expect($few)->toBe(7)
+    // One of them is the TCGplayer days the staleness anchors come from, read once per price-data version.
+    expect($few)->toBe(8)
         ->and($many)->toBe($few);
 });
 

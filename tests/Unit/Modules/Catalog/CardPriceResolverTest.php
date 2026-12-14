@@ -7,6 +7,8 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Support\ChartRange;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\LegacyCardPriceResolver;
 
@@ -220,8 +222,33 @@ function staleTcgplayerCard(): Card
     return Card::create(['tcgdex_id' => '30th-130', 'set_id' => $set->id, 'local_id' => '130', 'name' => 'Moltres']);
 }
 
+/**
+ * A TCGplayer row tcgdex captured today for another card: the feed ran
+ * tonight, so a row of the card under test that is days old is behind it.
+ */
+function tcgdexRanToday(): void
+{
+    $set = Set::firstOrCreate(['tcgdex_id' => 'heartbeat'], ['name' => 'Heartbeat']);
+    $card = Card::create(['tcgdex_id' => 'heartbeat-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Heartbeat']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
+}
+
+/**
+ * The resolver's own order of $rows (its private sortedRows()), as the models.
+ *
+ * @param  Collection<int, CardPriceSnapshot>  $rows
+ * @return Collection<int, CardPriceSnapshot>
+ */
+function resolverOrder(CardPriceResolver $resolver, Collection $rows): Collection
+{
+    $model = (new ReflectionClassConstant(CardPriceResolver::class, 'MODEL'))->getValue();
+
+    return collect(array_column((new ReflectionMethod(CardPriceResolver::class, 'sortedRows'))->invoke($resolver, $rows), $model));
+}
+
 test('a TCGplayer price a day or two behind still wins, so one missed sync does not flip the currency', function () {
     $card = staleTcgplayerCard();
+    tcgdexRanToday();
     $tcgplayer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 1231]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
 
@@ -239,6 +266,7 @@ test('a variant with no row of its own, or a special print, is never priced from
 
 test('a manual price stays the pick at any age, ahead of a frozen TCGplayer row', function () {
     $card = staleTcgplayerCard();
+    tcgdexRanToday();
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(20), 'currency' => 'USD', 'market_minor' => 1231]);
     $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => today()->subDays(10), 'currency' => 'USD', 'market_minor' => 571]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
@@ -304,12 +332,13 @@ test('a current TCGplayer price still beats a manual one', function () {
     expect((new CardPriceResolver)->resolveForVariant($card, 'normal')->id)->toBe($tcgplayer->id);
 });
 
-test('staleness is measured against the card\'s latest sync, not just the variant\'s own rows', function () {
-    // Production's 30th-130: cardmarket rows are labelled 'default', the
-    // copy is 'normal', and only a frozen TCGplayer row and a manual price
-    // carry 'normal'. The frozen row must not count as current just
-    // because nothing else of its variant is dated.
+test('staleness is measured against the feed\'s newest day, not just the card\'s own rows', function () {
+    // Production's 30th-130: only a frozen TCGplayer row and a manual price
+    // carry 'normal', and the card's other row is Cardmarket's. The frozen
+    // row must not count as current just because nothing else of the card
+    // is a dated TCGplayer row: tcgdex ran today for other cards.
     $card = staleTcgplayerCard();
+    tcgdexRanToday();
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
     $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 571]);
@@ -358,6 +387,7 @@ test('hasCurrentMarketPrice follows the resolver: an unpriced newest row is no c
 
 test('hasCurrentMarketPrice treats exactly three days behind as current', function () {
     $card = staleTcgplayerCard();
+    tcgdexRanToday();
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(3), 'currency' => 'USD', 'market_minor' => 1231]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
 
@@ -499,7 +529,7 @@ test('sorts a long history far faster than a comparator that reads model attribu
         'captured_on' => today()->subDays($i % 7)->toDateString(),
     ]))->shuffle();
 
-    $newestFirst = new ReflectionMethod(CardPriceResolver::class, 'newestFirst');
+    $sortedRows = new ReflectionMethod(CardPriceResolver::class, 'sortedRows');
     $resolver = new CardPriceResolver;
     $best = function (callable $run): int {
         $run();
@@ -513,7 +543,7 @@ test('sorts a long history far faster than a comparator that reads model attribu
         return min($times);
     };
 
-    $precomputed = $best(fn () => $newestFirst->invoke($resolver, $rows));
+    $precomputed = $best(fn () => $sortedRows->invoke($resolver, $rows));
     $perComparison = $best(fn () => $rows->sort(fn (CardPriceSnapshot $a, CardPriceSnapshot $b) => [$b->capturedOnKey(), $a->source, $a->variant, $a->id]
         <=> [$a->capturedOnKey(), $b->source, $b->variant, $b->id])->values());
 
@@ -559,8 +589,10 @@ test('walks a long history far faster than a chain that reads model attributes p
         return min($times);
     };
 
-    $indexed = $best(fn () => new CardPriceResolver);
-    $perRow = $best(fn () => new LegacyCardPriceResolver);
+    // Both sides get the anchors, so neither reads the database inside the timing.
+    $anchors = feedDays(range(0, 30));
+    $indexed = $best(fn () => (new CardPriceResolver)->useAnchorDays($anchors));
+    $perRow = $best(fn () => new LegacyCardPriceResolver($anchors));
 
     expect($indexed * 3)->toBeLessThan($perRow);
 });
@@ -573,8 +605,7 @@ test('orders a long history newest day first, then source, variant and id', func
         'captured_on' => today()->subDays($i % 4)->toDateString(),
     ]))->shuffle();
 
-    $sorted = (new ReflectionMethod(CardPriceResolver::class, 'newestFirst'))
-        ->invoke(new CardPriceResolver, $rows);
+    $sorted = resolverOrder(new CardPriceResolver, $rows);
 
     $expected = $rows->all();
     usort($expected, fn ($a, $b) => [$b->capturedOnKey(), $a->source, $a->variant, $a->id]
@@ -597,14 +628,12 @@ test('keeps input order for unsaved rows that tie on day, source and variant', f
 
     $rows = collect([$make('first', null), $make('second', null), $make('third', null)]);
 
-    $sorted = (new ReflectionMethod(CardPriceResolver::class, 'newestFirst'))
-        ->invoke(new CardPriceResolver, $rows);
+    $sorted = resolverOrder(new CardPriceResolver, $rows);
 
     expect($sorted->pluck('currency')->all())->toBe(['first', 'second', 'third']);
 
     $withIds = collect([$make('b', 9), $make('a', 3), $make('c', 5)]);
-    $sorted = (new ReflectionMethod(CardPriceResolver::class, 'newestFirst'))
-        ->invoke(new CardPriceResolver, $withIds);
+    $sorted = resolverOrder(new CardPriceResolver, $withIds);
 
     expect($sorted->pluck('currency')->all())->toBe(['a', 'c', 'b']);
 });
@@ -629,6 +658,7 @@ function priceRow(Card $card, string $source, string $variant, int $daysAgo, ?in
 
 test('a current Cardmarket row never beats a stale TCGplayer one at card level', function (string $cardmarketVariant) {
     $card = staleTcgplayerCard();
+    tcgdexRanToday();
     $stale = priceRow($card, 'tcgplayer', 'normal', 12, 1231);
     priceRow($card, 'cardmarket', $cardmarketVariant, 0, 1522);
     $today = today()->toDateString();
@@ -687,6 +717,7 @@ test('a variant is priced by its TCGplayer row, then by its manual price, and by
 
 test('a print whose own price froze shows that price, never the card-wide row', function () {
     $card = staleTcgplayerCard();
+    tcgdexRanToday();
     $frozen = priceRow($card, 'tcgplayer', 'normal', 12, 1231);
     priceRow($card, 'cardmarket', 'default', 0, 1522);
     $today = today()->toDateString();
@@ -708,4 +739,211 @@ test('hasCurrentMarketPrice is false for a print priced only by hand, so it can 
 
     priceRow($card, 'tcgplayer', 'reverse-holofoil', 1, 300);
     expect((new CardPriceResolver)->hasCurrentMarketPrice($card->fresh(), 'reverse-holofoil'))->toBeTrue();
+});
+
+/**
+ * The TCGplayer capture days per origin, $n days ago each, oldest first: the
+ * anchors a resolver is given instead of reading them from the table.
+ *
+ * @param  list<int>  $tcgdex
+ * @param  list<int>  $tcgcsv
+ * @return array{tcgdex: list<string>, tcgcsv: list<string>}
+ */
+function feedDays(array $tcgdex, array $tcgcsv = []): array
+{
+    $days = fn (array $ago): array => collect($ago)->unique()->sortDesc()->map(fn (int $d) => today()->subDays($d)->toDateString())->values()->all();
+
+    return ['tcgdex' => $days($tcgdex), 'tcgcsv' => $days($tcgcsv)];
+}
+
+/**
+ * A normal print tcgdex re-sends every day from $span days ago to today with
+ * the same TCGplayer update time, $span days old: a price that froze.
+ *
+ * @return array{0: Card, 1: array<int, CardPriceSnapshot>} the card and its rows by days ago
+ */
+function frozenTcgdexCard(int $span = 10, string $tcgdexId = '30th-130'): array
+{
+    $set = Set::firstOrCreate(['tcgdex_id' => '30th'], ['name' => '30th Celebration']);
+    $card = Card::create(['tcgdex_id' => $tcgdexId, 'set_id' => $set->id, 'local_id' => explode('-', $tcgdexId)[1], 'name' => 'Moltres']);
+    $rows = [];
+
+    foreach (range($span, 0) as $ago) {
+        $rows[$ago] = priceRow($card, 'tcgplayer', 'normal', $ago, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays($span)]);
+    }
+
+    return [$card, $rows];
+}
+
+/** The week-baseline columns DecidingPriceRows joins onto a row, anchored on the row's own day. */
+function withWeekBaseline(CardPriceSnapshot $row, int $baselineMinor): CardPriceSnapshot
+{
+    foreach ([
+        'week_anchor_on' => $row->capturedOnKey(),
+        'week_baseline_id' => 999_999,
+        'week_baseline_on' => today()->subDays(CardPriceResolver::WEEK_DAYS)->toDateString(),
+        'week_baseline_origin' => 'tcgdex',
+        'week_baseline_minor' => $baselineMinor,
+    ] as $key => $value) {
+        $row->setAttribute($key, $value);
+    }
+
+    return $row;
+}
+
+test('a tcgdex price re-sent daily with a frozen update day goes stale once its market day is over three days behind the tcgdex anchor, and a manual price wins', function () {
+    [$card, $frozen] = frozenTcgdexCard(10);
+    $manual = priceRow($card, 'manual', 'normal', 30, 450, ['origin' => 'hand']);
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays(range(0, 10)));
+
+    // Captured today, so a capture-day rule would call it current.
+    expect($resolver->resolveForVariant($card, 'normal')->id)->toBe($manual->id)
+        ->and($resolver->hasCurrentMarketPrice($card, 'normal'))->toBeFalse()
+        // Three days behind the feed on the day asked is still current; four is not.
+        ->and($resolver->resolveForVariantAsOf($card, 'normal', today()->subDays(7))->id)->toBe($frozen[7]->id)
+        ->and($resolver->resolveForVariantAsOf($card, 'normal', today()->subDays(6))->id)->toBe($manual->id);
+});
+
+test('a frozen pick has no 7-day move, while a current one with the same baseline has', function () {
+    [$card, $frozen] = frozenTcgdexCard(10);
+    $set = Set::where('tcgdex_id', '30th')->sole();
+    $live = Card::create(['tcgdex_id' => '30th-131', 'set_id' => $set->id, 'local_id' => '131', 'name' => 'Zapdos']);
+    $current = priceRow($live, 'tcgplayer', 'normal', 0, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()]);
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays(range(0, 10)));
+
+    expect($resolver->weekDeltaFor($card, withWeekBaseline($frozen[0], 900)))->toBeNull()
+        ->and($resolver->weekDeltaFor($live, withWeekBaseline($current, 900))?->deltaMinor)->toBe(100);
+});
+
+test('a tcgdex outage alone never stales tcgdex rows while tcgcsv keeps writing', function () {
+    $card = staleTcgplayerCard();
+    $tcgdex = priceRow($card, 'tcgplayer', 'normal', 4, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(4)]);
+    priceRow($card, 'tcgplayer', 'holofoil', 0, 2000, ['origin' => 'tcgcsv', 'source_updated_at' => today()]);
+    priceRow($card, 'manual', 'normal', 20, 450, ['origin' => 'hand']);
+    // tcgdex silent for the last four nights, tcgcsv every night.
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays(range(4, 10), range(0, 10)));
+
+    expect($resolver->resolveForVariant($card, 'normal')->id)->toBe($tcgdex->id)
+        ->and($resolver->resolve($card)->id)->toBe($tcgdex->id)
+        ->and($resolver->hasCurrentMarketPrice($card, 'normal'))->toBeTrue();
+});
+
+test('a tcgcsv outage alone never stales tcgcsv rows while tcgdex keeps writing', function () {
+    $card = staleTcgplayerCard();
+    $tcgcsv = priceRow($card, 'tcgplayer', 'reverse-holofoil', 4, 300, ['origin' => 'tcgcsv', 'source_updated_at' => today()->subDays(4)]);
+    priceRow($card, 'tcgplayer', 'normal', 0, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDay()]);
+    priceRow($card, 'manual', 'reverse-holofoil', 20, 250, ['origin' => 'hand']);
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays(range(0, 10), range(4, 10)));
+
+    expect($resolver->resolveForVariant($card, 'reverse-holofoil')->id)->toBe($tcgcsv->id)
+        ->and($resolver->hasCurrentMarketPrice($card, 'reverse-holofoil'))->toBeTrue();
+});
+
+test('each row is judged against its own feed\'s newest day in the table: an outage stales nothing, a frozen print still goes stale', function () {
+    $set = Set::create(['tcgdex_id' => 'feed', 'name' => 'Feeds']);
+    $card = fn (string $n) => Card::create(['tcgdex_id' => "feed-{$n}", 'set_id' => $set->id, 'local_id' => $n, 'name' => "Feed {$n}"]);
+    [$silent, $frozenCard, $csv] = [$card('1'), $card('2'), $card('3')];
+    // tcgdex last ran four nights ago; tcgcsv ran tonight.
+    $tcgdex = priceRow($silent, 'tcgplayer', 'normal', 4, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(4)]);
+    priceRow($silent, 'manual', 'normal', 20, 450, ['origin' => 'hand']);
+    priceRow($frozenCard, 'tcgplayer', 'normal', 4, 800, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(8)]);
+    $manual = priceRow($frozenCard, 'manual', 'normal', 20, 700, ['origin' => 'hand']);
+    priceRow($csv, 'tcgplayer', 'normal', 0, 500, ['origin' => 'tcgcsv', 'source_updated_at' => today()]);
+
+    $resolver = new CardPriceResolver;
+
+    expect($resolver->resolveForVariant($silent, 'normal')->id)->toBe($tcgdex->id)
+        ->and($resolver->resolveForVariant($frozenCard, 'normal')->id)->toBe($manual->id);
+});
+
+test('a TCGplayer update two days before the capture is current', function () {
+    $card = staleTcgplayerCard();
+    $lagging = priceRow($card, 'tcgplayer', 'normal', 0, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(2)]);
+    priceRow($card, 'manual', 'normal', 20, 450, ['origin' => 'hand']);
+
+    expect((new CardPriceResolver)->useAnchorDays(feedDays(range(0, 5)))->resolveForVariant($card, 'normal')->id)->toBe($lagging->id);
+});
+
+test('a market day exactly three days behind its feed\'s newest day is current; four is stale', function () {
+    $card = staleTcgplayerCard();
+    $edge = priceRow($card, 'tcgplayer', 'normal', 1, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(3)]);
+    $manual = priceRow($card, 'manual', 'normal', 20, 450, ['origin' => 'hand']);
+    $anchors = feedDays(range(0, 5));
+
+    expect((new CardPriceResolver)->useAnchorDays($anchors)->resolveForVariant($card, 'normal')->id)->toBe($edge->id);
+
+    priceRow($card, 'tcgplayer', 'normal', 0, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(4)]);
+
+    expect((new CardPriceResolver)->useAnchorDays($anchors)->resolveForVariant($card->fresh(), 'normal')->id)->toBe($manual->id);
+});
+
+test('a row with no TCGplayer update time is judged by its capture day', function () {
+    $card = staleTcgplayerCard();
+    $old = priceRow($card, 'tcgplayer', 'normal', 4, 1000, ['origin' => 'tcgdex']);
+    $manual = priceRow($card, 'manual', 'normal', 20, 450, ['origin' => 'hand']);
+
+    expect((new CardPriceResolver)->useAnchorDays(feedDays(range(0, 5)))->resolveForVariant($card, 'normal')->id)->toBe($manual->id)
+        ->and((new CardPriceResolver)->useAnchorDays(feedDays(range(4, 5)))->resolveForVariant($card, 'normal')->id)->toBe($old->id);
+});
+
+test('a manual price is current at any age, ahead of a frozen TCGplayer row', function () {
+    [$card] = frozenTcgdexCard(10);
+    $manual = priceRow($card, 'manual', 'normal', 400, 450, ['origin' => 'hand']);
+
+    expect((new CardPriceResolver)->useAnchorDays(feedDays(range(0, 10)))->resolveForVariant($card, 'normal')->id)->toBe($manual->id);
+});
+
+test('as-of picks and the per-day series judge each day against that day\'s anchor, and agree with each other', function () {
+    [$card, $frozen] = frozenTcgdexCard(10);
+    $manual = priceRow($card, 'manual', 'normal', 30, 450, ['origin' => 'hand']);
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays(range(0, 10)));
+    $days = collect(range(0, 10))->map(fn (int $d) => today()->subDays($d)->toDateString());
+    $variantSeries = $resolver->resolveForVariantOnDays($card, 'normal', $days);
+    $cardSeries = $resolver->resolveForVariantOnDays($card, null, $days);
+
+    foreach (range(0, 10) as $ago) {
+        $day = today()->subDays($ago);
+        // Up to three days after the freeze the frozen price is still current on that day.
+        $expected = $ago >= 7 ? $frozen[$ago]->id : $manual->id;
+
+        expect($resolver->resolveForVariantAsOf($card, 'normal', $day)->id)->toBe($expected, "variant as of {$ago} days ago")
+            ->and($variantSeries[$day->toDateString()]->id)->toBe($expected, "variant series {$ago} days ago")
+            // Card level: the frozen normal row is the newest base row, so with nothing current it is the best there is.
+            ->and($resolver->resolveAsOf($card, $day)->id)->toBe($frozen[$ago]->id, "card as of {$ago} days ago")
+            ->and($cardSeries[$day->toDateString()]->id)->toBe($frozen[$ago]->id, "card series {$ago} days ago");
+    }
+});
+
+test('the market day is the UTC date of the TCGplayer update time, whatever the database session time zone', function () {
+    $card = staleTcgplayerCard();
+    // Half past midnight UTC three days back: the evening before in El Salvador (UTC-6).
+    $row = priceRow($card, 'tcgplayer', 'normal', 0, 1000, ['origin' => 'tcgdex', 'source_updated_at' => today()->subDays(3)->setTime(0, 30)]);
+    priceRow($card, 'manual', 'normal', 20, 450, ['origin' => 'hand']);
+
+    DB::statement("SET TIME ZONE 'America/El_Salvador'");
+    $card->load('priceSnapshots');
+    $loaded = $card->priceSnapshots->firstWhere('id', $row->id);
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays(range(0, 5)));
+
+    expect($loaded->getAttributes()['source_updated_at'])->toEndWith('-06')
+        ->and($resolver->marketDayOf($loaded))->toBe(today()->subDays(3)->toDateString())
+        ->and($resolver->resolveForVariant($card, 'normal')->id)->toBe($row->id);
+});
+
+test('a resolver given its anchor days reads nothing from the database', function () {
+    $card = new Card;
+    $card->setRelation('priceSnapshots', collect([
+        (new CardPriceSnapshot)->forceFill(['id' => 1, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 100, 'source_updated_at' => today()->subDays(9)->toDateTimeString()]),
+        (new CardPriceSnapshot)->forceFill(['id' => 2, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'normal', 'captured_on' => today()->subDays(40)->toDateString(), 'currency' => 'USD', 'market_minor' => 50]),
+    ]));
+    $queries = 0;
+    DB::listen(function () use (&$queries): void {
+        $queries++;
+    });
+
+    $resolver = (new CardPriceResolver)->useAnchorDays(feedDays([0, 1]));
+
+    expect($resolver->resolveForVariant($card, 'normal')->id)->toBe(2)
+        ->and($resolver->hasCurrentMarketPrice($card, 'normal'))->toBeFalse()
+        ->and($queries)->toBe(0);
 });

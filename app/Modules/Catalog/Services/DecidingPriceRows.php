@@ -21,9 +21,11 @@ use Illuminate\Support\Facades\DB;
  * unique index):
  *
  * - The newest row of every (card, source, variant) group. Every chain step
- *   picks the newest row of a subset made of whole groups, and the staleness
- *   reference (the card's newest priced marketplace row) is the newest priced
- *   row of its own group, which the next rule keeps.
+ *   picks the newest row of a subset made of whole groups. Whether a pick is
+ *   current depends on the pick alone (its market day against its feed's
+ *   newest day, from TcgplayerDays), never on the card's other rows. The
+ *   card's newest priced marketplace day (CardPriceResolver::syncedDay()) is
+ *   the newest priced row of its own group, which the next rule keeps.
  * - The two newest priced rows of every (card, source, variant, currency):
  *   previousComparable() looks, for a pick, for the newest earlier priced row
  *   of the same source, variant and currency.

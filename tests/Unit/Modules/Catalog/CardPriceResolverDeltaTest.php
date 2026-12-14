@@ -205,11 +205,25 @@ test('a price its marketplace stopped updating has no week move', function () {
     $card = deltaCard();
     $frozen = weekPrice($card, 10, 1000);
     weekPrice($card, 17, 900);
-    weekPrice($card, 0, 400, variant: 'default', currency: 'EUR', source: 'cardmarket'); // the card's newest marketplace sync
+    weekPrice($card, 0, 400, variant: 'default', currency: 'EUR', source: 'cardmarket');
+    weekPrice(deltaCard2(), 0, 400); // tcgdex synced another card today
     $card = weekLoaded($card);
     $resolver = new CardPriceResolver;
 
     expect($resolver->weekDeltaFor($card, $card->priceSnapshots->firstWhere('id', $frozen->id)))->toBeNull();
+});
+
+test('a price re-sent daily with a frozen TCGplayer update time has no week move, though a baseline a week back exists', function () {
+    $card = deltaCard();
+    foreach (range(14, 0) as $ago) {
+        weekPrice($card, $ago, 1000 + $ago)->update(['source_updated_at' => today()->subDays(14)]);
+    }
+    $card = weekLoaded($card);
+    $resolver = new CardPriceResolver;
+    $pick = $card->priceSnapshots->firstWhere(fn (CardPriceSnapshot $s) => $s->capturedOnKey() === today()->toDateString());
+
+    expect($pick->getAttributes()['week_baseline_minor'])->not->toBeNull()
+        ->and($resolver->weekDeltaFor($card, $pick))->toBeNull();
 });
 
 test('no snapshot or an unpriced one means no week move, and the lookup reads no database rows', function () {

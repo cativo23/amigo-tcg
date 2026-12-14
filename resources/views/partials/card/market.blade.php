@@ -1,4 +1,3 @@
-@use('App\Modules\Catalog\Services\CardPriceResolver')
 @use('App\Modules\Catalog\Support\CardVariants')
 @use('App\Support\DayLabel')
 @use('App\Support\Money')
@@ -7,8 +6,9 @@
 {{-- Market value: one hang tag per market read, the headline read first with
      an ink edge. USD and EUR are never added together. The note lines keep every
      honest caveat: a manual price says when it was entered, a source that
-     stopped updating says "as of", the headline shows how it moved since its
-     previous price day and since a week ago, the others give low and trend.
+     stopped updating says "as of" the day its price is from, the headline
+     shows how it moved since its previous price day and since a week ago,
+     the others give low and trend.
      Whether there is anything to show is $marketEmpty, decided once in
      CardShow and shared with the price history. --}}
 @php
@@ -34,18 +34,15 @@
                 @php
                     $isResolved = $snapshot !== null && $read->is($snapshot);
                     // A read from a source that stopped updating must not read as
-                    // current. The headline may trail by the resolver's own
-                    // tolerance before it counts as frozen.
-                    $frozenBefore = $isResolved
-                        ? CarbonImmutable::parse($newestMarketDay ?? 'today')->subDays(CardPriceResolver::STALE_AFTER_DAYS)->toDateString()
-                        : $newestMarketDay;
+                    // current: CardShow lists those (frozenReads) with the day their price is from.
+                    $frozenOn = $frozenReads[$read->getKey()] ?? null;
                     // Lines of segments: [text, direction (up, down, flat or null for a plain fact), tooltip]. A move's colour says direction only.
                     $lines = [];
                     if ($read->source === 'manual') {
                         // A hand-entered value has no market low, trend or move.
                         $lines[] = [['entered '.DayLabel::of($read->captured_on), null, 'Price entered by hand']];
-                    } elseif ($newestMarketDay && $read->capturedOnKey() < $frozenBefore) {
-                        $lines[] = [['as of '.DayLabel::of($read->captured_on), null, 'This source has not updated since']];
+                    } elseif ($frozenOn !== null) {
+                        $lines[] = [['as of '.DayLabel::of(CarbonImmutable::parse($frozenOn)), null, 'This source has not updated since']];
                     } elseif ($isResolved && ($delta || $weekDelta || $monthDelta)) {
                         $moves = [];
                         if ($delta) {
