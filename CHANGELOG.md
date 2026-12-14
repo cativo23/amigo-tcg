@@ -13,6 +13,10 @@ All notable changes to this project are documented here. Format follows
 - `postgres` and `redis` are health-checked every 30 s instead of every 10 s
   (3 retries), probing every 1–2 s while they start. A dead server is marked
   unhealthy within about 90 s.
+- No CPU limit changes. Re-measured over 30 days: horizon's nightly
+  throttling comes from rate-limited jobs being released and taken again,
+  not from a CPU shortage (ROADMAP Phase B part 6); the scheduler's and the
+  backup's are harmless.
 - The daily `tcgcsv sync` log line records the run's peak memory
   (`memory_peak_mb`) and the memory at its end (`memory_end_mb`, the figure
   Horizon's worker memory check reads). The "Worker STOPPED Memory limit
