@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The daily `tcgcsv sync` log line records the run's peak memory
+  (`memory_peak_mb`) and the memory at its end (`memory_end_mb`, the figure
+  Horizon's worker memory check reads). The "Worker STOPPED Memory limit
+  exceeded" line after each daily run is the intended restart, not a failure.
+
+### Fixed
+
+- The verification email's footer reads "an AMIGO TCG account".
+
 ## [2.1.0] - 2026-12-14
 
 ### Changed

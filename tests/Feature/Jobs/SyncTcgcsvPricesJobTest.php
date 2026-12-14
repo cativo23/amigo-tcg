@@ -111,6 +111,21 @@ test('a group that fails does not stop the others', function () {
         && $context['groups_ok'] === 1 && $context['groups_failed'] === 1);
 });
 
+test('the summary logs the run\'s memory as the worker\'s memory check reads it', function () {
+    shadowFixture();
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response('2026-10-05T20:05:57+0000', 200),
+        'tcgcsv.com/tcgplayer/3/*' => Http::response(tcgcsvPricesResponse([]), 200),
+    ]);
+    $log = tcgcsvLog();
+
+    runTcgcsvSync();
+
+    $log->shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'tcgcsv sync'
+        && is_float($context['memory_peak_mb']) && is_float($context['memory_end_mb'])
+        && $context['memory_end_mb'] > 0 && $context['memory_peak_mb'] >= $context['memory_end_mb']);
+});
+
 test('a build already ingested is not pulled again', function () {
     shadowFixture();
     Cache::put('tcgcsv:last_build', '2026-10-05T20:05:57+00:00');

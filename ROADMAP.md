@@ -98,8 +98,9 @@ compose file on the host.
    restarting it; postgres/redis health checks every 30 s with a
    `start_interval`; re-measure CPU throttling on scheduler, horizon and
    backup before changing any limit. 🚀 **Patch** (can ride with part 4;
-   it also ships the merged postgres and redis pin, which recreates `postgres`,
-   `redis` and `backup`).
+   it recreates `postgres`, `redis` and `backup`, so merge the open Dependabot
+   postgres digest PR, #270 or whichever replaced it, the same day so postgres
+   restarts once).
 
 ## Phase C — TCGplayer links and price-link integrity
 

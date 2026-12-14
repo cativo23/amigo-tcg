@@ -1,7 +1,7 @@
 @component('mail.layouts.branded-text', [
     'actionUrl' => $url,
     'actionText' => 'Confirm my email address',
-    'footer' => 'You’re getting this because this address was used to create or update a '.config('brand.name').' account.',
+    'footer' => 'You’re getting this because this address was used to create or update an '.config('brand.name').' account.',
 ])
 Confirm your email address
 
