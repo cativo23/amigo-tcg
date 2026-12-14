@@ -11,6 +11,8 @@ use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\PublicCollection;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Tests\Support\PriceRowReads;
 
@@ -55,6 +57,28 @@ test('the first read loads the price rows once, and a warm read loads none', fun
     expect($cold->deciding)->toHaveCount(1)
         ->and($cold->stray)->toBe([])
         ->and($warm->deciding)->toBe([])
+        ->and($warm->stray)->toBe([])
+        ->and(($this->total)())->toBe(6000);
+});
+
+test('a warm read loads no price rows from a store that hands numbers back as strings, as Redis does', function () {
+    Cache::swap(new Repository(new class extends ArrayStore
+    {
+        public function get($key)
+        {
+            $value = parent::get($key);
+
+            return is_int($value) ? (string) $value : $value;
+        }
+    }));
+    ($this->own)('001', 5000);
+    ($this->own)('002', 1000);
+
+    ($this->total)();
+    Cache::forget(DecidingPriceRows::cacheKey(Card::pluck('id')->all()));
+    $warm = PriceRowReads::during(fn () => ($this->total)());
+
+    expect($warm->deciding)->toBe([])
         ->and($warm->stray)->toBe([])
         ->and(($this->total)())->toBe(6000);
 });

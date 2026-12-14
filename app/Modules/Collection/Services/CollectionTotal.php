@@ -45,7 +45,9 @@ final class CollectionTotal
 
         $cached = Cache::get($key['key']);
 
-        return is_int($cached) ? $cached : $this->build($public, $key['key']);
+        // The Redis store keeps a number unserialized and hands it back as a
+        // numeric string, so a stored total is anything numeric, not only an int.
+        return is_numeric($cached) ? (int) $cached : $this->build($public, $key['key']);
     }
 
     /**
