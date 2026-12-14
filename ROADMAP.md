@@ -47,8 +47,8 @@ under `[Unreleased]`.
 - **Minor** (`1.9.0 → 1.10.0`): anything a visitor or member can see or use
   that is new or changed: a page, a filter, a command, a CSV column, a copy
   change, a changed figure.
-- **Major** (`2.0.0`): once, when registration opens to the public (end of
-  Phase I). Nothing else bumps the major.
+- **Major**: v2.0.0 opened registration to the public (2026-12-14). Nothing
+  else bumps the major.
 
 Each 🚀 below names the bump it expects; the CHANGELOG at release time
 decides. Every release needs the owner's yes. A release with a migration
@@ -232,38 +232,9 @@ each part starts.
    append-only log, its page and CSV; privacy copy. 🚀 **Minor**.
 6. **Owner stats.** `S–M` — signups, cards added per day, public
    collections, from the existing tables. 🚀 **Minor**.
-7. **Page-view counters.** `L` — first-party, cookieless; only near Phase I.
+7. **Page-view counters.** `L` — first-party, cookieless; now that registration is open.
    Counters need a store that never evicts (Phase B's Redis evicts keys
    with a TTL). 🚀 **Minor**.
-
-## Phase I — Public beta
-
-`L · low until registration opens` · spec:
-`phase-18-public-beta-prerequisites.md`; parts 1 to 3 as the Speckit feature
-`specs/009-signup-hardening/` (local), decisions D33 and D34 in the
-workspace.
-
-Parts 1 to 3 are live as v1.17.0: terms with real teeth
-(prohibited content, reporting and removal, recorded acceptance), mandatory
-email verification (component requests included; unverified members keep
-decks in the browser) and signup abuse controls (per-IP limits, a honeypot
-and a minimum fill time, Cloudflare Turnstile once its keys are set). The
-terms text is adapted by the owner, with no lawyer review. The terms (version
-2027-01) apply from 11 December 2026, or from the day of part 5's release if
-it is later: no one but the owner uses the service yet, so the 30-day email
-notice is skipped. Running `terms:record-notice-acceptance` on that day and
-the Turnstile keys in production's `.env` are part 5's pre-flight. The client
-address the per-IP limits count is settled: only private and loopback peers
-are trusted as proxies (merged, ships with part 5).
-
-Part 4, photo moderation (a Report photo link for anyone, a staff queue with
-one-click removal, Speckit `specs/010-photo-moderation/`), is merged and waits
-for part 5's release.
-
-5. **Open registration.** ✋ The pre-flight checklist in the spec, then the
-   switch in `/staff/settings`. 🚀 **Major: v2.0.0**.
-
----
 
 ## Parked
 
