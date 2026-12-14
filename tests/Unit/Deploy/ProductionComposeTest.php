@@ -209,3 +209,16 @@ test('the deploy recreates backup instead of restarting it', function () {
     expect($script)->toContain('docker compose -f compose.prod.yml up -d --force-recreate --no-deps backup')
         ->and($script)->not->toMatch('/compose[^\n]*\srestart\s+backup/');
 });
+
+test('postgres and redis are checked every 30 s, quickly while starting', function (string $service) {
+    // Every check is an exec the Docker daemon pays for. 30 s keeps a dead
+    // server found within about 90 s (3 retries); start_interval keeps the
+    // services that wait on service_healthy from starting late.
+    $compose = Yaml::parseFile(dirname(__DIR__, 3).'/docker/prod/compose.prod.yml');
+    $check = $compose['services'][$service]['healthcheck'] ?? [];
+
+    expect($check['interval'] ?? null)->toBe('30s')
+        ->and($check['retries'] ?? null)->toBe(3)
+        ->and(composeDurationSeconds((string) ($check['start_period'] ?? '0s')))->toBeGreaterThan(0)
+        ->and(composeDurationSeconds((string) ($check['start_interval'] ?? '30s')))->toBeLessThanOrEqual(2);
+})->with(['postgres', 'redis']);

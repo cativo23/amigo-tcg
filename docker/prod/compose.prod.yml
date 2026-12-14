@@ -191,12 +191,17 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes: [pgdata:/var/lib/postgresql/data]
     networks: [amigotcg-internal]
+    # Every check is an exec the Docker daemon pays for. A dead server is
+    # marked unhealthy within about 90 s, which only gates the services that
+    # wait on service_healthy; start_interval probes every 2 s while starting
+    # so they are not held back by the 30 s interval.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 20s
+      start_interval: 2s
     deploy:
       resources:
         limits: { cpus: '2.0', memory: 384M }
@@ -242,12 +247,14 @@ services:
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD?Missing REDIS_PASSWORD}", "--appendonly", "yes", "--appendfsync", "everysec"]
     volumes: [redis-data:/data]
     networks: [amigotcg-internal]
+    # Checked every 30 s, every second while starting: as postgres above.
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
       retries: 3
       start_period: 5s
+      start_interval: 1s
     deploy:
       resources:
         # 64M crash-looped under real memory pressure (OOM-killed and
