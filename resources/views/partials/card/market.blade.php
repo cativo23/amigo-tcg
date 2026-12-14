@@ -8,7 +8,7 @@
      honest caveat: a manual price says when it was entered, a source that
      stopped updating says "as of" the day its price is from, the headline
      shows how it moved since its previous price day and since a week ago,
-     the others give low and trend.
+     the others give their low.
      Whether there is anything to show is $marketEmpty, decided once in
      CardShow and shared with the price history. --}}
 @php
@@ -61,9 +61,6 @@
                         }
                     } elseif ($read->low_minor !== null) {
                         $lines[] = [['low '.Money::format($read->low_minor, $read->currency), null, 'Lowest current listing']];
-                        if ($read->trend_minor) {
-                            $lines[] = [['trend '.Money::format($read->trend_minor, $read->currency), null, 'Price trend']];
-                        }
                     } else {
                         $lines[] = [[$read->currency, null, 'Currency']];
                     }

@@ -1100,6 +1100,7 @@ test('a super-admin can set a manual market price for a print, shared like any c
     $snapshot = CardPriceSnapshot::where('card_id', $card->id)->sole();
     expect([$snapshot->source, $snapshot->variant, $snapshot->currency, $snapshot->market_minor, $snapshot->capturedOnKey()])
         ->toBe(['manual', 'holofoil:cosmos+player-rewards-program', 'USD', 70, today()->toDateString()]);
+    expect($snapshot->trend_minor)->toBeNull();
 
     Livewire::test(CollectionItems::class)->assertSee('0.70');
 });

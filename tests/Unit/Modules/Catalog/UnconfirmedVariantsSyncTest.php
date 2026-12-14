@@ -30,7 +30,7 @@ function uvsDetail(array $tcgplayerLabels = []): CardDetailData
         rarity: null, variants: ['normal' => true, 'holo' => false, 'reverse' => false],
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me06/001/high.webp',
         prices: new DataCollection(PriceEntryData::class, array_map(
-            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, currency: 'USD', marketMinor: 100, lowMinor: null, trendMinor: null, sourceUpdatedAt: null, raw: []),
+            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, currency: 'USD', marketMinor: 100, lowMinor: null, sourceUpdatedAt: null, raw: []),
             $tcgplayerLabels,
         )),
         raw: uvsPlaceholderRaw(),

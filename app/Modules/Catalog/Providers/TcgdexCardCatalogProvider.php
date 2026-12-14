@@ -464,7 +464,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                     currency: $currency,
                     marketMinor: $this->toMinorUnits($variantData['marketPrice']),
                     lowMinor: $this->toMinorUnits($variantData['lowPrice'] ?? null),
-                    trendMinor: null, // tcgplayer's per-variant payload has no trend figure
                     sourceUpdatedAt: $updated,
                     raw: $variantData,
                 );
@@ -518,7 +517,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                         currency: $currency,
                         marketMinor: $this->toMinorUnits($priced['marketPrice']),
                         lowMinor: $this->toMinorUnits($priced['lowPrice'] ?? null),
-                        trendMinor: null,
                         sourceUpdatedAt: isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null,
                         raw: $priced,
                     );

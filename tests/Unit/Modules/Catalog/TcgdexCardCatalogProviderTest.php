@@ -64,7 +64,6 @@ test('findCard maps a tcgdex payload into a CardDetailData with normalized price
     expect($tcgplayer->currency)->toBe('USD');
     expect($tcgplayer->marketMinor)->toBe(19524); // 195.24 USD -> minor units
     expect($tcgplayer->lowMinor)->toBe(19016);
-    expect($tcgplayer->trendMinor)->toBeNull(); // tcgplayer payload has no trend field
 });
 
 test('a card priced only on cardmarket yields an empty price list, with the product ids kept in raw', function () {

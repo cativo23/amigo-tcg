@@ -382,7 +382,6 @@ final class CardEditor extends Component
                 'currency' => 'USD',
                 'market_minor' => (int) round((float) $price * 100),
                 'low_minor' => null,
-                'trend_minor' => null,
                 'source_updated_at' => now(),
                 'raw' => ['set_by_user_id' => auth()->id()],
             ],

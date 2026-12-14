@@ -52,7 +52,7 @@ function fakeCardDetail(): CardDetailData
         prices: new DataCollection(PriceEntryData::class, [
             new PriceEntryData(
                 source: 'tcgplayer', variant: 'holofoil', currency: 'USD',
-                marketMinor: 19524, lowMinor: 19016, trendMinor: null,
+                marketMinor: 19524, lowMinor: 19016,
                 sourceUpdatedAt: CarbonImmutable::parse('2026-09-14T17:11:20Z'),
                 raw: [],
             ),
@@ -81,6 +81,7 @@ test('syncCard creates the set, the card, and its price snapshots on first sync'
     expect($snapshot->source)->toBe('tcgplayer');
     expect($snapshot->variant)->toBe('holofoil');
     expect($snapshot->market_minor)->toBe(19524);
+    expect($snapshot->trend_minor)->toBeNull();
     expect($snapshot->captured_on->toDateString())->toBe(CarbonImmutable::today()->toDateString());
 });
 
@@ -232,7 +233,7 @@ test('a rolled back card sync does not poison the memoized set for a later card 
         prices: new DataCollection(PriceEntryData::class, [
             new PriceEntryData(
                 source: 'tcgplayer', variant: 'holofoil', currency: 'TOO-LONG-FOR-CHAR3',
-                marketMinor: 19524, lowMinor: 19016, trendMinor: null,
+                marketMinor: 19524, lowMinor: 19016,
                 sourceUpdatedAt: null, raw: [],
             ),
         ]),
@@ -388,7 +389,7 @@ test('a re-synced tcgdex price is the one the next gallery render shows', functi
         tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex', rarity: null, variants: ['holo' => true],
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp', raw: ['id' => 'me05-116'],
         prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', currency: 'USD', marketMinor: $minor, lowMinor: null, trendMinor: null, sourceUpdatedAt: null, raw: []),
+            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', currency: 'USD', marketMinor: $minor, lowMinor: null, sourceUpdatedAt: null, raw: []),
         ]),
     );
     $provider = Mockery::mock(CardCatalogProvider::class);
@@ -445,14 +446,14 @@ function syncDarkrai(array $prices, ?TcgcsvFallbackPrices $store): Card
 function tcgplayerEntry(?int $market, ?string $updated, string $variant = 'holofoil'): PriceEntryData
 {
     return new PriceEntryData(
-        source: 'tcgplayer', variant: $variant, currency: 'USD', marketMinor: $market, lowMinor: null, trendMinor: null,
+        source: 'tcgplayer', variant: $variant, currency: 'USD', marketMinor: $market, lowMinor: null,
         sourceUpdatedAt: $updated === null ? null : CarbonImmutable::parse($updated), raw: [],
     );
 }
 
 function cardmarketEntry(int $market): PriceEntryData
 {
-    return new PriceEntryData(source: 'cardmarket', variant: 'default', currency: 'EUR', marketMinor: $market, lowMinor: null, trendMinor: null, sourceUpdatedAt: CarbonImmutable::parse('2026-10-21T13:13:25Z'), raw: []);
+    return new PriceEntryData(source: 'cardmarket', variant: 'default', currency: 'EUR', marketMinor: $market, lowMinor: null, sourceUpdatedAt: CarbonImmutable::parse('2026-10-21T13:13:25Z'), raw: []);
 }
 
 /** The row the previous evening's run left for the print. */
@@ -608,7 +609,7 @@ test('a deck exclusive normal print tcgdex never prices on TCGplayer gets no row
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/062/high.webp', raw: ['id' => 'me05-062'],
         // tcgdex's only price for the print is the main product's cardmarket one.
         prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'cardmarket', variant: 'normal', currency: 'EUR', marketMinor: 7, lowMinor: null, trendMinor: null, sourceUpdatedAt: CarbonImmutable::parse('2026-10-21T13:13:25Z'), raw: []),
+            new PriceEntryData(source: 'cardmarket', variant: 'normal', currency: 'EUR', marketMinor: 7, lowMinor: null, sourceUpdatedAt: CarbonImmutable::parse('2026-10-21T13:13:25Z'), raw: []),
         ]),
     ));
 

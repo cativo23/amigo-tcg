@@ -35,7 +35,6 @@ function fakePriceEntry(string $variant): PriceEntryData
         currency: 'USD',
         marketMinor: 1000,
         lowMinor: 900,
-        trendMinor: null,
         sourceUpdatedAt: null,
         raw: [],
     );
