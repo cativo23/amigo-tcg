@@ -96,8 +96,9 @@ daily job).
 `deploy.yml` does this on its own when a Release is published: it copies
 `compose.prod.yml` and the backup script to the server, pulls the release's
 image, refuses to go on if that image has a pending migration, runs `up -d`
-with `IMAGE_TAG` set to the release tag, restarts `backup` (its script is a
-mounted file), waits for `app` to report healthy, and prints the running tags.
+with `IMAGE_TAG` set to the release tag, recreates `backup` (its script is a
+mounted file that `up -d` never reloads; a recreate, unlike a restart, also
+takes the current compose settings and log options), waits for `app` to report healthy, and prints the running tags.
 
 Every manual command below runs on the server, from `~/deploy/tcg-vault`:
 ```bash

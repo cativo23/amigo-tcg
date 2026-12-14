@@ -193,3 +193,19 @@ test('the backup service keeps the copies for the period the privacy policy stat
         ->and($policy)->toContain("from the nightly backups within {$days} days")
         ->and($script)->toContain("KEEP_DAYS=\${BACKUP_KEEP_DAYS:-{$days}}");
 });
+
+test('the deploy recreates backup instead of restarting it', function () {
+    // backup.sh is a mounted file, so `up -d` alone never reloads it. A
+    // restart reloads it but keeps the old container and the settings it was
+    // created with (its log options above all); a recreate takes both from
+    // the current compose file and daemon.
+    $workflow = Yaml::parseFile(dirname(__DIR__, 3).'/.github/workflows/deploy.yml');
+    $deploy = array_values(array_filter(
+        $workflow['jobs']['deploy']['steps'],
+        fn (array $step): bool => ($step['name'] ?? null) === 'Deploy to server',
+    ))[0];
+    $script = (string) $deploy['with']['script'];
+
+    expect($script)->toContain('docker compose -f compose.prod.yml up -d --force-recreate --no-deps backup')
+        ->and($script)->not->toMatch('/compose[^\n]*\srestart\s+backup/');
+});

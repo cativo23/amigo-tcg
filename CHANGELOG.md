@@ -8,6 +8,8 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
+- The deploy recreates the `backup` container instead of restarting it, so
+  it always runs with the current compose settings and log options.
 - The daily `tcgcsv sync` log line records the run's peak memory
   (`memory_peak_mb`) and the memory at its end (`memory_end_mb`, the figure
   Horizon's worker memory check reads). The "Worker STOPPED Memory limit

@@ -151,7 +151,11 @@ jobs:
             docker compose -f compose.prod.yml up -d
             # backup.sh is a mounted file, not part of any image, so up -d
             # never sees it change and the running loop keeps the old copy.
-            docker compose -f compose.prod.yml restart backup
+            # Recreated, not restarted: a restart keeps the container and the
+            # settings it was created with (its log options), a recreate takes
+            # them from the current compose file and daemon. --no-deps leaves
+            # postgres alone.
+            docker compose -f compose.prod.yml up -d --force-recreate --no-deps backup
             docker image prune -f
 
             echo "=== Waiting for app to report healthy ==="
