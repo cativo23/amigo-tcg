@@ -93,7 +93,6 @@ final class CardPriceSnapshot extends Model
     {
         return match ($this->source) {
             'tcgplayer' => 'TCGplayer',
-            'cardmarket' => 'Cardmarket',
             'manual' => 'Manual',
             default => Str::headline($this->source),
         };

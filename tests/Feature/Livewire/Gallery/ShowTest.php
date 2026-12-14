@@ -509,14 +509,15 @@ test('the summary drops the value without a price and the release without a date
     }, 'MEW · 3 of 5 cards'],
 ]);
 
-test('another currency is never added in: it moves to a note under the summary', function () {
+test('an owned card priced only by Cardmarket adds nothing to the summary and no note', function () {
     $seed = seedSetPage();
     CardPriceSnapshot::create(['card_id' => $seed['cards']['001']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1000]);
 
     $html = $this->get('/demo/sv03.5')->getContent();
 
     expect(RevampHtml::summary($html))->toBe('MEW · 3 of 5 cards · $26.49 · released Sep 2023')
-        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices. Also €10.00 priced in EUR, not added to the total.');
+        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.')
+        ->and($html)->not->toContain('€');
 });
 
 test('the completion bar is a printed strip: one slot per card in number order, the missing ones hollow', function () {
@@ -804,16 +805,17 @@ test('with nothing owned priced, the missing cards\' total still carries the pag
         ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.');
 });
 
-test('a missing card priced in another currency is a separate footnote, never added to the total or counted in its cards', function () {
+test('a missing card priced only by Cardmarket is neither added to the rest of the set nor counted as priced', function () {
     $seed = seedSetPage();
     CardPriceSnapshot::create(['card_id' => $seed['cards']['004']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1000]);
     CardPriceSnapshot::create(['card_id' => $seed['cards']['001']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 400]);
 
     $html = $this->get('/demo/sv03.5')->getContent();
 
-    // The dollar figure is #002 alone: #004 is priced only in EUR, so it is not one of the cards the figure covers.
+    // The dollar figure is #002 alone: #004 has only a Cardmarket row, which prices nothing.
     expect(restOfSet($html))->toBe('The rest of the set: $0.75 for one of each missing card. 1 of 2 missing cards priced.')
-        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices. Also €4.00 priced in EUR, not added to the total. Also €10.00 for missing cards priced in EUR, not added to the total.');
+        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.')
+        ->and($html)->not->toContain('€');
 });
 
 /**

@@ -87,15 +87,15 @@ test('the summary counts cards and sets, and the figure carries the value and it
         ->and(RevampHtml::text('col-asof col-mono', $html))->toBe('on '.today()->format('j M'));
 });
 
-test('the collection value never adds two currencies together', function () {
+test('a card priced only by Cardmarket adds nothing to the collection value, in any currency', function () {
     seedCollection();
 
     $html = $this->get('/carlos')->getContent();
 
-    // 2 × $194.68 in USD is the figure; the EUR-priced copies are a note, not part of the sum.
+    // 2 × $194.68 is the figure; the Pikachu copies have only a Cardmarket row, which prices nothing.
     expect(RevampHtml::text('col-figure', $html))->toBe('$389.36')
-        ->and(RevampHtml::summary($html))->not->toContain('€')
-        ->and($html)->toContain('€333.30')
+        ->and($html)->not->toContain('€')
+        ->and($html)->not->toContain('333.30')
         ->and($html)->not->toContain('722.66');
 });
 
@@ -468,7 +468,7 @@ test('cards past the stat band\'s card cap are priced through the deciding query
 test('the summary dates the latest marketplace sync, never a manual entry, and the note says prices are approximate without naming a feed', function () {
     ['darkrai' => $darkrai] = seedCollection();
     CardPriceSnapshot::query()->delete(); // start from this test's own prices only
-    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today()->subDays(2), 'currency' => 'EUR', 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 100]);
     CardPriceSnapshot::create(['card_id' => $darkrai->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
 
     $html = $this->get('/carlos')->assertOk()->getContent();
@@ -626,12 +626,12 @@ test('a collection past the stat band\'s cap still reports its real card count',
         ->and(RevampHtml::summary($this->get('/carlos')->getContent()))->toStartWith('601 cards');
 });
 
-test('other currencies are never added in: they move to a note beside the price attribution', function () {
+test('a card priced only by Cardmarket puts no other-currency line in the note', function () {
     seedCollection();
 
     $html = $this->get('/carlos')->getContent();
 
-    expect(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices. Also €333.30 priced in EUR, not added to the total. 1 card priced in another currency is left out of Top cards and the movers.')
+    expect(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.')
         ->and($html)->not->toContain('722.66');
 });
 

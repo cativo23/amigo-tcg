@@ -901,7 +901,8 @@ test('a price tcgcsv fills is the one the next gallery render shows', function (
     $filled = ShownPrices::totals($username);
     runTcgcsvSync();
 
-    expect($before)->toBe(['EUR' => 144])
+    // Before the fill the print has only a Cardmarket row, which prices nothing.
+    expect($before)->toBe([])
         ->and($filled)->toBe(['USD' => 129])
         ->and(ShownPrices::totals($username))->toBe(['USD' => 135]);
 });

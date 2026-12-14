@@ -12,7 +12,7 @@ use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
 
-test('totals are kept per currency and multiplied by owned quantity, USD listed first', function () {
+test('totals are multiplied by owned quantity, and a card priced only by Cardmarket adds nothing', function () {
     $user = User::factory()->create(['username' => 'carlos']);
     $collection = Collection::factory()->for($user)->create(['is_public' => true, 'slug' => 'main']);
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
@@ -34,7 +34,7 @@ test('totals are kept per currency and multiplied by owned quantity, USD listed 
 
     $totals = (new Valuation)->totalsByCurrency($cards);
 
-    expect($totals)->toBe(['USD' => 3000, 'EUR' => 900]);
+    expect($totals)->toBe(['USD' => 3000]);
 });
 
 test('cardTotal values each owned copy at its OWN variant\'s price, not one blanket card price times total quantity', function () {
@@ -264,7 +264,7 @@ test('totals over a run of days match totalsByCurrencyAsOf day by day, on any pr
     expect($valuation->totalsByCurrencyOver($cards, $days))->toBe($expected);
 });
 
-test('missingTotals sums one copy of each card at its card-level price, and counts the priced cards, each currency apart', function () {
+test('missingTotals sums one copy of each card at its card-level price, and counts the priced cards', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = fn (string $n, string $name) => Card::create(['tcgdex_id' => "me05-$n", 'set_id' => $set->id, 'local_id' => $n, 'name' => $name]);
     $eur = $card('003', 'Fomantis');
@@ -282,6 +282,7 @@ test('missingTotals sums one copy of each card at its card-level price, and coun
 
     $cards = (new DecidingPriceRows)->loadOnto(Card::with('collectionItems')->orderBy('local_id')->get());
 
-    expect((new Valuation)->missingTotals($cards))->toBe(['totals' => ['USD' => 5188, 'EUR' => 900], 'priced' => ['USD' => 3, 'EUR' => 1]])
+    // Fomantis has only a Cardmarket row: it is neither summed nor counted as priced.
+    expect((new Valuation)->missingTotals($cards))->toBe(['totals' => ['USD' => 5188], 'priced' => ['USD' => 3]])
         ->and((new Valuation)->missingTotals([]))->toBe(['totals' => [], 'priced' => []]);
 });

@@ -164,7 +164,7 @@ final class CardPriceResolver
         $resolved = [];
         foreach ($dayKeys as $day) {
             $resolved[$day] = $this->firstCurrent(
-                $this->borrowedOnlyIfOwnPriced(array_map(fn (array $step) => $step[$day], $byStep), $variant),
+                array_map(fn (array $step) => $step[$day], $byStep),
                 $synced[$day]?->capturedOnKey(),
             );
         }
@@ -293,10 +293,6 @@ final class CardPriceResolver
     {
         $picks = $this->stepPicks($index['rows'], $variant, $onOrBefore);
 
-        if ($variant !== null) {
-            $picks = $this->borrowedOnlyIfOwnPriced($picks, $variant);
-        }
-
         return $this->firstCurrent($picks, $onOrBefore === null ? $index['synced'] : $this->syncedOnOrBefore($index['rows'], $onOrBefore));
     }
 
@@ -326,7 +322,7 @@ final class CardPriceResolver
      */
     private function stepPicks(array $rows, ?string $variant, ?string $onOrBefore): array
     {
-        $steps = $variant === null || in_array($variant, ['normal', 'holofoil'], true) ? 4 : 3;
+        $steps = $variant === null ? 3 : 2;
         $picks = array_fill(0, $steps, null);
         $left = $steps;
 
@@ -335,7 +331,7 @@ final class CardPriceResolver
                 continue;
             }
 
-            foreach ($this->stepsOf($row, $variant, $steps) as $step) {
+            foreach ($this->stepsOf($row, $variant) as $step) {
                 if ($picks[$step] === null) {
                     $picks[$step] = $row[self::MODEL];
                     $left--;
@@ -351,63 +347,55 @@ final class CardPriceResolver
     }
 
     /**
-     * Which chainFor() steps a row belongs to.
+     * Which chainFor() steps a row belongs to. Only TCGplayer and manual
+     * rows are in any step: a row of another source is never picked.
      *
      * @param  IndexRow  $row
      * @return list<int>
      */
-    private function stepsOf(array $row, ?string $variant, int $steps): array
+    private function stepsOf(array $row, ?string $variant): array
     {
+        $source = $row[self::SOURCE];
+
+        if ($source !== 'tcgplayer' && $source !== 'manual') {
+            return [];
+        }
+
         if ($variant === null) {
             if ($row[self::SPECIAL]) {
                 return [];
             }
 
             return match (true) {
-                $row[self::SOURCE] === 'tcgplayer' && $row[self::VARIANT] === 'normal' => [0, 3],
-                $row[self::SOURCE] === 'tcgplayer' && $row[self::VARIANT] === 'holofoil' => [1, 3],
-                $row[self::SOURCE] === 'cardmarket' && $row[self::VARIANT] === 'default' => [2, 3],
-                default => [3],
+                $source === 'tcgplayer' && $row[self::VARIANT] === 'normal' => [0, 2],
+                $source === 'tcgplayer' && $row[self::VARIANT] === 'holofoil' => [1, 2],
+                default => [2],
             };
         }
 
-        $in = [];
-
-        if ($row[self::VARIANT] === $variant) {
-            if ($row[self::SOURCE] === 'manual') {
-                $in[] = 2;
-            } else {
-                if ($row[self::SOURCE] === 'tcgplayer') {
-                    $in[] = 0;
-                }
-                $in[] = 1;
-            }
+        if ($row[self::VARIANT] !== $variant) {
+            return [];
         }
 
-        if ($steps === 4 && $row[self::VARIANT] === 'default') {
-            $in[] = 3;
-        }
-
-        return $in;
+        return $source === 'tcgplayer' ? [0] : [1];
     }
 
     /**
-     * The priority chain a price is picked from, best first.
+     * The priority chain a price is picked from, best first. Only TCGplayer
+     * and manual rows take part: a row of any other source is in no step.
      *
      * Card-level (no variant): tcgplayer normal, then tcgplayer holofoil (a
      * stale or unpriced normal falls through to a current holofoil, but two
-     * current prints resolve to the normal one), then cardmarket's
-     * 'default' row, then any base-print row. A special print (a Master
-     * Ball reverse, a stamped promo) is a separate product; pricing the
-     * card as a whole from one would show a plain copy at a price it
-     * doesn't fetch.
+     * current prints resolve to the normal one), then any base-print
+     * TCGplayer or manual row. A special print (a Master Ball reverse, a
+     * stamped promo) is a separate product; pricing the card as a whole
+     * from one would show a plain copy at a price it doesn't fetch.
      *
-     * For a variant: that exact variant on tcgplayer, then on any
-     * marketplace, then a manual price for it (entered for a print tcgdex
-     * doesn't price — current market data still beats it), then, for a
-     * normal or holo print whose own price froze, the card-wide 'default'
-     * row. Never another print's row otherwise: a variant with no price of
-     * its own resolves to nothing rather than to a different print's value.
+     * For a variant: that exact variant on tcgplayer, then a manual price
+     * for it (entered for a print nothing prices — current market data
+     * still beats it). Never another print's row: a variant with no price
+     * of its own resolves to nothing rather than to a different print's
+     * value.
      *
      * @param  Collection<int, CardPriceSnapshot>  $snapshots
      * @return array<int, Collection<int, CardPriceSnapshot>>
@@ -420,76 +408,36 @@ final class CardPriceResolver
             return [
                 $base->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer' && $s->variant === 'normal'),
                 $base->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer' && $s->variant === 'holofoil'),
-                $base->filter(fn (CardPriceSnapshot $s) => $s->source === 'cardmarket' && $s->variant === 'default'),
-                $base,
+                $base->filter(fn (CardPriceSnapshot $s) => in_array($s->source, ['tcgplayer', 'manual'], true)),
             ];
         }
 
         $matching = $snapshots->filter(fn (CardPriceSnapshot $s) => $s->variant === $variant);
-        $market = $matching->reject(fn (CardPriceSnapshot $s) => $s->source === 'manual');
 
-        $chain = [
-            $market->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer'),
-            $market,
+        return [
+            $matching->filter(fn (CardPriceSnapshot $s) => $s->source === 'tcgplayer'),
             $matching->filter(fn (CardPriceSnapshot $s) => $s->source === 'manual'),
         ];
-
-        // A base print whose own market price froze (a set tcgdex stopped
-        // pricing on TCGplayer, while cardmarket files the card as
-        // 'default') may fall back to the card-wide row; borrowedOnlyIfOwnPriced()
-        // drops that pick unless the print has a priced row of its own.
-        // Only the prints 'default' can stand for — cardmarket's primary
-        // listing is the normal print, or the holo on a holo-only card;
-        // never a reverse.
-        if (in_array($variant, ['normal', 'holofoil'], true)) {
-            $chain[] = $snapshots->filter(fn (CardPriceSnapshot $s) => $s->variant === 'default');
-        }
-
-        return $chain;
     }
 
     /**
-     * Drops a variant chain's card-wide 'default' pick (its fourth step)
-     * unless the variant's own marketplace pick (second step) exists and
-     * is priced — a print with no price of its own must not borrow
-     * another's. Decided on the picks, not the whole history, so a series
-     * day and a single as-of day agree.
-     *
-     * @param  array<int, CardPriceSnapshot|null>  $picks
-     * @return array<int, CardPriceSnapshot|null>
-     */
-    private function borrowedOnlyIfOwnPriced(array $picks, ?string $variant): array
-    {
-        if ($variant !== null && isset($picks[3]) && ($picks[1] === null || $picks[1]->market_minor === null)) {
-            $picks[3] = null;
-        }
-
-        return $picks;
-    }
-
-    /**
-     * Whether a marketplace still prices this exact print, judged the way
-     * a pick is made: the newest tcgplayer row and the newest marketplace
-     * row for the variant (priced or not, as chainFor() picks them), and
-     * whether either is priced and within STALE_AFTER_DAYS of the card's
-     * latest sync. A frozen or unpriced row doesn't count, so a manual
-     * price can stand in for it. Callers should pass a card whose
-     * snapshots are loaded through the same recent() window the listings
-     * use, or a row no screen shows any more would still block.
+     * Whether TCGplayer still prices this exact print, judged the way a
+     * pick is made: the variant's newest tcgplayer row (priced or not, as
+     * chainFor() picks it), and whether it is priced and within
+     * STALE_AFTER_DAYS of the card's latest sync. A frozen or unpriced row
+     * doesn't count, so a manual price can stand in for it; a manual price
+     * never counts either, so a print priced only by hand can be re-priced.
+     * Callers should pass a card whose snapshots are loaded through the
+     * same recent() window the listings use, or a row no screen shows any
+     * more would still block.
      */
     public function hasCurrentMarketPrice(Card $card, string $variant): bool
     {
         $index = $this->indexOf($card->priceSnapshots);
         $cutoff = $index['current'];
-        [$tcgplayer, $market] = $this->stepPicks($index['rows'], $variant, null);
+        $tcgplayer = $this->stepPicks($index['rows'], $variant, null)[0];
 
-        foreach ([$tcgplayer, $market] as $pick) {
-            if ($pick !== null && $pick->market_minor !== null && $pick->capturedOnKey() >= $cutoff) {
-                return true;
-            }
-        }
-
-        return false;
+        return $tcgplayer !== null && $tcgplayer->market_minor !== null && $tcgplayer->capturedOnKey() >= $cutoff;
     }
 
     /**
@@ -558,29 +506,6 @@ final class CardPriceResolver
     }
 
     /**
-     * The card's price that makes no claim about WHICH print it is:
-     * cardmarket's 'default' row, stored for a card whose own `variants`
-     * flags were missing at sync time (see
-     * TcgdexCardCatalogProvider::extractPrices) and which therefore
-     * prices the card as a whole.
-     *
-     * No page reads it: a copy whose print has no price of its own shows
-     * no price, never this card-wide row (Valuation::headlineSnapshot()).
-     * It stays covered by the parity tests until the Cardmarket removal
-     * deletes it. Null when the card has no variant-agnostic price.
-     */
-    public function resolveCardWide(Card $card): ?CardPriceSnapshot
-    {
-        foreach ($this->indexOf($card->priceSnapshots)['rows'] as $row) {
-            if ($row[self::VARIANT] === 'default') {
-                return $row[self::MODEL];
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Same priority-order resolution as resolve(), but only considering
      * snapshots captured on or before $asOf — lets a caller ask "what
      * was the price as of THIS date," not just "the latest."
@@ -617,8 +542,8 @@ final class CardPriceResolver
      * 1. Self-comparison — resolveAsOf() reapplies the whole priority
      *    chain per date, so asking "what's the price as of today" and
      *    "as of yesterday" can independently land on the SAME row (e.g.
-     *    today only has a cardmarket snapshot, yesterday had tcgplayer —
-     *    both calls fall back to yesterday's tcgplayer row). Requiring
+     *    today only has a reverse-holofoil row, yesterday had the normal
+     *    print — both calls land on yesterday's normal row). Requiring
      *    captured_on strictly before $latest's makes that impossible.
      * 2. Mixed-basis deltas — subtracting across a different source,
      *    variant, or currency (or a null market_minor tcgdex sometimes
@@ -653,8 +578,8 @@ final class CardPriceResolver
      * days, or null when there is nothing honest to compare: fewer than
      * two days, or the two days resolve to different sources/variants/
      * currencies (each day walks the priority chain independently, so
-     * "latest" can be tcgplayer/USD while "previous" only had a
-     * cardmarket/EUR row).
+     * "latest" can be the normal print while "previous" only had a
+     * holofoil row).
      */
     public function resolveDelta(Card $card): ?PriceDelta
     {

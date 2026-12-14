@@ -172,9 +172,7 @@ final class Activity extends Component
                 // different card's value.
                 //
                 // No fallback when the print has no price of its own: the
-                // tile, the totals and the CSV show none for it either, and
-                // the card-wide average would put another print's value
-                // under this row's label.
+                // tile, the totals and the CSV show none for it either.
                 'snapshot' => $resolver->resolveForVariant($item->card, $item->variant),
                 'at' => $item->created_at,
             ]);

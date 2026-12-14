@@ -562,8 +562,8 @@ test('copies added in one bulk action share a time, so the cap keeps the newest 
 /**
  * One public copy of a card whose price moved from $from to $to (minor
  * units) between yesterday and today. A USD move is tcgplayer's normal
- * print; a EUR move is cardmarket's card-wide row, which a copy saved
- * without a variant falls to.
+ * print; a EUR move is cardmarket's card-wide row, on a copy saved without
+ * a variant, which prices nothing.
  */
 function activityMover(string $tcgdexId, int $from, int $to, string $currency = 'USD', int $quantity = 1): void
 {
@@ -579,7 +579,7 @@ function activityMover(string $tcgdexId, int $from, int $to, string $currency = 
     }
 }
 
-test('a price move is listed from $1 up, per card, in its own currency; the copy itself always is', function (int $from, int $to, string $currency, int $quantity, bool $listed) {
+test('a price move is listed from $1 up, per card, a Cardmarket move never; the copy itself always is', function (int $from, int $to, string $currency, int $quantity, bool $listed) {
     activityMover('me05-201', $from, $to, $currency, $quantity);
 
     $feed = Livewire::test(Activity::class, ['username' => 'carlos'])->viewData('feed');
@@ -591,8 +591,8 @@ test('a price move is listed from $1 up, per card, in its own currency; the copy
     'down $0.99' => [1099, 1000, 'USD', 1, false],
     'up exactly $1.00' => [1000, 1100, 'USD', 1, true],
     'down exactly $1.00' => [1100, 1000, 'USD', 1, true],
-    'up €0.99' => [1000, 1099, 'EUR', 1, false],
-    'up €1.50' => [1000, 1150, 'EUR', 1, true],
+    'Cardmarket up €0.99' => [1000, 1099, 'EUR', 1, false],
+    'Cardmarket up €1.50' => [1000, 1150, 'EUR', 1, false],
     'three copies that each moved $0.50' => [1000, 1050, 'USD', 3, false],
 ]);
 
@@ -773,7 +773,7 @@ test('the page sits on the revamp shell: Activity marked in the nav, its own sty
         ->and($html)->toContain('<meta name="description" content="Price movements and recent additions in Carlos&#039;s Pokémon TCG collection.">');
 });
 
-test('the head is the word Activity, the headline figure and one dating line; other currencies go to a note', function () {
+test('the head is the word Activity, the headline figure and one dating line; a Cardmarket-only card adds no note', function () {
     activitySeedFeed();
     $card = Card::create(['tcgdex_id' => 'me05-050', 'set_id' => Set::where('tcgdex_id', 'me05')->sole()->id, 'local_id' => '050', 'name' => 'Card me05-050']);
     CollectionItem::create(['collection_id' => Collection::withoutGlobalScopes()->where('slug', 'main')->sole()->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-050', 'condition' => 'NM', 'quantity' => 1]);
@@ -784,7 +784,7 @@ test('the head is the word Activity, the headline figure and one dating line; ot
     expect($html)->toContain('<h1 id="act-h" class="act-who">Activity</h1>')
         ->and(RevampHtml::text('act-v act-figure', $html))->toStartWith('$20.50')
         ->and(RevampHtml::text('act-summary', $html))->toBe('Prices as of '.DayLabel::of(today()))
-        ->and(RevampHtml::text('act-note', $html))->toBe('Approx. TCGplayer market prices. Also €3.30 priced in EUR, not added to the total.')
+        ->and(RevampHtml::text('act-note', $html))->toBe('Approx. TCGplayer market prices.')
         ->and($html)->not->toContain('collection history');
 });
 

@@ -475,7 +475,7 @@ test('a card with 3 items across 2 conditions groups into one row with the right
     expect($test->viewData('totalCopies'))->toBe(6);
 });
 
-test('a cardmarket-only card group shows its total in EUR, not mislabeled as USD', function () {
+test('a cardmarket-only card group shows no price in any currency', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -486,13 +486,16 @@ test('a cardmarket-only card group shows its total in EUR, not mislabeled as USD
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
 
-    $html = Livewire::test(CollectionItems::class)->html();
+    $test = Livewire::test(CollectionItems::class);
+    $group = $test->viewData('cardGroups')->first();
 
-    expect($html)->toContain('€5.00');
-    expect($html)->not->toMatch('/\$5\.00/');
+    expect($group->totalValueMinor)->toBeNull()
+        ->and($group->totalValueCurrency)->toBeNull()
+        ->and($test->html())->not->toContain('€5.00')
+        ->and($test->html())->not->toMatch('/\$5\.00/');
 });
 
-test('a card group with items priced in different currencies shows no single summed total', function () {
+test('a copy priced only by Cardmarket adds nothing to its card group\'s total', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -508,22 +511,21 @@ test('a card group with items priced in different currencies shows no single sum
     $test = Livewire::test(CollectionItems::class);
     $group = $test->viewData('cardGroups')->first();
 
-    expect($group->totalValueMinor)->toBeNull();
-    expect($group->hasMixedCurrencyPricing)->toBeTrue();
-    expect($test->html())->toContain('Mixed currencies');
+    expect($group->totalValueMinor)->toBe(100);
+    expect($group->totalValueCurrency)->toBe('USD');
+    expect($group->hasMixedCurrencyPricing)->toBeFalse();
+    expect($test->html())->not->toContain('Mixed currencies');
 });
 
-test('the default value sort never compares raw amounts across different currencies', function () {
+test('the default value sort puts a card priced only by Cardmarket after a priced one, as unpriced', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
 
-    // USD group's raw minor units (1000) are larger than the EUR group's
-    // (500) — a naive cross-currency comparison would rank USD first.
-    // There's no live exchange rate to convert fairly, so groups are
-    // ordered by currency code first instead, EUR ('E') before USD ('U').
+    // The Cardmarket row is in no step of the price chain, so Grubbin has
+    // no value and sorts after the priced card.
     $usdCard = Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '001', 'name' => 'Tropius']);
     CardPriceSnapshot::create(['card_id' => $usdCard->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $usdCard->id, 'card_tcgdex_id' => 'me05-001', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
@@ -536,10 +538,10 @@ test('the default value sort never compares raw amounts across different currenc
     $groups = $test->viewData('cardGroups');
 
     expect($groups)->toHaveCount(2);
-    expect($groups[0]->card->id)->toBe($eurCard->id);
-    expect($groups[0]->totalValueCurrency)->toBe('EUR');
-    expect($groups[1]->card->id)->toBe($usdCard->id);
-    expect($groups[1]->totalValueCurrency)->toBe('USD');
+    expect($groups[0]->card->id)->toBe($usdCard->id);
+    expect($groups[0]->totalValueCurrency)->toBe('USD');
+    expect($groups[1]->card->id)->toBe($eurCard->id);
+    expect($groups[1]->totalValueCurrency)->toBeNull();
 });
 
 test('the grouped query orders deterministically before its row-count ceiling applies', function () {

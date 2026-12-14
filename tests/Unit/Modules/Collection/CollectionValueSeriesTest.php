@@ -613,12 +613,12 @@ test('warming sums the totals over card chunks, so its primary currency and keys
     // follows the cards' load order; the page and the warm-up must agree on it across chunks of cards.
     $first = ($this->own)('000');
     foreach ([40, 0] as $ago) {
-        $price($first, $ago, 100, 'normal', 'cardmarket', 'EUR');
+        $price($first, $ago, 100, 'normal', 'tcgplayer', 'EUR');
     }
     for ($i = 1; $i < CollectionValueSeries::WARM_CHUNK + 5; $i++) {
         $card = ($this->own)(sprintf('%03d', $i));
         foreach ([40, 0] as $ago) {
-            $price($card, $ago, 50000, 'normal', 'cardmarket', 'GBP');
+            $price($card, $ago, 50000, 'normal', 'tcgplayer', 'GBP');
         }
     }
 
@@ -650,12 +650,12 @@ test('warming and the page agree on the primary currency whatever order the rows
     // currency the first card read carries: the two reads agree only if they read the cards in one order.
     $first = ($this->own)('000');
     foreach ([40, 0] as $ago) {
-        $price($first, $ago, 100, 'normal', 'cardmarket', 'EUR');
+        $price($first, $ago, 100, 'normal', 'tcgplayer', 'EUR');
     }
     for ($i = 1; $i < CollectionValueSeries::WARM_CHUNK + 5; $i++) {
         $card = ($this->own)(sprintf('%03d', $i));
         foreach ([40, 0] as $ago) {
-            $price($card, $ago, 50000, 'normal', 'cardmarket', 'GBP');
+            $price($card, $ago, 50000, 'normal', 'tcgplayer', 'GBP');
         }
     }
 

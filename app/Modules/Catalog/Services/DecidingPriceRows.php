@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  *   window: a card page tag names its read's provenance on hover.
  *
  * The relation then answers current-price questions only, exactly as the
- * whole window would: resolve(), resolveForVariant(), resolveCardWide(),
+ * whole window would: resolve(), resolveForVariant(),
  * hasCurrentMarketPrice(), deltaFor() / resolveDelta(), Valuation's
  * totalsByCurrency(), cardTotal(), headlineSnapshot() and missingTotals(), and
  * the newest priced marketplace day and its origins. It does NOT answer as-of or

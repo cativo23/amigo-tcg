@@ -146,7 +146,7 @@ test('a manually entered market price is labelled as manual, never as a marketpl
     $response->assertDontSee('Cardmarket');
 });
 
-test('a market read older than the rest says how old it is, and is not the headline', function () {
+test('a stale TCGplayer read says how old it is, and stays the headline over a current Cardmarket one', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
@@ -157,7 +157,7 @@ test('a market read older than the rest says how old it is, and is not the headl
     $response->assertOk();
     $response->assertSee('as of '.DayLabel::of(today()->subDays(12)));
     preg_match('#class="crd-htag crd-htag--lead".*?<b>([^<]+)</b>#s', $response->getContent(), $lead);
-    expect($lead[1] ?? null)->toBe('Cardmarket');
+    expect($lead[1] ?? null)->toBe('TCGplayer');
 });
 
 test('the headline read is never marked as old, and a manual price does not date tcgdex reads', function () {
@@ -366,7 +366,7 @@ test('copies with no variant are reachable as the unspecified pill', function ()
         ->assertSee('loose copy');
 });
 
-test('the whole-card average shows under normal only', function () {
+test('the whole-card read shows under no variant pill', function () {
     $seed = seedVariantCard();
     ownCopy($seed, 'normal');
 
@@ -374,7 +374,7 @@ test('the whole-card average shows under normal only', function () {
         ->test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116'])
         ->viewData('marketReads')->pluck('variant')->all();
 
-    expect($reads('normal'))->toContain('default')
+    expect($reads('normal'))->not->toContain('default')
         ->and($reads('reverse-holofoil'))->not->toContain('default')
         ->and($reads('reverse-holofoil'))->toBe(['reverse-holofoil']);
 });
@@ -400,17 +400,17 @@ test('a variant with no price says so instead of borrowing another', function ()
         ->assertSee('No market price for Holofoil yet.');
 });
 
-test('the read a variant borrows its price from is listed among the market reads', function () {
+test('a variant whose own price froze keeps it as the headline and never lists the whole-card read', function () {
     $seed = seedCardPage();
     $seed['card']->update(['variants' => ['normal' => true, 'holo' => true]]);
     ownCopy($seed, 'holofoil');
-    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 300]);
+    $own = CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 300]);
     $default = CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 250]);
 
     Livewire::withQueryParams(['variant' => 'holofoil'])
         ->test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116'])
-        ->assertViewHas('snapshot', fn ($s) => $s->is($default))
-        ->assertViewHas('marketReads', fn ($reads) => $reads->contains(fn ($r) => $r->is($default)));
+        ->assertViewHas('snapshot', fn ($s) => $s->is($own))
+        ->assertViewHas('marketReads', fn ($reads) => ! $reads->contains(fn ($r) => $r->is($default)));
 });
 
 test('a card with no catalog variants and one hand-entered print shows no switcher and lists its copies', function () {
@@ -1415,7 +1415,7 @@ test('the card script bundle carries the plate tools', function () {
     expect($bundle)->toContain('amigo-tcg-cal')->toContain('crd:view');
 });
 
-test('the card page shows a placeholder card\'s inferred variants and files the whole-card read under the home one', function () {
+test('the card page shows a placeholder card\'s inferred variants and lists no whole-card read under them', function () {
     $seed = seedCardPage();
     $seed['card']->update([
         'variants' => ['normal' => true],
@@ -1429,7 +1429,7 @@ test('the card page shows a placeholder card\'s inferred variants and files the 
         ->test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116']);
 
     expect($component->viewData('pills')->pluck('key')->all())->toBe(['holofoil', 'reverse-holofoil'])
-        ->and($component->viewData('marketReads')->pluck('variant')->all())->toContain('default');
+        ->and($component->viewData('marketReads')->pluck('variant')->all())->not->toContain('default');
 });
 
 test('a flat 1-day and 7-day move on the tag stay neutral with no glyph', function () {

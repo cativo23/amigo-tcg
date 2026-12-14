@@ -61,15 +61,16 @@ function parityScenarios(): array
             ['cardmarket', 'default', 0, 'EUR', null], ['cardmarket', 'default', 2, 'EUR', 430],
         ],
         'same-day ties across sources and variants' => [
-            ['ebay', 'normal', 0, 'USD', 200], ['cardmarket', 'normal', 0, 'USD', 100], ['tcgplayer', 'holofoil', 0, 'USD', 300],
-            ['cardmarket', 'holofoil', 0, 'EUR', 280], ['ebay', 'reverse-holofoil', 0, 'USD', 150], ['cardmarket', 'reverse-holofoil', 0, 'EUR', 140],
+            ['manual', 'normal', 0, 'USD', 200], ['tcgplayer', 'holofoil', 0, 'USD', 300], ['manual', 'holofoil', 0, 'USD', 280],
+            ['tcgplayer', 'reverse-holofoil', 0, 'USD', 150], ['manual', 'reverse-holofoil', 0, 'USD', 140], ['cardmarket', 'normal', 0, 'USD', 100],
         ],
-        // No tcgplayer normal/holofoil and no cardmarket default, so the card-level pick falls to the
-        // any-base-print step, where only the source then variant tie order separates same-day rows:
-        // cardmarket|normal wins, and flipping either comparison picks another row.
+        // No tcgplayer normal/holofoil, so the card-level pick falls to the base TCGplayer-or-manual
+        // step, where only the source then variant tie order separates same-day rows: manual|normal
+        // wins, and flipping either comparison picks another row. The Cardmarket row, which would
+        // sort first, is in no step.
         'card-level tie order alone decides' => [
-            ['ebay', 'normal', 0, 'USD', 200], ['cardmarket', 'reverse-holofoil', 0, 'EUR', 140],
-            ['cardmarket', 'normal', 0, 'EUR', 100], ['ebay', 'holofoil', 0, 'USD', 300],
+            ['tcgplayer', 'reverse-holofoil', 0, 'USD', 140], ['manual', 'reverse-holofoil', 0, 'USD', 300],
+            ['manual', 'normal', 0, 'USD', 200], ['cardmarket', 'normal', 0, 'EUR', 100],
         ],
         'mixed currencies on one print' => [
             ['tcgplayer', 'normal', 0, 'USD', 100], ['tcgplayer', 'normal', 1, 'EUR', 95], ['cardmarket', 'normal', 1, 'EUR', 90],
@@ -82,7 +83,7 @@ function parityScenarios(): array
         'card-wide row with no price over a frozen normal' => [
             ['cardmarket', 'default', 0, 'EUR', null], ['tcgplayer', 'normal', $stale + 10, 'USD', 300], ['tcgplayer', 'holofoil', 0, 'USD', null],
         ],
-        'a holo-only card borrowing the card-wide row' => [
+        'a frozen holo-only card beside current Cardmarket rows' => [
             ['tcgplayer', 'holofoil', $stale + 2, 'USD', 1500], ['cardmarket', 'holofoil', 0, 'EUR', 1300], ['cardmarket', 'default', 0, 'EUR', 1250],
         ],
         'no price rows at all' => [],
@@ -233,7 +234,6 @@ test('every public method picks the same row as the legacy resolver', function (
             // Twice where a pick is memoized: the second call is served from the memo.
             $compare("{$tag} resolve", fn ($r) => $r->resolve($card), 2);
             $compare("{$tag} resolveDelta", fn ($r) => $r->resolveDelta($card));
-            $compare("{$tag} resolveCardWide", fn ($r) => $r->resolveCardWide($card));
             $compare("{$tag} distinctSnapshotDates", fn ($r) => $r->distinctSnapshotDates($card));
 
             foreach ($asOfDays as $asOf) {

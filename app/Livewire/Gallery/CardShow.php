@@ -162,7 +162,7 @@ final class CardShow extends Component
         // grid tile only summarises. Sorted so the resolved one leads.
         $marketReads = $priced->priceSnapshots
             ->filter(fn (CardPriceSnapshot $s) => $s->market_minor !== null)
-            ->filter(fn (CardPriceSnapshot $s) => $selected === null || $this->readBelongsTo($s, $selected['variant'], $card) || $this->isSameRead($s, $snapshot))
+            ->filter(fn (CardPriceSnapshot $s) => $selected === null || $this->readBelongsTo($s, $selected['variant']))
             ->groupBy(fn (CardPriceSnapshot $s) => $s->source.'|'.$s->variant)
             ->map(fn ($group) => $group->sortByDesc(fn (CardPriceSnapshot $s) => $s->capturedOnKey())->first())
             ->filter()
@@ -388,33 +388,14 @@ final class CardShow extends Component
     }
 
     /**
-     * Whether a read is the one the headline price came from. A variant can
-     * borrow the card-wide 'default' row, and that read stays listed even
-     * though it is not one of the variant's own.
+     * Whether a market read belongs under a pill: a read of that exact
+     * print. Unspecified copies are priced by the card-level chain, which
+     * reads every base print.
      */
-    private function isSameRead(CardPriceSnapshot $read, ?CardPriceSnapshot $headline): bool
-    {
-        return $headline !== null && $read->source === $headline->source && $read->variant === $headline->variant;
-    }
-
-    /**
-     * Whether a market read belongs under a pill. The card-wide cardmarket
-     * 'default' row stands for the normal print, or the holo on a card with
-     * no normal print — the same prints the resolver lets it price — and
-     * never for a reverse or a special print. Unspecified copies are priced
-     * by the card-level chain, which reads every base print.
-     */
-    private function readBelongsTo(CardPriceSnapshot $read, ?string $variant, Card $card): bool
+    private function readBelongsTo(CardPriceSnapshot $read, ?string $variant): bool
     {
         if ($variant === null) {
             return ! CardVariants::isSpecial($read->variant);
-        }
-
-        if ($read->variant === 'default') {
-            $offered = CardVariants::available($card->variants ?? [], $card->raw ?? [], $card->inferred_variants);
-            $home = in_array('normal', $offered, true) ? 'normal' : (in_array('holofoil', $offered, true) ? 'holofoil' : null);
-
-            return $variant === $home;
         }
 
         return $read->variant === $variant;

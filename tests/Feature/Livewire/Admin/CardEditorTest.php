@@ -1237,7 +1237,7 @@ test('a manual price is refused for a print tcgdex already prices', function () 
     $this->actingAs($admin);
     [$card, $item] = prizePackBudew($admin);
     $item->update(['variant' => 'reverse-holofoil:masterball']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today()->subDays(3), 'currency' => 'EUR', 'market_minor' => 266]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today()->subDays(3), 'currency' => 'USD', 'market_minor' => 266]);
 
     Livewire::test(CardEditor::class)
         ->call('openCardEditor', $card->id)
@@ -1344,6 +1344,27 @@ test('a manual price is allowed when the print\'s only market price has frozen',
 
     expect(CardPriceSnapshot::where('source', 'manual')->where('variant', 'normal')->value('market_minor'))->toBe(571);
     expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'normal')->source)->toBe('manual');
+});
+
+test('a print whose only price is a recent manual one can be re-priced', function () {
+    Role::findOrCreate('super-admin');
+    $admin = User::factory()->create();
+    $admin->assignRole('super-admin');
+    $this->actingAs($admin);
+    [$card, $item] = prizePackBudew($admin);
+    $item->update(['variant' => 'reverse-holofoil']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 700]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 310]);
+
+    Livewire::test(CardEditor::class)
+        ->call('openCardEditor', $card->id)
+        ->assertSet('editingRows.0.manual_price', '3.10')
+        ->set('editingRows.0.manual_price', '3.25')
+        ->call('saveManualPrice', 0)
+        ->assertHasNoErrors();
+
+    expect(CardPriceSnapshot::where('source', 'manual')->where('captured_on', today()->toDateString())->value('market_minor'))->toBe(325)
+        ->and((new CardPriceResolver)->resolveForVariant($card->fresh(), 'reverse-holofoil')->market_minor)->toBe(325);
 });
 
 test('a manual price is allowed when every market price froze before the listing window', function () {

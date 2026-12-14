@@ -29,12 +29,12 @@ beforeEach(function () {
     $this->total = fn (): array => app(CollectionTotal::class)->for(PublicCollection::for($this->user));
 });
 
-test('totals the public collection by currency, the way the cover and the series do', function () {
+test('totals the public collection the way the cover and the series do; a Cardmarket-only card adds nothing', function () {
     ($this->own)('001', 5000);
     ($this->own)('002', 1000, 2);
     ($this->own)('003', 700, 1, 'EUR');
 
-    expect(($this->total)())->toBe(['USD' => 7000, 'EUR' => 700]);
+    expect(($this->total)())->toBe(['USD' => 7000]);
 });
 
 test('a collection with nothing public totals nothing', function () {
@@ -105,12 +105,12 @@ test('refreshing stores the total, so the next read is warm', function () {
         ->and($warm->deciding)->toBe([]);
 });
 
-test('sums over more cards than one price-row batch, and keeps USD first', function () {
+test('sums over more cards than one price-row batch', function () {
     ($this->own)('000', 100, 1, 'EUR');
     for ($i = 1; $i < CollectionTotal::CHUNK + 5; $i++) {
         ($this->own)(sprintf('%03d', $i), 200);
     }
 
-    expect(array_keys(($this->total)()))->toBe(['USD', 'EUR'])
+    expect(array_keys(($this->total)()))->toBe(['USD'])
         ->and(($this->total)()['USD'])->toBe(200 * (CollectionTotal::CHUNK + 4));
 });

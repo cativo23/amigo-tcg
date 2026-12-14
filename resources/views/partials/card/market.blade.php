@@ -75,7 +75,7 @@
                     <div class="crd-htag-in">
                         <div class="crd-htag-face">
                             <span class="crd-htag-hole" aria-hidden="true"></span>
-                            <span class="crd-src"><b>{{ $read->sourceLabel() }}</b><span>{{ $read->variant === 'default' ? 'Avg' : CardVariants::label($read->variant) }}</span></span>
+                            <span class="crd-src"><b>{{ $read->sourceLabel() }}</b><span>{{ CardVariants::label($read->variant) }}</span></span>
                             <span class="crd-amt">{{ Money::format($read->market_minor, $read->currency) }}</span>
                             <span class="crd-tsub">
                                 @foreach ($lines as $segments)

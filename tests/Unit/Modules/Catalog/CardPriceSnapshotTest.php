@@ -28,7 +28,6 @@ test('sourceLabel names where the price came from', function (string $source, st
     expect((new CardPriceSnapshot(['source' => $source]))->sourceLabel())->toBe($label);
 })->with([
     ['tcgplayer', 'TCGplayer'],
-    ['cardmarket', 'Cardmarket'],
     ['manual', 'Manual'],
 ]);
 

@@ -76,10 +76,10 @@ function decidingScenarios(): array
             ['cardmarket', 'default', 0, 'EUR', null], ['cardmarket', 'default', 2, 'EUR', 430], ['cardmarket', 'default', 4, 'EUR', 420],
         ],
         'same-day ties across sources and variants' => [
-            ['ebay', 'normal', 0, 'USD', 200], ['cardmarket', 'normal', 0, 'USD', 100], ['tcgplayer', 'holofoil', 0, 'USD', 300],
-            ['cardmarket', 'holofoil', 0, 'EUR', 280], ['ebay', 'reverse-holofoil', 0, 'USD', 150], ['cardmarket', 'reverse-holofoil', 0, 'EUR', 140],
-            ['ebay', 'normal', 1, 'USD', 190], ['cardmarket', 'normal', 1, 'USD', 110], ['tcgplayer', 'holofoil', 1, 'USD', 290],
-            ['cardmarket', 'holofoil', 2, 'EUR', 270], ['ebay', 'reverse-holofoil', 2, 'USD', 160], ['cardmarket', 'reverse-holofoil', 1, 'EUR', 130],
+            ['manual', 'normal', 0, 'USD', 200], ['tcgplayer', 'holofoil', 0, 'USD', 300], ['manual', 'holofoil', 0, 'USD', 280],
+            ['tcgplayer', 'reverse-holofoil', 0, 'USD', 150], ['manual', 'reverse-holofoil', 0, 'USD', 140], ['cardmarket', 'normal', 0, 'USD', 100],
+            ['manual', 'normal', 1, 'USD', 190], ['tcgplayer', 'holofoil', 1, 'USD', 290], ['manual', 'holofoil', 2, 'USD', 270],
+            ['tcgplayer', 'reverse-holofoil', 2, 'USD', 160], ['manual', 'reverse-holofoil', 1, 'USD', 130], ['cardmarket', 'normal', 1, 'USD', 110],
         ],
         // The newest USD row's previous comparable is two days back, behind
         // a EUR row of the same print: only a per-currency rank keeps it.
@@ -102,7 +102,7 @@ function decidingScenarios(): array
             $daily('cardmarket', 'default', 'EUR', 0, 20, 80),
             $daily('cardmarket', 'reverse-holofoil', 'EUR', $stale + 1, 20, 70),
         ),
-        'a holo-only card borrowing the card-wide row' => array_merge(
+        'a frozen holo-only card beside current Cardmarket rows' => array_merge(
             $daily('tcgplayer', 'holofoil', 'USD', $stale + 2, 25, 1500),
             $daily('cardmarket', 'holofoil', 'EUR', 0, 25, 1300),
             $daily('cardmarket', 'default', 'EUR', 0, 25, 1250),
@@ -266,7 +266,6 @@ function decidingAnswers(DecidingPriceRows $loader, array $ids, array $holdings,
             $answers["{$tag} resolve #{$pass}"] = decidingKey($resolver->resolve($card));
         }
         $answers["{$tag} resolveDelta"] = decidingKey($resolver->resolveDelta($card));
-        $answers["{$tag} resolveCardWide"] = decidingKey($resolver->resolveCardWide($card));
 
         foreach ($variants as $variant) {
             $v = $variant ?? 'null';

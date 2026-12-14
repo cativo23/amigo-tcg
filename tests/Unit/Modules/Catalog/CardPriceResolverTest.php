@@ -22,37 +22,16 @@ test('prefers tcgplayer normal over everything else', function () {
     expect($resolved->id)->toBe($tcgplayer->id);
 });
 
-test('falls back to cardmarket default when no tcgplayer normal or holofoil exists', function () {
+test('falls back to another base TCGplayer print, not Cardmarket, when no tcgplayer normal or holofoil exists', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
 
-    $cardmarket = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 500]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 500]);
+    $reverse = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1500]);
 
     $resolved = (new CardPriceResolver)->resolve($card);
 
-    expect($resolved->id)->toBe($cardmarket->id);
-});
-
-test('falls back to cardmarket normal (not just default) when no tcgplayer normal or holofoil exists', function () {
-    // The importer labels cardmarket's base price 'normal' (not
-    // 'default') for any card that genuinely has a normal print (the
-    // common case) — the card-level fallback chain must recognize both
-    // labels as "cardmarket's primary listing", or it silently falls
-    // through to whichever row happens to sort first instead of the
-    // right one.
-    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
-    $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-
-    // Created BEFORE 'normal' on purpose: this must be picked by an
-    // explicit "cardmarket's base listing wins" rule, not by accidentally
-    // matching insertion/collection order.
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
-    $cardmarket = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 500]);
-
-    $resolved = (new CardPriceResolver)->resolve($card);
-
-    expect($resolved->id)->toBe($cardmarket->id);
+    expect($resolved->id)->toBe($reverse->id);
 });
 
 test('falls back to any remaining snapshot, most recent first', function () {
@@ -203,13 +182,13 @@ test('distinctSnapshotDates returns one entry per day, most recent first, regard
 });
 
 test('the card-level fallback never lands on a special print\'s price', function () {
-    // svp-223 Professor's Research: cardmarket normal €1.15 beside a
-    // professor-program stamped print at €4.77, captured the same day.
+    // A professor-program stamped print beside a base reverse, captured the
+    // same day; the stamped key sorts first among the base-step rows.
     $set = Set::create(['tcgdex_id' => 'svp', 'name' => 'SV Promos']);
     $card = Card::create(['tcgdex_id' => 'svp-223', 'set_id' => $set->id, 'local_id' => '223', 'name' => 'Professor\'s Research']);
 
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal+professor-program', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 477]);
-    $base = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 115]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal+professor-program', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 477]);
+    $base = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 115]);
 
     expect((new CardPriceResolver)->resolve($card)->id)->toBe($base->id);
     expect((new CardPriceResolver)->resolveForVariant($card, null)->id)->toBe($base->id);
@@ -218,7 +197,7 @@ test('the card-level fallback never lands on a special print\'s price', function
 test('a card priced only through special prints has no card-level price', function () {
     $set = Set::create(['tcgdex_id' => 'svp', 'name' => 'SV Promos']);
     $card = Card::create(['tcgdex_id' => 'svp-224', 'set_id' => $set->id, 'local_id' => '224', 'name' => 'Some Worlds Promo']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal+worlds-2025', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal+worlds-2025', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 900]);
 
     expect((new CardPriceResolver)->resolve($card))->toBeNull();
     expect((new CardPriceResolver)->resolveForVariantOnDays($card->fresh(), null, collect([today()->toDateString()]))[today()->toDateString()])->toBeNull();
@@ -227,7 +206,7 @@ test('a card priced only through special prints has no card-level price', functi
 test('a special print is still priced when asked for by its own key', function () {
     $set = Set::create(['tcgdex_id' => 'svp', 'name' => 'SV Promos']);
     $card = Card::create(['tcgdex_id' => 'svp-224', 'set_id' => $set->id, 'local_id' => '224', 'name' => 'Some Worlds Promo']);
-    $stamped = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal+worlds-2025', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
+    $stamped = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal+worlds-2025', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 900]);
 
     expect((new CardPriceResolver)->resolveForVariant($card, 'normal+worlds-2025')->id)->toBe($stamped->id);
 });
@@ -240,14 +219,6 @@ function staleTcgplayerCard(): Card
 
     return Card::create(['tcgdex_id' => '30th-130', 'set_id' => $set->id, 'local_id' => '130', 'name' => 'Moltres']);
 }
-
-test('a stale TCGplayer price no longer outranks a current cardmarket one', function () {
-    $card = staleTcgplayerCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
-    $fresh = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
-
-    expect((new CardPriceResolver)->resolve($card)->id)->toBe($fresh->id);
-});
 
 test('a TCGplayer price a day or two behind still wins, so one missed sync does not flip the currency', function () {
     $card = staleTcgplayerCard();
@@ -275,24 +246,12 @@ test('a manual price stays the pick at any age, ahead of a frozen TCGplayer row'
     expect((new CardPriceResolver)->resolveForVariant($card, 'normal')->id)->toBe($manual->id);
 });
 
-test('a current market price for the same print beats a manual one', function () {
+test('a current TCGplayer price for the same special print beats a manual one', function () {
     $card = staleTcgplayerCard();
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'normal+player-rewards-program', 'captured_on' => today()->subDays(10), 'currency' => 'USD', 'market_minor' => 25]);
-    $cardmarket = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal+player-rewards-program', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 52]);
+    $tcgplayer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal+player-rewards-program', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 52]);
 
-    expect((new CardPriceResolver)->resolveForVariant($card, 'normal+player-rewards-program')->id)->toBe($cardmarket->id);
-});
-
-test('a copy whose own price froze falls back to the current card-wide price', function () {
-    // Production's 30th cards with no manual price: the copy is 'normal',
-    // its only 'normal' row is frozen TCGplayer, cardmarket is 'default'.
-    $card = staleTcgplayerCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
-    $fresh = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
-
-    expect((new CardPriceResolver)->resolveForVariant($card, 'normal')->id)->toBe($fresh->id);
-    $today = today()->toDateString();
-    expect((new CardPriceResolver)->resolveForVariantOnDays($card->fresh(), 'normal', collect([$today]))[$today]->id)->toBe($fresh->id);
+    expect((new CardPriceResolver)->resolveForVariant($card, 'normal+player-rewards-program')->id)->toBe($tcgplayer->id);
 });
 
 test('a newer row with no price does not push out an older priced one', function () {
@@ -306,27 +265,28 @@ test('a newer row with no price does not push out an older priced one', function
 test('exactly three days behind is still current; four is stale', function () {
     $card = staleTcgplayerCard();
     $tcgplayer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(3), 'currency' => 'USD', 'market_minor' => 1231]);
-    $cardmarket = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1522]);
+    $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => today()->subDays(10), 'currency' => 'USD', 'market_minor' => 571]);
 
     expect((new CardPriceResolver)->resolveForVariant($card, 'normal')->id)->toBe($tcgplayer->id);
 
     $tcgplayer->update(['captured_on' => today()->subDays(4)]);
-    expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'normal')->id)->toBe($cardmarket->id);
+    expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'normal')->id)->toBe($manual->id);
 });
 
-test('a stale TCGplayer price for a variant yields to that variant\'s current cardmarket price', function () {
+test('a stale TCGplayer price for a variant never yields to that variant\'s current Cardmarket price', function () {
     $card = staleTcgplayerCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 300]);
-    $fresh = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 250]);
+    $stale = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 250]);
 
-    expect((new CardPriceResolver)->resolveForVariant($card, 'reverse-holofoil')->id)->toBe($fresh->id);
+    expect((new CardPriceResolver)->resolveForVariant($card, 'reverse-holofoil')->id)->toBe($stale->id);
 });
 
 test('the per-day series applies the same staleness rule as the single-day pick', function () {
     $card = staleTcgplayerCard();
     $old = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'EUR', 'market_minor' => 1200]);
-    $fresh = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1900]);
+    $fresh = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => today()->subDays(5), 'currency' => 'USD', 'market_minor' => 1522]);
 
     $days = collect([today()->subDays(12)->toDateString(), today()->toDateString()]);
     $series = (new CardPriceResolver)->resolveForVariantOnDays($card->fresh(), 'normal', $days);
@@ -380,10 +340,10 @@ test('hasCurrentMarketPrice is true only for a marketplace price that is still c
 
     // Frozen: 12 days behind the card's latest sync.
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1522]);
     expect($resolver->hasCurrentMarketPrice($card->fresh(), 'normal'))->toBeFalse();
 
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'EUR', 'market_minor' => 1500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 1500]);
     expect($resolver->hasCurrentMarketPrice($card->fresh(), 'normal'))->toBeTrue();
 });
 
@@ -478,17 +438,18 @@ test('CHART_COLUMNS is every column of the table but raw', function () {
 test('two rows tying on the day in one chain step resolve to the same row however the relation was loaded', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    // The source that sorts first ('cardmarket') has the HIGHER id, so an id-first order would pick the other row.
-    $ebay = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'ebay', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 200]);
-    $cardmarket = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
+    // Both rows are in the card-level base step. The source that sorts first ('manual') has the
+    // HIGHER id, so an id-first order would pick the other row.
+    $tcgplayer = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 200]);
+    $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
     $resolver = new CardPriceResolver;
     $day = collect([today()->toDateString()]);
 
-    foreach ([[$ebay, $cardmarket], [$cardmarket, $ebay]] as $order) {
+    foreach ([[$tcgplayer, $manual], [$manual, $tcgplayer]] as $order) {
         $card->setRelation('priceSnapshots', collect($order));
 
-        expect($resolver->resolveForVariant($card, 'normal')->id)->toBe($cardmarket->id)
-            ->and($resolver->resolveForVariantOnDays($card, 'normal', $day)[today()->toDateString()]->id)->toBe($cardmarket->id);
+        expect($resolver->resolve($card)->id)->toBe($manual->id)
+            ->and($resolver->resolveForVariantOnDays($card, null, $day)[today()->toDateString()]->id)->toBe($manual->id);
     }
 });
 
@@ -646,4 +607,105 @@ test('keeps input order for unsaved rows that tie on day, source and variant', f
         ->invoke(new CardPriceResolver, $withIds);
 
     expect($sorted->pluck('currency')->all())->toBe(['a', 'c', 'b']);
+});
+
+/**
+ * A row of $card's price history, captured $daysAgo days ago.
+ *
+ * @param  array<string, mixed>  $extra
+ */
+function priceRow(Card $card, string $source, string $variant, int $daysAgo, ?int $minor, array $extra = []): CardPriceSnapshot
+{
+    return CardPriceSnapshot::create([
+        'card_id' => $card->id,
+        'source' => $source,
+        'variant' => $variant,
+        'captured_on' => today()->subDays($daysAgo),
+        'currency' => $source === 'cardmarket' ? 'EUR' : 'USD',
+        'market_minor' => $minor,
+        ...$extra,
+    ]);
+}
+
+test('a current Cardmarket row never beats a stale TCGplayer one at card level', function (string $cardmarketVariant) {
+    $card = staleTcgplayerCard();
+    $stale = priceRow($card, 'tcgplayer', 'normal', 12, 1231);
+    priceRow($card, 'cardmarket', $cardmarketVariant, 0, 1522);
+    $today = today()->toDateString();
+
+    $resolver = new CardPriceResolver;
+    expect($resolver->resolve($card)->id)->toBe($stale->id)
+        ->and($resolver->resolveForVariant($card, null)->id)->toBe($stale->id)
+        ->and($resolver->resolveAsOf($card, today())->id)->toBe($stale->id)
+        ->and($resolver->resolveForVariantOnDays($card, null, collect([$today]))[$today]->id)->toBe($stale->id);
+})->with(['default', 'normal', 'reverse-holofoil']);
+
+test('a print priced only by Cardmarket has no price', function () {
+    $card = staleTcgplayerCard();
+    priceRow($card, 'cardmarket', 'default', 0, 1522);
+    priceRow($card, 'cardmarket', 'normal', 0, 1500);
+    priceRow($card, 'cardmarket', 'reverse-holofoil', 0, 250);
+    $today = today()->toDateString();
+
+    $resolver = new CardPriceResolver;
+    expect($resolver->resolveForVariant($card, 'normal'))->toBeNull()
+        ->and($resolver->resolveForVariant($card, 'holofoil'))->toBeNull()
+        ->and($resolver->resolveForVariant($card, 'reverse-holofoil'))->toBeNull()
+        ->and($resolver->resolveForVariantAsOf($card, 'normal', today()))->toBeNull()
+        ->and($resolver->resolveForVariantOnDays($card, 'normal', collect([$today]))[$today])->toBeNull()
+        ->and($resolver->resolve($card))->toBeNull();
+});
+
+test('the card-level chain is TCGplayer normal, then TCGplayer holofoil, then any base TCGplayer or manual row', function () {
+    $card = staleTcgplayerCard();
+    priceRow($card, 'cardmarket', 'normal', 0, 1500);
+    priceRow($card, 'tcgplayer', 'reverse-holofoil', 1, 300);
+    priceRow($card, 'manual', 'holofoil:cosmos', 0, 999);
+    $manual = priceRow($card, 'manual', 'reverse-holofoil', 0, 310);
+
+    expect((new CardPriceResolver)->resolve($card->fresh())->id)->toBe($manual->id);
+
+    $holofoil = priceRow($card, 'tcgplayer', 'holofoil', 1, 800);
+    expect((new CardPriceResolver)->resolve($card->fresh())->id)->toBe($holofoil->id);
+
+    $normal = priceRow($card, 'tcgplayer', 'normal', 1, 700);
+    expect((new CardPriceResolver)->resolve($card->fresh())->id)->toBe($normal->id);
+});
+
+test('a variant is priced by its TCGplayer row, then by its manual price, and by nothing else', function () {
+    $card = staleTcgplayerCard();
+    priceRow($card, 'tcgplayer', 'normal', 0, 700);
+    priceRow($card, 'cardmarket', 'reverse-holofoil', 0, 250);
+    priceRow($card, 'ebay', 'reverse-holofoil', 0, 260);
+    $manual = priceRow($card, 'manual', 'reverse-holofoil', 5, 310);
+
+    expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'reverse-holofoil')->id)->toBe($manual->id);
+
+    $tcgplayer = priceRow($card, 'tcgplayer', 'reverse-holofoil', 1, 300);
+    expect((new CardPriceResolver)->resolveForVariant($card->fresh(), 'reverse-holofoil')->id)->toBe($tcgplayer->id);
+});
+
+test('a print whose own price froze shows that price, never the card-wide row', function () {
+    $card = staleTcgplayerCard();
+    $frozen = priceRow($card, 'tcgplayer', 'normal', 12, 1231);
+    priceRow($card, 'cardmarket', 'default', 0, 1522);
+    $today = today()->toDateString();
+
+    $resolver = new CardPriceResolver;
+    expect($resolver->resolveForVariant($card, 'normal')->id)->toBe($frozen->id)
+        ->and($resolver->resolveForVariantOnDays($card, 'normal', collect([$today]))[$today]->id)->toBe($frozen->id);
+});
+
+test('hasCurrentMarketPrice is false for a print priced only by hand, so it can be re-priced', function () {
+    $card = staleTcgplayerCard();
+    priceRow($card, 'tcgplayer', 'normal', 0, 700);
+    priceRow($card, 'manual', 'reverse-holofoil', 0, 310);
+
+    expect((new CardPriceResolver)->hasCurrentMarketPrice($card, 'reverse-holofoil'))->toBeFalse();
+
+    priceRow($card, 'cardmarket', 'reverse-holofoil', 0, 250);
+    expect((new CardPriceResolver)->hasCurrentMarketPrice($card->fresh(), 'reverse-holofoil'))->toBeFalse();
+
+    priceRow($card, 'tcgplayer', 'reverse-holofoil', 1, 300);
+    expect((new CardPriceResolver)->hasCurrentMarketPrice($card->fresh(), 'reverse-holofoil'))->toBeTrue();
 });
