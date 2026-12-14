@@ -39,7 +39,7 @@
                     // Lines of segments: [text, direction (up, down, flat or null for a plain fact), tooltip]. A move's colour says direction only.
                     $lines = [];
                     if ($read->source === 'manual') {
-                        // A hand-entered value has no market low, trend or move.
+                        // A hand-entered value has no market low or move.
                         $lines[] = [['entered '.DayLabel::of($read->captured_on), null, 'Price entered by hand']];
                     } elseif ($frozenOn !== null) {
                         $lines[] = [['as of '.DayLabel::of(CarbonImmutable::parse($frozenOn)), null, 'This source has not updated since']];
