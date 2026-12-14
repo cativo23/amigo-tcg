@@ -552,6 +552,18 @@ test('a copy saved with no print on a card with no base price shows no price on 
         ->assertDontSee('No market price for Unspecified');
 });
 
+test('an owned print with no price of its own says so even with no switcher, and shows no other print\'s price', function () {
+    $seed = seedCardPage();
+    $seed['card']->update(['variants' => ['holo' => true]]);
+    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1234]);
+    ownCopy($seed, 'holofoil');
+
+    Livewire::test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116'])
+        ->assertViewHas('snapshot', null)
+        ->assertSee('No market price for Holofoil yet.')
+        ->assertDontSee('$12.34');
+});
+
 test('a variant whose latest row has no market price says so instead of the stale-window message', function () {
     $seed = seedVariantCard();
     ownCopy($seed, 'normal');
