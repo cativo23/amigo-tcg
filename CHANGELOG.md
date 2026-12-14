@@ -6,8 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-14
+
 ### Changed
 
+- `postgres` and `backup` run Docker's rebuilt `postgres:17.12-alpine` image
+  (new digest, same version).
 - The deploy recreates the `backup` container instead of restarting it, so
   it always runs with the current compose settings and log options.
 - `postgres` and `redis` are health-checked every 30 s instead of every 10 s
