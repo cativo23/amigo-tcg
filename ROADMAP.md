@@ -259,7 +259,7 @@ Each waits on a trigger; none is a part until it fires.
   cold `/admin` render after the nightly sync (about 2 s) bothers.
 - **The nightly sync refreshes `sets.card_count`** — if more sets keep
   growing after release (a stale count hid 26 cards once).
-- **Rename the product-id signals** (the remove-cardmarket plan's S3): the
+- **Rename the product-id signals**: the
   Cardmarket product ids in `cards.raw` that tell prints apart — whenever;
   nothing depends on it.
 - **Wishlist alerts by email** — its own spec, after Phase F part 3.
