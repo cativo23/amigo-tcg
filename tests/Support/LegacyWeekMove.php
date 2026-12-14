@@ -12,7 +12,7 @@ use Carbon\Carbon;
 
 /**
  * The 7-day move computed by scanning a card's loaded rows: the newest
- * priced row of the pick's source, variant and currency captured WEEK_DAYS
+ * priced row of the pick's source and variant captured WEEK_DAYS
  * to WEEK_DAYS + WEEK_SLACK_DAYS before the pick; null for no pick, an
  * unpriced or manual pick, or a pick that is not current today (as
  * LegacyCardPriceResolver judges it). Over the whole recent window
@@ -43,7 +43,6 @@ final class LegacyWeekMove
             ->filter(fn (CardPriceSnapshot $s) => $s->capturedOnKey() <= $newest && $s->capturedOnKey() >= $oldest
                 && $s->getAttributes()['source'] === $wanted['source']
                 && $s->getAttributes()['variant'] === $wanted['variant']
-                && $s->getAttributes()['currency'] === $wanted['currency']
                 && $s->market_minor !== null)
             ->sortByDesc(fn (CardPriceSnapshot $s) => $s->capturedOnKey())
             ->first();

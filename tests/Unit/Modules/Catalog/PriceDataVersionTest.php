@@ -31,7 +31,7 @@ function versionRow(Card $card, int $daysAgo = 0, ?int $minor = 100): array
 {
     return [
         'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-        'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD', 'market_minor' => $minor,
+        'captured_on' => today()->subDays($daysAgo)->toDateString(), 'market_minor' => $minor,
         'created_at' => now(), 'updated_at' => now(),
     ];
 }
@@ -46,7 +46,7 @@ dataset('snapshot writes', [
     'Eloquent update' => [fn (Card $c) => CardPriceSnapshot::where('card_id', $c->id)->first()->update(['market_minor' => 555])],
     'Eloquent updateOrCreate' => [fn (Card $c) => CardPriceSnapshot::updateOrCreate(
         ['card_id' => $c->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->toDateString()],
-        ['currency' => 'USD', 'market_minor' => 321],
+        ['market_minor' => 321],
     )],
     'Eloquent model delete' => [fn (Card $c) => CardPriceSnapshot::where('card_id', $c->id)->first()->delete()],
     'static insert' => [fn (Card $c) => CardPriceSnapshot::insert([versionRow($c, 2)])],

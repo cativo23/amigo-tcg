@@ -113,7 +113,6 @@ final class TcgcsvFallbackPrices
     {
         return [
             'origin' => 'tcgcsv',
-            'currency' => 'USD',
             'market_minor' => $entry['market'],
             'low_minor' => $entry['low'],
             'source_updated_at' => CarbonImmutable::parse($entry['build'])->utc(),

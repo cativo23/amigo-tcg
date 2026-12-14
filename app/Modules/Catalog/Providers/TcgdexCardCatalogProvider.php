@@ -447,9 +447,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
         if (isset($pricing['tcgplayer'])) {
             $tp = $pricing['tcgplayer'];
             $updated = isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null;
-            $currency = $this->usdOrSkip($tcgdexId, $tp);
-
-            if ($currency === null) {
+            if (! $this->isUsd($tcgdexId, $tp)) {
                 return $entries;
             }
 
@@ -461,7 +459,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                 $entries[] = new PriceEntryData(
                     source: 'tcgplayer',
                     variant: $variantKey,
-                    currency: $currency,
                     marketMinor: $this->toMinorUnits($variantData['marketPrice']),
                     lowMinor: $this->toMinorUnits($variantData['lowPrice'] ?? null),
                     sourceUpdatedAt: $updated,
@@ -499,9 +496,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
             if (is_array($pricing['tcgplayer'] ?? null)) {
                 $tp = $pricing['tcgplayer'];
-                $currency = $this->usdOrSkip($tcgdexId, $tp);
-
-                if ($currency === null) {
+                if (! $this->isUsd($tcgdexId, $tp)) {
                     continue;
                 }
 
@@ -514,7 +509,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                     $entries[] = new PriceEntryData(
                         source: 'tcgplayer',
                         variant: $key,
-                        currency: $currency,
                         marketMinor: $this->toMinorUnits($priced['marketPrice']),
                         lowMinor: $this->toMinorUnits($priced['lowPrice'] ?? null),
                         sourceUpdatedAt: isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null,
@@ -622,19 +616,19 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
     }
 
     /**
-     * The currency of a tcgplayer pricing block: a missing unit means USD,
-     * and a block in any other unit is dropped (null) with a warning, since
-     * prices are stored in US dollars only. Never throws: a foreign unit
+     * Whether a tcgplayer pricing block is in US dollars: a missing unit means
+     * USD, and a block in any other unit is dropped (false) with a warning,
+     * since prices are stored in US dollars only. Never throws: a foreign unit
      * must not fail the card's import.
      *
      * @param  array<string, mixed>  $tcgplayer
      */
-    private function usdOrSkip(string $tcgdexId, array $tcgplayer): ?string
+    private function isUsd(string $tcgdexId, array $tcgplayer): bool
     {
         $unit = $tcgplayer['unit'] ?? 'USD';
 
         if ($unit === 'USD') {
-            return 'USD';
+            return true;
         }
 
         Log::warning(sprintf(
@@ -643,6 +637,6 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
             is_scalar($unit) ? (string) $unit : get_debug_type($unit),
         ));
 
-        return null;
+        return false;
     }
 }

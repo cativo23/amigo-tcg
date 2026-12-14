@@ -51,7 +51,7 @@ test('a fresh manual price does not hide a stalled sync', function () {
     makeSnapshotAt(now()->subHours(30)->toDateTimeString());
     CardPriceSnapshot::create([
         'card_id' => Card::first()->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos',
-        'captured_on' => now()->toDateString(), 'currency' => 'USD', 'market_minor' => 70,
+        'captured_on' => now()->toDateString(), 'market_minor' => 70,
     ]);
 
     $this->artisan('catalog:check-pricing-freshness')->assertSuccessful();
@@ -64,7 +64,7 @@ test('fresh tcgcsv prices do not hide a stalled tcgdex sync', function () {
     makeSnapshotAt(now()->subHours(30)->toDateTimeString());
     CardPriceSnapshot::create([
         'card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos',
-        'captured_on' => now()->toDateString(), 'currency' => 'USD', 'market_minor' => 129,
+        'captured_on' => now()->toDateString(), 'market_minor' => 129,
     ]);
 
     $this->artisan('catalog:check-pricing-freshness')->assertSuccessful();
@@ -107,7 +107,7 @@ test('a recent tcgcsv run that filled no gaps is not an alert, however old its l
     makeSnapshotAt(now()->subHours(2)->toDateTimeString());
     linkOnePrint();
     Cache::forever('tcgcsv:last_run', now()->subHours(3)->toIso8601String());
-    $old = CardPriceSnapshot::create(['card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => now()->subDays(5)->toDateString(), 'currency' => 'USD', 'market_minor' => 129]);
+    $old = CardPriceSnapshot::create(['card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => now()->subDays(5)->toDateString(), 'market_minor' => 129]);
     $old->forceFill(['created_at' => now()->subDays(5)])->save();
 
     $this->artisan('catalog:check-pricing-freshness')->assertSuccessful();
@@ -148,7 +148,7 @@ test('a lost run record is not an alert while tcgcsv wrote a price within 30h', 
     Http::fake();
     makeSnapshotAt(now()->subHours(2)->toDateTimeString());
     linkOnePrint();
-    CardPriceSnapshot::create(['card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => now()->toDateString(), 'currency' => 'USD', 'market_minor' => 129]);
+    CardPriceSnapshot::create(['card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => now()->toDateString(), 'market_minor' => 129]);
 
     $this->artisan('catalog:check-pricing-freshness')->assertSuccessful();
 
@@ -181,7 +181,7 @@ test('a fresh build does not hide a run that keeps failing after the fetch', fun
 test('a catalog that synced but wrote no tcgdex price rows is not an alert', function () {
     Http::fake();
     makeSnapshotAt(now()->subHours(4)->toDateTimeString());
-    $old = CardPriceSnapshot::create(['card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => now()->subDays(8)->toDateString(), 'currency' => 'USD', 'market_minor' => 100]);
+    $old = CardPriceSnapshot::create(['card_id' => Card::first()->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => now()->subDays(8)->toDateString(), 'market_minor' => 100]);
     $old->forceFill(['created_at' => now()->subDays(8)])->save();
 
     $this->artisan('catalog:check-pricing-freshness')->assertSuccessful();

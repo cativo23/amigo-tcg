@@ -57,7 +57,7 @@ function seedPagesCollection(int $seed = 1910): void
         Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black', 'card_count' => 30, 'released_on' => '2026-01-01']),
         Set::create(['tcgdex_id' => 'sv08', 'name' => 'Surging Sparks', 'card_count' => 20, 'released_on' => '2025-01-01']),
     ];
-    $sources = ['tcgplayer', 'tcgplayer', 'cardmarket', 'cardmarket', 'manual'];
+    $sources = ['tcgplayer', 'tcgplayer', 'tcgplayer', 'tcgplayer', 'manual'];
     $variants = ['normal', 'holofoil', 'reverse-holofoil', 'default', 'holofoil:cosmos+player-rewards-program'];
     $rarities = ['Common', 'Rare', 'Double rare', 'None'];
     $now = now();
@@ -73,7 +73,6 @@ function seedPagesCollection(int $seed = 1910): void
         for ($series = mt_rand(0, 5); $series > 0; $series--) {
             $source = $sources[mt_rand(0, 4)];
             $variant = $variants[mt_rand(0, 4)];
-            $currency = $source === 'cardmarket' ? 'EUR' : 'USD';
             $newest = mt_rand(0, $source === 'manual' ? 60 : 34);
             $oldest = $newest + mt_rand(0, $source === 'manual' ? 2 : 40);
             // TCGplayer's own update time trails the capture by up to two days; one series in
@@ -89,7 +88,6 @@ function seedPagesCollection(int $seed = 1910): void
                     'card_id' => $card->id, 'source' => $source, 'variant' => $variant,
                     'origin' => $source === 'manual' ? 'hand' : (mt_rand(0, 6) === 0 ? 'tcgcsv' : 'tcgdex'),
                     'captured_on' => today()->subDays($day)->toDateString(),
-                    'currency' => mt_rand(0, 12) === 0 ? ($currency === 'USD' ? 'EUR' : 'USD') : $currency,
                     'market_minor' => mt_rand(0, 4) === 0 ? null : mt_rand(10, 30000),
                     'source_updated_at' => $source === 'tcgplayer' ? today()->subDays($frozenSince ?? $day + ($day + $n) % 3)->toDateTimeString() : null,
                     'created_at' => $now, 'updated_at' => $now,
@@ -122,7 +120,7 @@ function seedPagesCollection(int $seed = 1910): void
             foreach (range(0, 16) as $day) {
                 $rows["{$card->id}|tcgplayer|{$print}|{$day}"] = [
                     'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $print, 'origin' => 'tcgdex',
-                    'captured_on' => today()->subDays($day)->toDateString(), 'currency' => 'USD',
+                    'captured_on' => today()->subDays($day)->toDateString(),
                     'market_minor' => 40000 + $n * 10 + ($day % 5) * 37,
                     'source_updated_at' => today()->subDays($day + 1)->toDateTimeString(),
                     'created_at' => $now, 'updated_at' => $now,
@@ -354,7 +352,7 @@ test('after a price write the next render shows the new price, not the cached on
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Card 1']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 500]);
     $render = fn () => Livewire::test(Index::class, ['username' => 'carlos'])->viewData('cover')->totalMinor;
 
     $before = $render();
@@ -370,10 +368,10 @@ test('after a price write the next render shows the new price, not the cached on
     'raw SQL update' => [fn (Card $card) => DB::update('UPDATE card_price_snapshots SET market_minor = 650 WHERE card_id = ?', [$card->id])],
     'insert of a newer row' => [fn (Card $card) => CardPriceSnapshot::insert([[
         'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(),
-        'currency' => 'USD', 'market_minor' => 650, 'created_at' => now(), 'updated_at' => now(),
+        'market_minor' => 650, 'created_at' => now(), 'updated_at' => now(),
     ]])],
     'delete of the newest row' => [function (Card $card) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 650]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(2), 'market_minor' => 650]);
         // The insert above bumped the version too; render so the cache holds the 500 again.
         Livewire::test(Index::class, ['username' => 'carlos']);
         CardPriceSnapshot::where('card_id', $card->id)->whereDate('captured_on', today()->subDay())->delete();

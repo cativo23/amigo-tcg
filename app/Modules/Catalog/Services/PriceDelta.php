@@ -8,8 +8,8 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 
 /**
  * The movement of one card's resolved price between its two most recent
- * snapshot days. Only ever built from two snapshots that share source,
- * variant, and currency — a "delta" across any of those would be a number
+ * snapshot days. Only ever built from two snapshots that share source
+ * and variant — a "delta" across either would be a number
  * that looks like a price change but isn't one.
  */
 final readonly class PriceDelta

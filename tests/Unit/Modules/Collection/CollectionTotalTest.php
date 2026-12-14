@@ -20,19 +20,18 @@ beforeEach(function () {
     $this->user = User::factory()->create(['username' => 'carlos']);
     $this->collection = Collection::factory()->for($this->user)->create(['is_public' => true, 'slug' => 'main']);
     $this->set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
-    $this->own = function (string $localId, int $minor, int $quantity = 1, string $currency = 'USD'): CollectionItem {
+    $this->own = function (string $localId, int $minor, int $quantity = 1): CollectionItem {
         $card = Card::create(['tcgdex_id' => "me05-{$localId}", 'set_id' => $this->set->id, 'local_id' => $localId, 'name' => "Card {$localId}"]);
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $currency === 'USD' ? 'tcgplayer' : 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => $currency, 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $minor]);
 
         return CollectionItem::create(['collection_id' => $this->collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => $quantity]);
     };
     $this->total = fn (): int => app(CollectionTotal::class)->for(PublicCollection::for($this->user));
 });
 
-test('totals the public collection the way the cover and the series do; a Cardmarket-only card adds nothing', function () {
+test('totals the public collection the way the cover and the series do; an unpriced card adds nothing', function () {
     ($this->own)('001', 5000);
     ($this->own)('002', 1000, 2);
-    ($this->own)('003', 700, 1, 'EUR');
 
     expect(($this->total)())->toBe(7000);
 });
@@ -106,7 +105,6 @@ test('refreshing stores the total, so the next read is warm', function () {
 });
 
 test('sums over more cards than one price-row batch', function () {
-    ($this->own)('000', 100, 1, 'EUR');
     for ($i = 1; $i < CollectionTotal::CHUNK + 5; $i++) {
         ($this->own)(sprintf('%03d', $i), 200);
     }

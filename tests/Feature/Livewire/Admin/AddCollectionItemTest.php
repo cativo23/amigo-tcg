@@ -238,8 +238,7 @@ test('selecting a card narrows the variant dropdown to what that card actually h
         tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex',
         rarity: 'SIR', variants: [], officialImageUrl: null,
         prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', currency: 'USD', marketMinor: 1000, lowMinor: 800, sourceUpdatedAt: null, raw: []),
-            new PriceEntryData(source: 'cardmarket', variant: 'holofoil', currency: 'EUR', marketMinor: 900, lowMinor: 700, sourceUpdatedAt: null, raw: []),
+            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', marketMinor: 1000, lowMinor: 800, sourceUpdatedAt: null, raw: []),
         ]),
         raw: [],
     ));
@@ -253,8 +252,8 @@ test('selecting a card narrows the variant dropdown to what that card actually h
 
 test('selecting a card uses its own print flags, not just synced pricing coverage', function () {
     // A card that is normal + reverse-holofoil with no straight holo
-    // print, but whose only synced price is cardmarket's 'holofoil' row
-    // (mislabeled reverse-holo), must still offer the correct variants.
+    // print and no synced price must still offer the variants its own
+    // flags describe.
     $user = User::factory()->create();
     $this->actingAs($user);
     Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
@@ -265,10 +264,7 @@ test('selecting a card uses its own print flags, not just synced pricing coverag
         rarity: 'Common',
         variants: ['holo' => false, 'normal' => true, 'wPromo' => false, 'reverse' => true, 'firstEdition' => false],
         officialImageUrl: null,
-        prices: new DataCollection(PriceEntryData::class, [
-            new PriceEntryData(source: 'cardmarket', variant: 'default', currency: 'EUR', marketMinor: 4, lowMinor: 2, sourceUpdatedAt: null, raw: []),
-            new PriceEntryData(source: 'cardmarket', variant: 'holofoil', currency: 'EUR', marketMinor: 9, lowMinor: 2, sourceUpdatedAt: null, raw: []),
-        ]),
+        prices: new DataCollection(PriceEntryData::class, []),
         raw: [],
     ));
     $this->app->instance(CardCatalogProvider::class, $provider);
@@ -1297,7 +1293,7 @@ function unconfirmedDetail(string $id, string $setId, array $tcgplayerLabels = [
         tcgdexId: $id, setTcgdexId: $setId, localId: substr($id, -3), name: 'Growlithe',
         rarity: null, variants: ['normal' => true, 'holo' => false, 'reverse' => false], officialImageUrl: null,
         prices: new DataCollection(PriceEntryData::class, array_map(
-            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, currency: 'USD', marketMinor: 100, lowMinor: null, sourceUpdatedAt: null, raw: []),
+            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, marketMinor: 100, lowMinor: null, sourceUpdatedAt: null, raw: []),
             $tcgplayerLabels,
         )),
         raw: ['variants_detailed' => [['type' => 'normal', 'size' => 'standard', 'variantId' => 'generated']]],

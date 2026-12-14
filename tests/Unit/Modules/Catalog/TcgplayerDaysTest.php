@@ -26,7 +26,7 @@ function daysRow(Card $card, string $source, string $origin, string $variant, in
 {
     CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => $source, 'origin' => $origin, 'variant' => $variant,
-        'captured_on' => today()->subDays($daysAgo), 'currency' => $source === 'cardmarket' ? 'EUR' : 'USD', 'market_minor' => 100,
+        'captured_on' => today()->subDays($daysAgo), 'market_minor' => 100,
     ]);
 }
 
@@ -65,10 +65,8 @@ function seedFeedDays(): void
     daysRow($a, 'tcgplayer', 'tcgdex', 'normal', 0);
     daysRow($b, 'tcgplayer', 'tcgcsv', 'normal', 4);
     daysRow($b, 'tcgplayer', 'tcgcsv', 'normal', 1);
-    // Neither a manual price nor a Cardmarket row is a TCGplayer capture.
+    // A manual price is not a TCGplayer capture.
     daysRow($a, 'manual', 'hand', 'reverse-holofoil', 0);
-    daysRow($b, 'cardmarket', 'tcgdex', 'default', 2);
-    daysRow($b, 'cardmarket', 'tcgdex', 'default', 6);
 }
 
 test('lists, per origin, the distinct days TCGplayer rows were captured on, oldest first', function () {

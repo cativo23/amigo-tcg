@@ -20,16 +20,16 @@ function baselineCard(string $id = 'me05-116'): Card
     return Card::create(['tcgdex_id' => $id, 'set_id' => $set->id, 'local_id' => substr($id, 5), 'name' => "Card {$id}"]);
 }
 
-function baselinePrice(Card $card, int $daysAgo, ?int $minor, string $variant = 'normal', string $currency = 'USD', string $source = 'tcgplayer', string $origin = 'tcgdex'): CardPriceSnapshot
+function baselinePrice(Card $card, int $daysAgo, ?int $minor, string $variant = 'normal', string $source = 'tcgplayer', string $origin = 'tcgdex'): CardPriceSnapshot
 {
-    return CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'origin' => $origin, 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'currency' => $currency, 'market_minor' => $minor]);
+    return CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'origin' => $origin, 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'market_minor' => $minor]);
 }
 
-/** The stored baselines as "source|variant|currency => anchor days ago, baseline days ago, origin, minor". */
+/** The stored baselines as "source|variant => anchor days ago, baseline days ago, origin, minor". */
 function storedBaselines(Card $card): array
 {
-    return DB::table('card_price_week_baselines')->where('card_id', $card->id)->orderBy('source')->orderBy('variant')->orderBy('currency')->get()
-        ->mapWithKeys(fn (object $r) => ["{$r->source}|{$r->variant}|{$r->currency}" => [
+    return DB::table('card_price_week_baselines')->where('card_id', $card->id)->orderBy('source')->orderBy('variant')->get()
+        ->mapWithKeys(fn (object $r) => ["{$r->source}|{$r->variant}" => [
             (int) today()->diffInDays($r->anchor_on, true), (int) today()->diffInDays($r->baseline_on, true), $r->baseline_origin, (int) $r->baseline_minor,
         ]])->all();
 }
@@ -43,7 +43,7 @@ test('a print\'s baseline is its newest priced row 7 to 14 days before its newes
     app(WeekBaselines::class)->refreshCards([$card->id]);
 
     // Day 7 is unpriced, so day 8 is the newest priced row in [anchor - 14, anchor - 7].
-    expect(storedBaselines($card))->toBe(['tcgplayer|normal|USD' => [0, 8, 'tcgdex', 1000]]);
+    expect(storedBaselines($card))->toBe(['tcgplayer|normal' => [0, 8, 'tcgdex', 1000]]);
 });
 
 test('the anchor is the newest priced day, so an unpriced newest row moves nothing', function () {
@@ -55,28 +55,21 @@ test('the anchor is the newest priced day, so an unpriced newest row moves nothi
 
     app(WeekBaselines::class)->refreshCards([$card->id]);
 
-    expect(storedBaselines($card))->toBe(['tcgplayer|normal|USD' => [2, 9, 'tcgdex', 450]]);
+    expect(storedBaselines($card))->toBe(['tcgplayer|normal' => [2, 9, 'tcgdex', 450]]);
 });
 
-test('source, variant and currency are separate prints, a tcgcsv row counts, and a manual price gets none', function () {
+test('source and variant are separate prints, a tcgcsv row counts, and a manual price gets none', function () {
     $card = baselineCard();
     baselinePrice($card, 0, 1000);
     baselinePrice($card, 7, 900, origin: 'tcgcsv');
-    baselinePrice($card, 1, 95, currency: 'EUR');
-    baselinePrice($card, 9, 90, currency: 'EUR');
     baselinePrice($card, 0, 3000, variant: 'holofoil');
-    baselinePrice($card, 0, 80, variant: 'default', currency: 'EUR', source: 'cardmarket');
-    baselinePrice($card, 10, 70, variant: 'default', currency: 'EUR', source: 'cardmarket');
     baselinePrice($card, 0, 500, source: 'manual', origin: 'hand', variant: 'reverse-holofoil');
     baselinePrice($card, 8, 400, source: 'manual', origin: 'hand', variant: 'reverse-holofoil');
 
     app(WeekBaselines::class)->refreshCards([$card->id]);
 
-    // Same-day rows on one (card, source, variant) are impossible (unique index), hence days 0 and 1 for the two currencies.
     expect(storedBaselines($card))->toBe([
-        'cardmarket|default|EUR' => [0, 10, 'tcgdex', 70],
-        'tcgplayer|normal|EUR' => [1, 9, 'tcgdex', 90],
-        'tcgplayer|normal|USD' => [0, 7, 'tcgcsv', 900],
+        'tcgplayer|normal' => [0, 7, 'tcgcsv', 900],
     ]);
 });
 
@@ -112,7 +105,7 @@ test('a refresh drops a baseline the print no longer has and leaves other cards 
     app(WeekBaselines::class)->refreshCards([$card->id]);
 
     expect(storedBaselines($card))->toBe([])
-        ->and(storedBaselines($other))->toBe(['tcgplayer|normal|USD' => [0, 7, 'tcgdex', 1]]);
+        ->and(storedBaselines($other))->toBe(['tcgplayer|normal' => [0, 7, 'tcgdex', 1]]);
 });
 
 test('a full refresh is idempotent and returns how many prints have a baseline', function () {
@@ -159,9 +152,9 @@ test('the oldest usable baseline is exactly WEEK_DAYS + WEEK_SLACK_DAYS back, th
 
     app(WeekBaselines::class)->refreshAll();
 
-    expect(storedBaselines($far))->toBe(['tcgplayer|normal|USD' => [0, 14, 'tcgdex', 400]])
+    expect(storedBaselines($far))->toBe(['tcgplayer|normal' => [0, 14, 'tcgdex', 400]])
         ->and(storedBaselines($tooFar))->toBe([])
-        ->and(storedBaselines($near))->toBe(['tcgplayer|normal|USD' => [0, 7, 'tcgdex', 450]])
+        ->and(storedBaselines($near))->toBe(['tcgplayer|normal' => [0, 7, 'tcgdex', 450]])
         ->and(storedBaselines($tooNear))->toBe([]);
 });
 
@@ -176,8 +169,8 @@ test('a refresh of several cards at once rebuilds each of them', function () {
     $written = app(WeekBaselines::class)->refreshCards([$b->id, $a->id, $b->id]);
 
     expect($written)->toBe(2)
-        ->and(storedBaselines($a))->toBe(['tcgplayer|normal|USD' => [0, 8, 'tcgdex', 450]])
-        ->and(storedBaselines($b))->toBe(['tcgplayer|normal|USD' => [0, 8, 'tcgdex', 450]]);
+        ->and(storedBaselines($a))->toBe(['tcgplayer|normal' => [0, 8, 'tcgdex', 450]])
+        ->and(storedBaselines($b))->toBe(['tcgplayer|normal' => [0, 8, 'tcgdex', 450]]);
 });
 
 test('no card ids writes nothing and runs no query', function () {
@@ -198,8 +191,8 @@ test('a refresh of more cards than one chunk runs one transaction per chunk and 
     ])->all());
     $ids = Card::pluck('id')->all();
     DB::table('card_price_snapshots')->insert(collect($ids)->flatMap(fn (int $id) => [
-        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 500, 'created_at' => $now, 'updated_at' => $now],
-        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->subDays(8)->toDateString(), 'currency' => 'USD', 'market_minor' => 450, 'created_at' => $now, 'updated_at' => $now],
+        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'market_minor' => 500, 'created_at' => $now, 'updated_at' => $now],
+        ['card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today()->subDays(8)->toDateString(), 'market_minor' => 450, 'created_at' => $now, 'updated_at' => $now],
     ])->all());
 
     $transactions = 0;

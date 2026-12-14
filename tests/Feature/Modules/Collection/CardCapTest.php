@@ -37,7 +37,7 @@ function collectionOverTheCap(): User
     ])->values()->all());
     DB::table('card_price_snapshots')->insert(Card::orderBy('id')->pluck('id')->map(fn (int $id) => [
         'card_id' => $id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-        'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 1000 + $id,
+        'captured_on' => today()->toDateString(), 'market_minor' => 1000 + $id,
         'created_at' => $now, 'updated_at' => $now,
     ])->all());
 

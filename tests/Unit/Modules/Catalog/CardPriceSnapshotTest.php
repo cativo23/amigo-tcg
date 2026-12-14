@@ -33,20 +33,20 @@ test('sourceLabel names where the price came from', function (string $source, st
 
 test('a manual price stands until replaced, so it is always in the recent window', function () {
     $old = snapshotCapturedOn(today()->subDays(90)->toDateString());
-    $manual = CardPriceSnapshot::create(['card_id' => $old->card_id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(90), 'currency' => 'USD', 'market_minor' => 70]);
+    $manual = CardPriceSnapshot::create(['card_id' => $old->card_id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(90), 'market_minor' => 70]);
 
     expect($old->fresh()->isRecent())->toBeFalse();
     expect($manual->fresh()->isRecent())->toBeTrue();
     expect(CardPriceSnapshot::recent()->pluck('id')->all())->toBe([$manual->id]);
 });
 
-test('id, source, variant and currency have no declared cast', function () {
+test('id, source and variant have no declared cast', function () {
     // CardPriceResolver's index compares these raw attributes (from
     // getAttributes()) with === and <=>; a declared cast on any of them
     // would make the index pick differently from the model's accessors.
     $casts = (new ReflectionMethod(CardPriceSnapshot::class, 'casts'))->invoke(new CardPriceSnapshot);
 
-    foreach (['id', 'source', 'variant', 'currency'] as $attribute) {
+    foreach (['id', 'source', 'variant'] as $attribute) {
         expect($casts)->not->toHaveKey($attribute);
     }
 });

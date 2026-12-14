@@ -61,7 +61,6 @@ test('findCard maps a tcgdex payload into a CardDetailData with normalized price
 
     $tcgplayer = $card->prices->first(fn ($p) => $p->source === 'tcgplayer');
     expect($tcgplayer->variant)->toBe('holofoil');
-    expect($tcgplayer->currency)->toBe('USD');
     expect($tcgplayer->marketMinor)->toBe(19524); // 195.24 USD -> minor units
     expect($tcgplayer->lowMinor)->toBe(19016);
 });
@@ -172,8 +171,8 @@ test('a tcgplayer entry with no unit is read as USD', function () {
 
     $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me05-116');
 
-    expect($card->prices->toCollection()->map(fn ($p) => [$p->source, $p->currency, $p->marketMinor])->all())
-        ->toBe([['tcgplayer', 'USD', 150]]);
+    expect($card->prices->toCollection()->map(fn ($p) => [$p->source, $p->marketMinor])->all())
+        ->toBe([['tcgplayer', 150]]);
 });
 
 test('a cardmarket unit that is not a valid currency code no longer fails the import', function () {

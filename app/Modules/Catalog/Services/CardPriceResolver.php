@@ -32,7 +32,7 @@ use WeakMap;
  * and "today" is read once per resolver too: a job that runs across
  * midnight takes a fresh resolver per run.
  *
- * The index reads `id`, `source`, `origin`, `variant`, `currency` and
+ * The index reads `id`, `source`, `origin`, `variant` and
  * `source_updated_at` straight from getAttributes() and compares them as
  * raw values, so CardPriceSnapshot must not mutate any of them, nor cast
  * any but `source_updated_at` (whose raw value is a timestamp string).
@@ -45,7 +45,7 @@ use WeakMap;
  * (push()/put()/forget() on it, or editing one of its models' attributes)
  * after a pick was made is not supported: the old pick would be served.
  *
- * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: mixed, 6: bool, 7: int, 8: CardPriceSnapshot, 9: string, 10: string}
+ * @phpstan-type IndexRow array{0: string, 1: mixed, 2: mixed, 3: mixed, 4: mixed, 5: bool, 6: int, 7: CardPriceSnapshot, 8: string, 9: string}
  * @phpstan-type Index array{rows: list<IndexRow>, synced: ?string, card: array{0?: CardPriceSnapshot|null}, variants: array<string, CardPriceSnapshot|null>, weeks: array<string, PriceDelta|null>}
  */
 final class CardPriceResolver
@@ -65,19 +65,17 @@ final class CardPriceResolver
 
     private const MINOR = 4;
 
-    private const CURRENCY = 5;
+    private const SPECIAL = 5;
 
-    private const SPECIAL = 6;
+    private const POS = 6;
 
-    private const POS = 7;
-
-    private const MODEL = 8;
+    private const MODEL = 7;
 
     /** The row's market day: see marketDayOf(). */
-    private const MARKET_DAY = 9;
+    private const MARKET_DAY = 8;
 
     /** The feed the row came through; a row stored without one counts as tcgdex's. */
-    private const ORIGIN = 10;
+    private const ORIGIN = 9;
 
     /**
      * How many days a marketplace row's market day may trail its feed's
@@ -279,7 +277,6 @@ final class CardPriceResolver
                 self::VARIANT => $variant,
                 self::ID => $attributes['id'] ?? null,
                 self::MINOR => $attributes['market_minor'] ?? null,
-                self::CURRENCY => $attributes['currency'] ?? null,
                 self::SPECIAL => is_string($variant) && CardVariants::isSpecial($variant),
                 self::POS => $pos++,
                 self::MODEL => $snapshot,
@@ -621,7 +618,7 @@ final class CardPriceResolver
     /**
      * The comparison point for a price delta against $latest: the most
      * recent snapshot strictly BEFORE $latest's captured_on, matching
-     * $latest's exact source/variant/currency, with a real (non-null)
+     * $latest's exact source and variant, with a real (non-null)
      * market_minor. Two things this deliberately guards against:
      *
      * 1. Self-comparison — resolveAsOf() reapplies the whole priority
@@ -630,9 +627,8 @@ final class CardPriceResolver
      *    today only has a reverse-holofoil row, yesterday had the normal
      *    print — both calls land on yesterday's normal row). Requiring
      *    captured_on strictly before $latest's makes that impossible.
-     * 2. Mixed-basis deltas — subtracting across a different source,
-     *    variant, or currency (or a null market_minor tcgdex sometimes
-     *    omits) produces a number that looks like a real price move but
+     * 2. Mixed-basis deltas — subtracting across a different source
+     *    or variant (or a null market_minor tcgdex sometimes omits) produces a number that looks like a real price move but
      *    isn't one. No eligible predecessor means no delta, not zero.
      */
     public function previousComparable(Card $card, CardPriceSnapshot $latest): ?CardPriceSnapshot
@@ -661,8 +657,8 @@ final class CardPriceResolver
     /**
      * The price movement between this card's two most recent snapshot
      * days, or null when there is nothing honest to compare: fewer than
-     * two days, or the two days resolve to different sources/variants/
-     * currencies (each day walks the priority chain independently, so
+     * two days, or the two days resolve to different sources/variants
+     * (each day walks the priority chain independently, so
      * "latest" can be the normal print while "previous" only had a
      * holofoil row).
      */
@@ -686,7 +682,7 @@ final class CardPriceResolver
         }
 
         // previousComparable() owns every guard (strictly earlier day, same
-        // source/variant/currency, non-null price) — including the
+        // source/variant, non-null price) — including the
         // self-comparison trap where two resolveAsOf() calls land on the
         // same row and would fabricate a 0.00 move.
         $previous = $this->previousComparable($card, $latest);
@@ -699,8 +695,8 @@ final class CardPriceResolver
     }
 
     /**
-     * Whether an indexed row is a priced row of the same source, variant and
-     * currency as a snapshot's attributes: the only rows a move may be
+     * Whether an indexed row is a priced row of the same source and variant
+     * as a snapshot's attributes: the only rows a move may be
      * measured against.
      *
      * @param  array<int, mixed>  $row
@@ -710,13 +706,12 @@ final class CardPriceResolver
     {
         return $row[self::SOURCE] === ($wanted['source'] ?? null)
             && $row[self::VARIANT] === ($wanted['variant'] ?? null)
-            && $row[self::CURRENCY] === ($wanted['currency'] ?? null)
             && $row[self::MINOR] !== null;
     }
 
     /**
      * The movement of a resolver pick against the same print a week
-     * earlier: the newest priced row of its source, variant and currency
+     * earlier: the newest priced row of its source and variant
      * captured WEEK_DAYS to WEEK_DAYS + WEEK_SLACK_DAYS before it, inside
      * the recent window. Null when there is nothing honest to compare: no
      * pick or an unpriced one, a manual price (typed in, not a market
@@ -730,7 +725,7 @@ final class CardPriceResolver
      * the last refresh, a print never refreshed or a snapshot that is not
      * its print's newest gives null, never a move against the wrong week.
      * The returned `previous` carries the baseline's id, card, source,
-     * origin, variant, day, currency and market price, nothing else. No
+     * origin, variant, day and market price, nothing else. No
      * query.
      */
     public function weekDeltaFor(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
@@ -790,7 +785,6 @@ final class CardPriceResolver
             'origin' => $attributes['week_baseline_origin'] ?? null,
             'variant' => $attributes['variant'] ?? null,
             'captured_on' => $attributes['week_baseline_on'] ?? null,
-            'currency' => $attributes['currency'] ?? null,
             'market_minor' => $minor,
         ], true);
 

@@ -30,7 +30,7 @@ function uvsDetail(array $tcgplayerLabels = []): CardDetailData
         rarity: null, variants: ['normal' => true, 'holo' => false, 'reverse' => false],
         officialImageUrl: 'https://assets.tcgdex.net/en/me/me06/001/high.webp',
         prices: new DataCollection(PriceEntryData::class, array_map(
-            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, currency: 'USD', marketMinor: 100, lowMinor: null, sourceUpdatedAt: null, raw: []),
+            fn (string $label) => new PriceEntryData(source: 'tcgplayer', variant: $label, marketMinor: 100, lowMinor: null, sourceUpdatedAt: null, raw: []),
             $tcgplayerLabels,
         )),
         raw: uvsPlaceholderRaw(),
@@ -64,7 +64,7 @@ function uvsSync(array $tcgplayerLabels = []): Card
 function uvsRow(Card $card, string $variant, int $daysAgo = 0, string $source = 'tcgplayer', string $origin = 'tcgcsv'): void
 {
     CardPriceSnapshot::create([
-        'card_id' => $card->id, 'source' => $source, 'origin' => $origin, 'variant' => $variant, 'currency' => 'USD',
+        'card_id' => $card->id, 'source' => $source, 'origin' => $origin, 'variant' => $variant,
         'captured_on' => CarbonImmutable::today()->subDays($daysAgo)->toDateString(), 'market_minor' => 100,
     ]);
 }
@@ -112,7 +112,7 @@ test('rows from another source or a hand-entered origin do not count', function 
 
     expect(uvsSync()->inferred_variants)->toBeNull();
 })->with([
-    'cardmarket' => ['cardmarket', 'tcgdex'],
+    'manual price' => ['manual', 'hand'],
     'hand-entered tcgplayer' => ['tcgplayer', 'hand'],
 ]);
 

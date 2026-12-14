@@ -187,8 +187,8 @@ test('default sort is value descending', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $cheap = Card::create(['tcgdex_id' => 'me05-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Cheap Card']);
     $pricey = Card::create(['tcgdex_id' => 'me05-2', 'set_id' => $set->id, 'local_id' => '2', 'name' => 'Pricey Card']);
-    CardPriceSnapshot::create(['card_id' => $cheap->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $pricey->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 10000]);
+    CardPriceSnapshot::create(['card_id' => $cheap->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $pricey->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 10000]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $cheap->id, 'card_tcgdex_id' => 'me05-1', 'condition' => 'NM', 'quantity' => 1]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $pricey->id, 'card_tcgdex_id' => 'me05-2', 'condition' => 'NM', 'quantity' => 1]);
 
@@ -456,8 +456,8 @@ test('a card with 3 items across 2 conditions groups into one row with the right
 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 300]);
 
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 2]);
@@ -475,13 +475,12 @@ test('a card with 3 items across 2 conditions groups into one row with the right
     expect($test->viewData('totalCopies'))->toBe(6);
 });
 
-test('a cardmarket-only card group shows no price in any currency', function () {
+test('a card group with no price rows shows no price', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 500]);
 
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
@@ -489,55 +488,32 @@ test('a cardmarket-only card group shows no price in any currency', function () 
     $test = Livewire::test(CollectionItems::class);
     $group = $test->viewData('cardGroups')->first();
 
-    expect($group->totalValueMinor)->toBeNull()
-        ->and($test->html())->not->toContain('€5.00')
-        ->and($test->html())->not->toMatch('/\$5\.00/');
+    expect($group->totalValueMinor)->toBeNull();
 });
 
-test('a copy priced only by Cardmarket adds nothing to its card group\'s total', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
-
-    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
-    $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 900]);
-
-    $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
-    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'holofoil', 'condition' => 'NM', 'quantity' => 1]);
-
-    $test = Livewire::test(CollectionItems::class);
-    $group = $test->viewData('cardGroups')->first();
-
-    expect($group->totalValueMinor)->toBe(100);
-    expect($test->html())->not->toContain('Mixed currencies');
-});
-
-test('the default value sort puts a card priced only by Cardmarket after a priced one, as unpriced', function () {
+test('the default value sort puts a card with no price after a priced one', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
 
-    // The Cardmarket row is in no step of the price chain, so Grubbin has
-    // no value and sorts after the priced card.
-    $usdCard = Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '001', 'name' => 'Tropius']);
-    CardPriceSnapshot::create(['card_id' => $usdCard->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1000]);
-    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $usdCard->id, 'card_tcgdex_id' => 'me05-001', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
+    // Grubbin has no price rows, so it has no value and sorts after the
+    // priced card.
+    $pricedCard = Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '001', 'name' => 'Tropius']);
+    CardPriceSnapshot::create(['card_id' => $pricedCard->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1000]);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $pricedCard->id, 'card_tcgdex_id' => 'me05-001', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
 
-    $eurCard = Card::create(['tcgdex_id' => 'me05-002', 'set_id' => $set->id, 'local_id' => '002', 'name' => 'Grubbin']);
-    CardPriceSnapshot::create(['card_id' => $eurCard->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 500]);
-    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $eurCard->id, 'card_tcgdex_id' => 'me05-002', 'condition' => 'NM', 'quantity' => 1]);
+    $unpricedCard = Card::create(['tcgdex_id' => 'me05-002', 'set_id' => $set->id, 'local_id' => '002', 'name' => 'Grubbin']);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $unpricedCard->id, 'card_tcgdex_id' => 'me05-002', 'condition' => 'NM', 'quantity' => 1]);
 
     $test = Livewire::test(CollectionItems::class);
     $groups = $test->viewData('cardGroups');
 
     expect($groups)->toHaveCount(2);
-    expect($groups[0]->card->id)->toBe($usdCard->id);
+    expect($groups[0]->card->id)->toBe($pricedCard->id);
     expect($groups[0]->totalValueMinor)->toBe(1000);
-    expect($groups[1]->card->id)->toBe($eurCard->id);
+    expect($groups[1]->card->id)->toBe($unpricedCard->id);
     expect($groups[1]->totalValueMinor)->toBeNull();
 });
 
@@ -624,8 +600,8 @@ test('a special-foil item is labelled and priced as its own print in the list', 
     $user = User::factory()->create();
     $this->actingAs($user);
     $card = budewCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 32]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 328]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 32]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil:masterball', 'captured_on' => today(), 'market_minor' => 328]);
     $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
     CollectionItem::create([
         'collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'sv08.5-004',
@@ -669,7 +645,7 @@ test('a manual price entered long ago still values the copy', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
     [$card] = prizePackBudew($user);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today()->subDays(60), 'currency' => 'USD', 'market_minor' => 70]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today()->subDays(60), 'market_minor' => 70]);
 
     Livewire::test(CollectionItems::class)->assertSee('$0.70');
 });
@@ -712,8 +688,8 @@ test('the list refreshes its counts when the editor reports a changed card', fun
 });
 
 /**
- * A signed-in collector owning three cards, each priced daily for 40 days by
- * two sources, so the recent window holds far more rows than decide a price.
+ * A signed-in collector owning three cards, each priced daily for 40 days,
+ * so the recent window holds far more rows than decide a price.
  *
  * @return array{user: User, collection: Collection, cards: list<Card>}
  */
@@ -732,15 +708,13 @@ function historyCollector(): array
         CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => $n === 0 ? 'LP' : 'NM', 'quantity' => 1]);
         $cards[] = $card;
 
-        foreach (['tcgplayer' => 'USD', 'cardmarket' => 'EUR'] as $source => $currency) {
-            foreach (range(0, 39) as $day) {
-                $rows[] = [
-                    'card_id' => $card->id, 'source' => $source, 'origin' => 'tcgdex', 'variant' => 'normal',
-                    'captured_on' => today()->subDays($day)->toDateString(), 'currency' => $currency,
-                    'market_minor' => 1000 * ($n + 1) + $day, 'raw' => json_encode(['day' => $day]),
-                    'created_at' => $now, 'updated_at' => $now,
-                ];
-            }
+        foreach (range(0, 39) as $day) {
+            $rows[] = [
+                'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
+                'captured_on' => today()->subDays($day)->toDateString(),
+                'market_minor' => 1000 * ($n + 1) + $day, 'raw' => json_encode(['day' => $day]),
+                'created_at' => $now, 'updated_at' => $now,
+            ];
         }
     }
     CardPriceSnapshot::insert($rows);
@@ -802,7 +776,7 @@ test('a searched card past the owner\'s first thousand cards is still priced', f
     }
     CollectionItem::insert($itemRows);
     $last = Card::where('name', 'Mega Darkrai ex')->sole();
-    CardPriceSnapshot::create(['card_id' => $last->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 4321]);
+    CardPriceSnapshot::create(['card_id' => $last->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 4321]);
 
     $groups = Livewire::test(CollectionItems::class)->set('search', 'darkrai')->viewData('cardGroups');
 
@@ -819,7 +793,7 @@ test('after a price write the list shows the new price, not the cached one', fun
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Card 1']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 500]);
     $render = fn () => Livewire::test(CollectionItems::class)->viewData('cardGroups')->first()->totalValueMinor;
 
     $before = $render();
@@ -833,7 +807,7 @@ test('after a price write the list shows the new price, not the cached one', fun
     'Eloquent update' => [fn (Card $card) => CardPriceSnapshot::where('card_id', $card->id)->sole()->update(['market_minor' => 650])],
     'raw SQL update' => [fn (Card $card) => DB::update('UPDATE card_price_snapshots SET market_minor = 650 WHERE card_id = ?', [$card->id])],
     'raw SQL insert of a row dated today' => [fn (Card $card) => DB::insert(
-        "INSERT INTO card_price_snapshots (card_id, source, origin, variant, captured_on, currency, market_minor, created_at, updated_at) VALUES (?, 'tcgplayer', 'tcgdex', 'normal', ?, 'USD', 650, now(), now())",
+        "INSERT INTO card_price_snapshots (card_id, source, origin, variant, captured_on, market_minor, created_at, updated_at) VALUES (?, 'tcgplayer', 'tcgdex', 'normal', ?, 650, now(), now())",
         [$card->id, today()->toDateString()],
     )],
 ]);

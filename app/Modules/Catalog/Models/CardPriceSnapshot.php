@@ -33,7 +33,7 @@ final class CardPriceSnapshot extends Model
      *
      * @var list<string>
      */
-    public const CHART_COLUMNS = ['id', 'card_id', 'source', 'origin', 'variant', 'captured_on', 'currency', 'market_minor', 'low_minor', 'trend_minor', 'source_updated_at', 'created_at', 'updated_at'];
+    public const CHART_COLUMNS = ['id', 'card_id', 'source', 'origin', 'variant', 'captured_on', 'market_minor', 'low_minor', 'source_updated_at', 'created_at', 'updated_at'];
 
     protected $fillable = [
         'card_id',
@@ -41,10 +41,8 @@ final class CardPriceSnapshot extends Model
         'origin',
         'variant',
         'captured_on',
-        'currency',
         'market_minor',
         'low_minor',
-        'trend_minor',
         'raw',
         'source_updated_at',
     ];
@@ -55,7 +53,6 @@ final class CardPriceSnapshot extends Model
             'captured_on' => 'date',
             'market_minor' => 'integer',
             'low_minor' => 'integer',
-            'trend_minor' => 'integer',
             'raw' => 'array',
             'source_updated_at' => 'datetime',
         ];

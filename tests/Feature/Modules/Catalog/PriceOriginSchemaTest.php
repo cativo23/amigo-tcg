@@ -18,8 +18,8 @@ function originCard(): Card
 test('a snapshot records where its price came from, tcgdex unless told otherwise', function () {
     $card = originCard();
 
-    $synced = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027]);
-    $hand = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500, 'origin' => 'hand']);
+    $synced = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16027]);
+    $hand = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 500, 'origin' => 'hand']);
 
     expect($synced->fresh()->origin)->toBe('tcgdex');
     expect($hand->fresh()->origin)->toBe('hand');
@@ -27,16 +27,16 @@ test('a snapshot records where its price came from, tcgdex unless told otherwise
 
 test('origin is not part of the one-row-per-marketplace-print-day rule', function () {
     $card = originCard();
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16027]);
 
-    expect(fn () => CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16063, 'origin' => 'tcgcsv']))
+    expect(fn () => CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16063, 'origin' => 'tcgcsv']))
         ->toThrow(QueryException::class);
 });
 
 test('the origin migration marks existing manual prices as entered by hand', function () {
     $card = originCard();
-    $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
-    $synced = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 17840]);
+    $manual = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 500]);
+    $synced = CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 17840]);
     DB::table('card_price_snapshots')->update(['origin' => 'tcgdex']);
 
     $migration = require database_path('migrations/2026_10_06_000001_add_origin_to_card_price_snapshots_table.php');

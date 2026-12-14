@@ -348,7 +348,7 @@ final class LegacyCardPriceResolver
     /**
      * The comparison point for a price delta against $latest: the most
      * recent snapshot strictly BEFORE $latest's captured_on, matching
-     * $latest's exact source/variant/currency, with a real (non-null)
+     * $latest's exact source and variant, with a real (non-null)
      * market_minor. Two things this deliberately guards against:
      *
      * 1. Self-comparison — resolveAsOf() reapplies the whole priority
@@ -358,8 +358,7 @@ final class LegacyCardPriceResolver
      *    print — both calls land on yesterday's normal row). Requiring
      *    captured_on strictly before $latest's makes that impossible.
      * 2. Mixed-basis deltas — subtracting across a different source,
-     *    variant, or currency (or a null market_minor tcgdex sometimes
-     *    omits) produces a number that looks like a real price move but
+     *    or variant (or a null market_minor tcgdex sometimes omits) produces a number that looks like a real price move but
      *    isn't one. No eligible predecessor means no delta, not zero.
      */
     public function previousComparable(Card $card, CardPriceSnapshot $latest): ?CardPriceSnapshot
@@ -370,7 +369,6 @@ final class LegacyCardPriceResolver
             ->filter(fn (CardPriceSnapshot $s) => $s->capturedOnKey() < $latestKey
                 && $s->source === $latest->source
                 && $s->variant === $latest->variant
-                && $s->currency === $latest->currency
                 && $s->market_minor !== null)
             ->sortByDesc(fn (CardPriceSnapshot $s) => $s->capturedOnKey())
             ->first();
@@ -404,7 +402,7 @@ final class LegacyCardPriceResolver
         }
 
         // previousComparable() owns every guard (strictly earlier day, same
-        // source/variant/currency, non-null price) — including the
+        // source/variant, non-null price) — including the
         // self-comparison trap where two resolveAsOf() calls land on the
         // same row and would fabricate a 0.00 move.
         $previous = $this->previousComparable($card, $latest);

@@ -58,7 +58,7 @@ final class MoverFixtures
 
             DB::table('card_price_snapshots')->insert([
                 'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD', 'market_minor' => $minor,
+                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'market_minor' => $minor,
                 'created_at' => $now, 'updated_at' => $now,
             ]);
         }
@@ -81,7 +81,7 @@ final class MoverFixtures
         foreach ([0 => $current, 7 => $previous] as $daysAgo => $minor) {
             DB::table('card_price_snapshots')->insert([
                 'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => $variant,
-                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD', 'market_minor' => $minor,
+                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'market_minor' => $minor,
                 'created_at' => $now, 'updated_at' => $now,
             ]);
         }

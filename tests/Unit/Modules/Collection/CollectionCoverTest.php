@@ -46,7 +46,7 @@ function coverCollection(array $cards): User
         foreach ($rows as [$daysAgo, $price]) {
             DB::table('card_price_snapshots')->insert([
                 'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD',
+                'captured_on' => today()->subDays($daysAgo)->toDateString(),
                 'market_minor' => $price, 'created_at' => $now, 'updated_at' => $now,
             ]);
         }
@@ -183,7 +183,7 @@ test('today carries the live priced count when a price arrives after the series 
     // A price for an owned print leaves the series cache key alone; only the cached deciding rows must be dropped to see it.
     DB::table('card_price_snapshots')->insert([
         'card_id' => $cardB->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-        'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 300, 'created_at' => now(), 'updated_at' => now(),
+        'captured_on' => today()->toDateString(), 'market_minor' => 300, 'created_at' => now(), 'updated_at' => now(),
     ]);
     Cache::forget(DecidingPriceRows::cacheKey($before->cards->modelKeys()));
 
@@ -212,7 +212,7 @@ test('the cover is dated by the newest priced marketplace day, as the start of t
     $card = Card::query()->where('tcgdex_id', 'like', 'cv01-'.$user->id.'-%')->first();
     DB::table('card_price_snapshots')->insert([
         'card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'normal',
-        'captured_on' => today()->toDateString(), 'currency' => 'USD', 'market_minor' => 999,
+        'captured_on' => today()->toDateString(), 'market_minor' => 999,
         'created_at' => now(), 'updated_at' => now(),
     ]);
 

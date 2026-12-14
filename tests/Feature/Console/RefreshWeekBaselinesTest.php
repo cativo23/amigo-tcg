@@ -11,7 +11,7 @@ test('the command fills the week baselines, and running it again changes nothing
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
     foreach ([0 => 1240, 7 => 1000] as $days => $minor) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($days), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($days), 'market_minor' => $minor]);
     }
 
     $this->artisan('prices:refresh-week-baselines')->expectsOutput('Week baselines refreshed: 1 print has one.')->assertSuccessful();

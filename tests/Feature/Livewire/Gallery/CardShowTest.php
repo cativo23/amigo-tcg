@@ -47,7 +47,7 @@ test('shows the card with its copies, market reads and catalog facts', function 
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 2, 'notes' => 'Pulled from a booster bundle']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'grade_company' => 'PSA', 'grade_value' => '10', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 19468]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 19468]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -135,7 +135,7 @@ test('the card page requires no authentication', function () {
 test('a manually entered market price is labelled as manual, never as a marketplace', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos+player-rewards-program']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 70]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos+player-rewards-program', 'captured_on' => today(), 'market_minor' => 70]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -145,13 +145,12 @@ test('a manually entered market price is labelled as manual, never as a marketpl
     $response->assertDontSee('Cardmarket');
 });
 
-test('a stale TCGplayer read says how old it is, and stays the headline over a current Cardmarket one', function () {
+test('a stale TCGplayer read says how old it is, and stays the headline', function () {
     ['collection' => $collection, 'card' => $card, 'other' => $other] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
     // tcgdex synced another card tonight, so this card's TCGplayer row is behind its feed.
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 1231]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 1522]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(12), 'market_minor' => 1231]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -164,8 +163,8 @@ test('a stale TCGplayer read says how old it is, and stays the headline over a c
 test('the headline read is never marked as old, and a manual price does not date tcgdex reads', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 19468]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDay(), 'market_minor' => 19468]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 500]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -177,10 +176,9 @@ test('a headline price that is all there is but frozen says how old it is instea
     ['collection' => $collection, 'card' => $card, 'other' => $other] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
     // tcgdex synced another card tonight, so this card's TCGplayer rows are behind its feed.
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(13), 'currency' => 'USD', 'market_minor' => 1000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 900]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 50]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(13), 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(12), 'market_minor' => 900]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -194,7 +192,7 @@ test('a TCGplayer read re-sent daily with a frozen update day says "as of" the d
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
     // Captured today, so tcgdex ran tonight: the market day is what is old.
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 1231, 'source_updated_at' => today()->subDays(12)]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 1231, 'source_updated_at' => today()->subDays(12)]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -205,8 +203,8 @@ test('a TCGplayer read re-sent daily with a frozen update day says "as of" the d
 test('a tcgdex read a day behind its capture beside a same-day tcgcsv read is not labelled "as of"', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 15000, 'source_updated_at' => today()]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027, 'source_updated_at' => today()->subDay()]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 15000, 'source_updated_at' => today()]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16027, 'source_updated_at' => today()->subDay()]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -218,9 +216,9 @@ test('a tcgdex read a day behind its capture beside a same-day tcgcsv read is no
 test('the market header says the prices are approximate and dates the latest sync, not a manual entry, without naming a feed', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 16027]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 15000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDay(), 'market_minor' => 16027]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'market_minor' => 15000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 500]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -234,8 +232,8 @@ test('the market header says the prices are approximate and dates the latest syn
 test('a manual price says when it was entered, and every tile says where its price came from', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 16027, 'low_minor' => 15000]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 500, 'low_minor' => 400]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 16027, 'low_minor' => 15000]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(2), 'market_minor' => 500, 'low_minor' => 400]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -248,7 +246,7 @@ test('a manual price says when it was entered, and every tile says where its pri
 test('a card priced only by hand shows no marketplace attribution', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today(), 'market_minor' => 500]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -259,7 +257,7 @@ test('a card priced only by hand shows no marketplace attribution', function () 
 test('the market header shows no date and no origin when the selected variant has only a manual price', function () {
     $seed = seedVariantCard(); // marketplace prices for other variants, priced today
     ownCopy($seed, 'holofoil:cosmos');
-    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(2), 'currency' => 'USD', 'market_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(2), 'market_minor' => 500]);
 
     $response = $this->get('/carlos/me05/116?variant=holofoil:cosmos');
 
@@ -271,8 +269,8 @@ test('the market header shows no date and no origin when the selected variant ha
 test('a manual price copied from a feed says so, is never shown as a move, and dates older entries with the year', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subYear(), 'currency' => 'USD', 'market_minor' => 400]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subYear()->addDay(), 'currency' => 'USD', 'market_minor' => 500, 'raw' => ['origin' => 'tcgcsv']]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subYear(), 'market_minor' => 400]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subYear()->addDay(), 'market_minor' => 500, 'raw' => ['origin' => 'tcgcsv']]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -287,9 +285,8 @@ function seedVariantCard(): array
     $seed = seedCardPage();
     $seed['card']->update(['variants' => ['normal' => true, 'reverse' => true, 'holo' => false]]);
     $card = $seed['card'];
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 42]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 110]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 37]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 42]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 110]);
 
     return $seed;
 }
@@ -313,8 +310,8 @@ test('a card the collector does not own opens on its priciest variant', function
     ownCopy($seed, 'normal'); // an owned card makes the set reachable; the page under test is 003
     $other = $seed['other'];
     $other->update(['variants' => ['normal' => true, 'reverse' => true]]);
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5]);
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 90]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 5]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 90]);
 
     Livewire::test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '003'])
         ->assertViewHas('selected', fn ($s) => $s['key'] === 'reverse-holofoil');
@@ -428,17 +425,15 @@ test('a variant with no price says so instead of borrowing another', function ()
         ->assertSee('No market price for Holofoil yet.');
 });
 
-test('a variant whose own price froze keeps it as the headline and never lists the whole-card read', function () {
+test('a variant whose own price froze keeps it as the headline', function () {
     $seed = seedCardPage();
     $seed['card']->update(['variants' => ['normal' => true, 'holo' => true]]);
     ownCopy($seed, 'holofoil');
-    $own = CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(12), 'currency' => 'USD', 'market_minor' => 300]);
-    $default = CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 250]);
+    $own = CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays(12), 'market_minor' => 300]);
 
     Livewire::withQueryParams(['variant' => 'holofoil'])
         ->test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116'])
-        ->assertViewHas('snapshot', fn ($s) => $s->is($own))
-        ->assertViewHas('marketReads', fn ($reads) => ! $reads->contains(fn ($r) => $r->is($default)));
+        ->assertViewHas('snapshot', fn ($s) => $s->is($own));
 });
 
 test('a card with no catalog variants and one hand-entered print shows no switcher and lists its copies', function () {
@@ -542,7 +537,7 @@ test('a copy saved with no print is priced by the card when the card has a base 
 test('a copy saved with no print on a card with no base price shows no price on the tile or the page', function () {
     $seed = seedCardPage();
     $card = $seed['card'];
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:masterball', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 4106]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'variant' => 'holofoil:masterball', 'captured_on' => today(), 'market_minor' => 4106]);
     ownCopy($seed, null);
 
     $tile = Livewire::test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])
@@ -557,28 +552,10 @@ test('a copy saved with no print on a card with no base price shows no price on 
         ->assertDontSee('No market price for Unspecified');
 });
 
-test('an owned print with no price of its own says so even with no switcher, and lists no borrowed read', function () {
-    // One pill, so no switcher: the only priced row is cardmarket's
-    // card-wide average, which the holo print may not borrow without a
-    // price of its own. The page must not show that row as its lead.
-    $seed = seedCardPage();
-    $card = $seed['card'];
-    $card->update(['variants' => ['normal' => false, 'reverse' => false, 'holo' => true]]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 2500]);
-    ownCopy($seed, 'holofoil');
-
-    Livewire::test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116'])
-        ->assertViewHas('switcher', false)
-        ->assertViewHas('snapshot', null)
-        ->assertSee('No market price for Holofoil yet.')
-        ->assertDontSee('Approx. market prices')
-        ->assertDontSee('€25.00');
-});
-
 test('a variant whose latest row has no market price says so instead of the stale-window message', function () {
     $seed = seedVariantCard();
     ownCopy($seed, 'normal');
-    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => null]);
+    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => null]);
     $seed['card']->update(['variants' => ['normal' => true, 'reverse' => true, 'holo' => true]]);
 
     Livewire::withQueryParams(['variant' => 'holofoil'])
@@ -607,7 +584,7 @@ function rangedCardPage(array $daysAgo, array $query = []): Testable
     $card->update(['variants' => ['normal' => true, 'reverse' => true]]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     foreach ($daysAgo as $ago) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => 1000 + $ago]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'market_minor' => 1000 + $ago]);
     }
 
     return Livewire::withQueryParams($query)->test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '116']);
@@ -646,7 +623,7 @@ test('an unknown or array range opens one month with a 200', function () {
 test('the range and the variant survive switching each other, and the chart follows the variant', function () {
     $page = rangedCardPage([0, 20]);
     foreach ([0, 10] as $ago) {
-        CardPriceSnapshot::create(['card_id' => $page->instance()->card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => 50 + $ago]);
+        CardPriceSnapshot::create(['card_id' => $page->instance()->card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays($ago), 'market_minor' => 50 + $ago]);
     }
 
     $page->call('selectRange', '3m')->call('selectVariant', 'reverse-holofoil');
@@ -720,7 +697,7 @@ function seedMovedHeadline(int $today = 4000, int $yesterday = 3200, int $week =
     ['collection' => $collection, 'card' => $card] = $seed;
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'holofoil', 'condition' => 'NM', 'quantity' => 1]);
     foreach ([7 => $week, $previousDaysAgo => $yesterday, 0 => $today] as $ago => $minor) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor, 'low_minor' => $ago === 0 ? 3500 : null]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor, 'low_minor' => $ago === 0 ? 3500 : null]);
     }
     app(WeekBaselines::class)->refreshAll();
 
@@ -745,7 +722,7 @@ test('the headline price carries both its 1-day and its 7-day move', function ()
 /** A priced tcgplayer holofoil row for the seeded card, $ago days back. */
 function seedHeadlineRowDaysAgo(int $ago, int $minor): void
 {
-    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-116')->value('id'), 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor]);
+    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-116')->value('id'), 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor]);
 }
 
 test('the headline tag shows a 1-month move against the price a month back, in the drop colour for a fall', function () {
@@ -790,7 +767,7 @@ function ownElsewhereInTheCollection(int $dollars): void
     $set = Set::create(['tcgdex_id' => 'elsewhere', 'name' => 'Elsewhere Set', 'card_count' => 10]);
     $card = Card::create(['tcgdex_id' => 'elsewhere-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Faraway']);
     CollectionItem::create(['collection_id' => DB::table('collections')->value('id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'elsewhere-1', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $dollars * 100]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => $dollars * 100]);
 }
 
 test('the card states its share of the collection value, rounded and hedged', function () {
@@ -817,7 +794,7 @@ test('the share is omitted when the card is the whole collection', function () {
 test('the share is omitted for a card the collector does not own', function () {
     seedCardPage();
     ownElsewhereInTheCollection(60);
-    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-116')->value('id'), 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 4000]);
+    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-116')->value('id'), 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 4000]);
 
     expect($this->get('/carlos/me05/116')->getContent())->not->toContain('crd-vshare');
 });
@@ -876,7 +853,7 @@ test('the quote takes the note of the selected print, and falls back to another 
     $card = Card::where('tcgdex_id', 'me05-116')->first();
     CollectionItem::query()->update(['notes' => 'The holo one']);
     CollectionItem::create(['collection_id' => DB::table('collections')->value('id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'variant' => 'reverse-holofoil', 'condition' => 'NM', 'quantity' => 1, 'notes' => 'The reverse one']);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 900]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 900]);
 
     expect(RevampHtml::text('crd-quote-text', $this->get('/carlos/me05/116?variant=reverse-holofoil')->getContent()))->toBe('The reverse one')
         ->and(RevampHtml::text('crd-quote-text', $this->get('/carlos/me05/116?variant=holofoil')->getContent()))->toBe('The holo one');
@@ -893,7 +870,7 @@ test('a manual headline price never has a 7-day move', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
     foreach ([7 => 400, 0 => 500] as $ago => $minor) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'normal', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor]);
     }
     app(WeekBaselines::class)->refreshAll();
 
@@ -930,7 +907,7 @@ test('a manual price chart is one continuous step line, however far apart its en
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
     foreach ([25 => 400, 10 => 500, 2 => 500] as $ago => $minor) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor]);
     }
 
     $chart = cardPageOf()->viewData('chart');
@@ -966,7 +943,7 @@ test('a pill with no price, a card priced only before the window and a card neve
     expect(cardPageOf('003')->viewData('marketEmpty'))->toBe('No market price recorded for this card yet.');
 
     // Priced only before the window: 003 gets one row older than the window.
-    CardPriceSnapshot::create(['card_id' => $seed['other']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(CardPriceSnapshot::RECENT_DAYS + 5), 'currency' => 'USD', 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => $seed['other']->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays(CardPriceSnapshot::RECENT_DAYS + 5), 'market_minor' => 300]);
     $old = cardPageOf('003');
     expect($old->viewData('hasMarket'))->toBeFalse()
         ->and($old->viewData('marketEmpty'))->toBe('No market price in the last '.CardPriceSnapshot::RECENT_DAYS.' days.');
@@ -984,9 +961,9 @@ function seedRelatedStrip(): array
     $other->update(['variants' => ['normal' => true, 'reverse' => true]]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $other->id, 'card_tcgdex_id' => 'me05-003', 'variant' => 'reverse-holofoil', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 5000]);
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 900]);
-    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays(7), 'currency' => 'USD', 'market_minor' => 1000]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 5000]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 900]);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays(7), 'market_minor' => 1000]);
     app(WeekBaselines::class)->refreshAll();
 
     return $seed;
@@ -1195,7 +1172,7 @@ test('a manual price is one continuous step line, with no gaps and no dots', fun
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
     foreach ([25 => 400, 10 => 500, 2 => 500] as $ago => $minor) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor]);
     }
 
     $html = $this->get('/carlos/me05/116?range=3m')->assertOk()->getContent();
@@ -1246,7 +1223,7 @@ test('a pill whose latest price is missing shows no price history, even with old
     $page = rangedCardPage([0, 20]);
     $id = $page->instance()->card->id;
     foreach ([10 => 300, 9 => 310, 0 => null] as $ago => $minor) {
-        CardPriceSnapshot::create(['card_id' => $id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays($ago), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor]);
     }
 
     $this->get('/carlos/me05/116?variant=reverse-holofoil')->assertOk()
@@ -1300,8 +1277,8 @@ test('the first move says how many days back its comparison price is, and a card
 test('a read that is not the headline shows its low and no trend, and no move', function () {
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 900]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 700, 'low_minor' => 500, 'trend_minor' => 650]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 900]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 700, 'low_minor' => 500, 'trend_minor' => 650]);
 
     expect($this->get('/carlos/me05/116')->getContent())
         ->toContain('<span class="crd-seg" title="Lowest current listing">low $5.00</span>')
@@ -1311,7 +1288,7 @@ test('a read that is not the headline shows its low and no trend, and no move', 
 
 test('only the headline tag carries the moves, and another read keeps its own low', function () {
     ['card' => $card] = seedMovedHeadline(); // headline: TCGplayer, +$8.00 on the day and +$32.00 on the week
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 700, 'low_minor' => 500]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'reverse-holofoil', 'captured_on' => today(), 'market_minor' => 700, 'low_minor' => 500]);
 
     $html = $this->get('/carlos/me05/116')->getContent();
     $chunk = collect(preg_split('/(?=<div class="crd-htag)/', $html))->first(fn (string $tag) => str_contains($tag, 'low $5.00')) ?? '';
@@ -1441,7 +1418,6 @@ test('the card page shows a placeholder card\'s inferred variants and lists no w
         'raw' => ['variants_detailed' => [['type' => 'normal', 'size' => 'standard', 'variantId' => 'generated']]],
         'inferred_variants' => ['holofoil', 'reverse-holofoil'],
     ]);
-    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 37]);
     ownCopy($seed, 'holofoil');
 
     $component = Livewire::withQueryParams(['variant' => 'holofoil'])

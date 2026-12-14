@@ -55,7 +55,7 @@ test('no sync rows means no sync day', function () {
 test('the sync day is the newest one across all the cards', function () {
     $cards = new Collection([
         marketplaceSyncCard('me05-104', [5 => ['tcgplayer', 1000], 2 => ['tcgplayer', 1100]]),
-        marketplaceSyncCard('me05-105', [3 => ['cardmarket', 900]]),
+        marketplaceSyncCard('me05-105', [3 => ['tcgplayer', 900]]),
         marketplaceSyncCard('me05-106', [6 => ['tcgplayer', 800]]),
     ]);
 

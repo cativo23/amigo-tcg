@@ -32,7 +32,7 @@ function fakePriceEntry(string $variant): PriceEntryData
     return new PriceEntryData(
         source: 'tcgplayer',
         variant: $variant,
-        currency: 'USD',
+
         marketMinor: 1000,
         lowMinor: 900,
         sourceUpdatedAt: null,
