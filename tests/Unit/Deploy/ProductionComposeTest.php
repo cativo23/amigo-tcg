@@ -219,6 +219,6 @@ test('postgres and redis are checked every 30 s, quickly while starting', functi
 
     expect($check['interval'] ?? null)->toBe('30s')
         ->and($check['retries'] ?? null)->toBe(3)
-        ->and(composeDurationSeconds((string) ($check['start_period'] ?? '0s')))->toBeGreaterThan(0)
+        ->and(composeDurationSeconds((string) ($check['start_period'] ?? '0s')))->toBeGreaterThanOrEqual(30)
         ->and(composeDurationSeconds((string) ($check['start_interval'] ?? '30s')))->toBeLessThanOrEqual(2);
 })->with(['postgres', 'redis']);

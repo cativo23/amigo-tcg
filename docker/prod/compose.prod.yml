@@ -203,13 +203,15 @@ services:
     # Every check is an exec the Docker daemon pays for. A dead server is
     # marked unhealthy within about 90 s, which only gates the services that
     # wait on service_healthy; start_interval probes every 2 s while starting
-    # so they are not held back by the 30 s interval.
+    # so they are not held back by the 30 s interval. The first passing probe
+    # ends start_period, so a long one costs nothing and covers a slow start
+    # (crash recovery).
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 60s
       start_interval: 2s
     deploy:
       resources:
@@ -264,7 +266,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 5s
+      start_period: 30s
       start_interval: 1s
     deploy:
       resources:
