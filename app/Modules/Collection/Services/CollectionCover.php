@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  * only has a price from some day on adds a step on that day that no market
  * move caused. The coverage guard hides that start: the line is drawn from the
  * first day on which at least PRICED_SHARE_FLOOR of the cards priced today
- * (in the page's currency) also had a price, and the move is the move of what
+ * also had a price, and the move is the move of what
  * is drawn. The guard only decides where the line starts: a later day that
  * dips below the floor is drawn as it is. It reuses CollectionValueSeries, so
  * the cards, the cap, the cache and today's point are the Activity page's; the
@@ -36,10 +36,9 @@ final class CollectionCover
     public function for(PublicCollection $public, ChartRange $range): CoverData
     {
         $result = $this->series->forPublicCollection($public, $range);
-        $currency = $result['currency'];
 
-        if ($currency === null) {
-            return new CoverData($result['cards'], $result['totals'], null, null, collect(), null, null, null);
+        if ($result['total'] === null) {
+            return new CoverData($result['cards'], null, collect(), null, null, null);
         }
 
         $all = $result['series'];
@@ -50,9 +49,7 @@ final class CollectionCover
 
         return new CoverData(
             cards: $result['cards'],
-            totals: $result['totals'],
-            currency: $currency,
-            totalMinor: $result['totals'][$currency],
+            totalMinor: $result['total'],
             series: $drawn,
             rangeMoveMinor: $drawn->count() >= 2 && $start !== null && $end !== null ? $end['minor'] - $start['minor'] : null,
             linePricedSince: $start !== null && $firstDay !== null && $start['date']->gt($firstDay['date']) ? $start['date'] : null,

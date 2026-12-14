@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * The public collection's total by currency (the cover's headline), cached so a page that does not
+ * The public collection's total in US cents (the cover's headline), cached so a page that does not
  * load the whole collection (the set page, the card page) can still say what share it is, without
  * reading a single price row on a warm read.
  *
@@ -34,18 +34,18 @@ final class CollectionTotal
 
     public function __construct(private readonly Valuation $valuation = new Valuation) {}
 
-    /** @return array<string, int> currency → minor units, USD first; empty when nothing is public or priced */
-    public function for(PublicCollection $public): array
+    /** @return int minor units; 0 when nothing is public or priced */
+    public function for(PublicCollection $public): int
     {
         $key = $this->key($public);
 
         if ($key === null) {
-            return [];
+            return 0;
         }
 
         $cached = Cache::get($key['key']);
 
-        return is_array($cached) ? $cached : $this->build($public, $key['key']);
+        return is_int($cached) ? $cached : $this->build($public, $key['key']);
     }
 
     /**
@@ -53,39 +53,34 @@ final class CollectionTotal
      * collection's capped cards in id order passes them, so they are not loaded a second time.
      *
      * @param  EloquentCollection<int, Card>|null  $cards  `cardsInIdOrder()` capped at MAX_CARDS, price rows not loaded
-     * @return array<string, int>
      */
-    public function refresh(PublicCollection $public, ?EloquentCollection $cards = null): array
+    public function refresh(PublicCollection $public, ?EloquentCollection $cards = null): int
     {
         $key = $this->key($public);
 
-        return $key === null ? [] : $this->build($public, $key['key'], $cards);
+        return $key === null ? 0 : $this->build($public, $key['key'], $cards);
     }
 
     /**
      * @param  EloquentCollection<int, Card>|null  $cards
-     * @return array<string, int>
      */
-    private function build(PublicCollection $public, string $key, ?EloquentCollection $cards = null): array
+    private function build(PublicCollection $public, string $key, ?EloquentCollection $cards = null): int
     {
         $cards ??= $public->cardsInIdOrder()->take(PublicCollection::MAX_CARDS)->get();
         $loader = app(DecidingPriceRows::class);
-        $totals = [];
+        $total = 0;
 
         foreach ($cards->chunk(self::CHUNK) as $chunk) {
             $batch = $loader->loadOnto(new EloquentCollection($chunk->all()));
 
-            foreach ($this->valuation->totalsByCurrency($batch) as $currency => $minor) {
-                $totals[$currency] = ($totals[$currency] ?? 0) + $minor;
-            }
+            $total += $this->valuation->total($batch);
 
             $batch->each(fn (Card $card) => $card->unsetRelation('priceSnapshots'));
         }
 
-        $totals = Valuation::order($totals);
-        Cache::put($key, $totals, self::TTL_SECONDS);
+        Cache::put($key, $total, self::TTL_SECONDS);
 
-        return $totals;
+        return $total;
     }
 
     /** @return array{key: string}|null null when the user has no public collection */
@@ -104,6 +99,6 @@ final class CollectionTotal
             ->first();
         $fingerprint = sha1(json_encode([$public->collectionIds()->sort()->values()->all(), $copies], JSON_THROW_ON_ERROR));
 
-        return ['key' => "collection-total:v1:{$public->user->id}:".today()->toDateString().":{$version}:{$fingerprint}"];
+        return ['key' => "collection-total:v2:{$public->user->id}:".today()->toDateString().":{$version}:{$fingerprint}"];
     }
 }

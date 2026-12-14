@@ -375,7 +375,7 @@ test('the value chart\'s last point equals the headline total on a long range', 
 
     $page = Livewire::withQueryParams(['range' => '6m'])->test(Activity::class, ['username' => 'carlos']);
 
-    expect($page->viewData('series')->last()['minor'])->toBe($page->viewData('totals')['USD']);
+    expect($page->viewData('series')->last()['minor'])->toBe($page->viewData('total'));
 });
 
 test('an unknown or array range opens one month with a 200', function () {
@@ -453,7 +453,7 @@ test('two days of history chart on every range', function (string $range) {
     expect($page->viewData('series')->count())->toBeGreaterThanOrEqual(2);
 })->with(['1m', '3m', '6m', '1y']);
 
-test('the series is not built when there is no priced currency', function () {
+test('the series is not built when no card is priced', function () {
     ownedCardPricedDaysAgo([]);
 
     $queries = [];
@@ -1041,7 +1041,7 @@ test('small additions of a day collapse into one row that says how many, where, 
 
 test('a group opens with show all and closes again, and lists every member', function () {
     activitySmallAdditions(4, 30);
-    $key = today()->toDateString().'|USD';
+    $key = today()->toDateString();
 
     $page = Livewire::test(Activity::class, ['username' => 'carlos'])
         ->assertSee('Show all')
@@ -1061,6 +1061,17 @@ test('toggleGroup ignores anything that is not a group key', function () {
         ->call('toggleGroup', ['2026-01-01|USD'])
         ->call('toggleGroup', 'not a key')
         ->call('toggleGroup', 7);
+
+    expect($page->get('openGroups'))->toBe([]);
+});
+
+test('a group key from a page rendered before prices were all in dollars is ignored, not an error', function () {
+    activitySmallAdditions(3, 30);
+
+    $page = Livewire::test(Activity::class, ['username' => 'carlos'])
+        ->call('toggleGroup', today()->toDateString().'|USD')
+        ->assertHasNoErrors()
+        ->assertSee('Show all');
 
     expect($page->get('openGroups'))->toBe([]);
 });

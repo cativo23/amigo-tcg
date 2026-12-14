@@ -888,7 +888,7 @@ test('a price tcgcsv fills is the one the next gallery render shows', function (
     tcgcsvLog();
     $card = gapFixture();
     $username = ShownPrices::ownPublicly($card, 'holofoil:cosmos');
-    $before = ShownPrices::totals($username);
+    $before = ShownPrices::total($username);
     Http::fake([
         'tcgcsv.com/last-updated.txt' => Http::sequence()->push('2026-10-08T20:05:57+0000')->push('2026-10-08T21:05:57+0000'),
         'tcgcsv.com/tcgplayer/3/2374/prices' => Http::sequence()
@@ -898,13 +898,13 @@ test('a price tcgcsv fills is the one the next gallery render shows', function (
     ]);
 
     runTcgcsvSync();
-    $filled = ShownPrices::totals($username);
+    $filled = ShownPrices::total($username);
     runTcgcsvSync();
 
     // Before the fill the print has only a Cardmarket row, which prices nothing.
-    expect($before)->toBe([])
-        ->and($filled)->toBe(['USD' => 129])
-        ->and(ShownPrices::totals($username))->toBe(['USD' => 135]);
+    expect($before)->toBe(0)
+        ->and($filled)->toBe(129)
+        ->and(ShownPrices::total($username))->toBe(135);
 });
 
 /**

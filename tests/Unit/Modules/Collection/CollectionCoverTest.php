@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * days ago the card was first priced (null: never priced), and the price holds
  * from then on. Returns the user.
  *
- * @param  list<array{from: ?int, price?: int, currency?: string, later?: array{0: int, 1: int}}>  $cards  `later` is a second row: days ago and price
+ * @param  list<array{from: ?int, price?: int, later?: array{0: int, 1: int}}>  $cards  `later` is a second row: days ago and price
  */
 function coverCollection(array $cards): User
 {
@@ -46,7 +46,7 @@ function coverCollection(array $cards): User
         foreach ($rows as [$daysAgo, $price]) {
             DB::table('card_price_snapshots')->insert([
                 'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => $spec['currency'] ?? 'USD',
+                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD',
                 'market_minor' => $price, 'created_at' => $now, 'updated_at' => $now,
             ]);
         }
@@ -109,14 +109,6 @@ test('a card that was never priced does not keep the line hidden', function () {
         ->and($cover->series->every(fn (array $p) => $p['minor'] === 1000 && $p['priced'] === 10))->toBeTrue();
 });
 
-test('a card priced only in another currency does not count against the line', function () {
-    $cover = coverFor(coverCollection([...array_fill(0, 10, ['from' => 10]), ...array_fill(0, 4, ['from' => 10, 'currency' => 'EUR'])]));
-
-    expect($cover->currency)->toBe('USD')
-        ->and($cover->totalMinor)->toBe(1000)
-        ->and($cover->linePricedSince)->toBeNull();
-});
-
 test('it labels the move collection value', function () {
     expect(CollectionCover::MOVE_LABEL)->toBe('collection value');
 });
@@ -124,8 +116,7 @@ test('it labels the move collection value', function () {
 test('it returns no cover values when no card is priced', function () {
     $cover = coverFor(coverCollection(array_fill(0, 3, ['from' => null])));
 
-    expect($cover->currency)->toBeNull()
-        ->and($cover->totalMinor)->toBeNull()
+    expect($cover->totalMinor)->toBeNull()
         ->and($cover->series)->toHaveCount(0)
         ->and($cover->rangeMoveMinor)->toBeNull()
         ->and($cover->linePricedSince)->toBeNull()
@@ -138,8 +129,7 @@ test('it returns no cover values for a collection with no cards', function () {
 
     $cover = coverFor($user);
 
-    expect($cover->currency)->toBeNull()
-        ->and($cover->totalMinor)->toBeNull()
+    expect($cover->totalMinor)->toBeNull()
         ->and($cover->cards)->toHaveCount(0);
 });
 
@@ -214,25 +204,6 @@ test('every point of the stored series carries how many cards were priced that d
 
     expect($series->first()['priced'])->toBe(8)
         ->and($series->last()['priced'])->toBe(19);
-});
-
-it('carries every currency total of the page, the primary one first', function () {
-    $user = coverCollection([
-        ['from' => 3, 'price' => 500],
-        ['from' => 3, 'price' => 700, 'currency' => 'EUR'],
-    ]);
-
-    $cover = coverFor($user);
-
-    expect($cover->totals)->toBe(['USD' => 500, 'EUR' => 700])
-        ->and($cover->currency)->toBe('USD');
-});
-
-it('carries the totals even when nothing is priced', function () {
-    $cover = coverFor(coverCollection([['from' => null]]));
-
-    expect($cover->totals)->toBe([])
-        ->and($cover->currency)->toBeNull();
 });
 
 test('the cover is dated by the newest priced marketplace day, as the start of that day', function () {

@@ -2,8 +2,7 @@
 @use('App\Support\Money')
 
 @php
-    $headCurrency = $cover->currency;
-    $otherTotals = collect(array_filter($totals))->except($headCurrency);
+    $hasValue = $cover->totalMinor !== null;
     // The tab that takes the roving tab stop: the selected set, or All when the URL names a set the collector has none of.
     $tabStop = $sets->contains('tcgdex_id', $setFilter) ? $setFilter : '';
     $activeSet = $setFilter === '' ? null : $sets->firstWhere('tcgdex_id', $setFilter);
@@ -22,11 +21,9 @@
         </div>
         @unless ($collectionIsEmpty)
             <p class="col-summary"><span class="col-mono">{{ $collectionTotal }}</span> {{ Str::plural('card', $collectionTotal) }} <span class="col-sep" aria-hidden="true">·</span> <span class="col-mono">{{ $sets->count() }}</span> {{ Str::plural('set', $sets->count()) }}</p>
-            @if ($headCurrency)
+            @if ($hasValue)
                 <x-revamp.cover :cover="$cover" :chart="$chart" />
-            @endif
-            @if ($headCurrency || $otherTotals->isNotEmpty())
-                <p class="col-note">@if ($headCurrency)Approx. TCGplayer market prices.@endif @foreach ($otherTotals as $currency => $minor)Also {{ Money::format($minor, $currency) }} priced in {{ $currency }}, not added to the total. @endforeach @if ($movers['omitted'] > 0){{ $movers['omitted'] }} {{ Str::plural('card', $movers['omitted']) }} priced in another currency {{ $movers['omitted'] === 1 ? 'is' : 'are' }} left out of Top cards and the movers.@endif</p>
+                <p class="col-note">Approx. TCGplayer market prices.</p>
             @endif
             @if ($movers['drops'] !== [] || $movers['rises'] !== [])
                 <x-revamp.week-strip :drop="$movers['drops'][0] ?? null" :rise="$movers['rises'][0] ?? null" :username="$targetUser->username" />

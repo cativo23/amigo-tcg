@@ -1671,11 +1671,11 @@ test('a manual price set in the editor is the one the next gallery render shows'
     $editor = Livewire::test(CardEditor::class)->call('openCardEditor', $card->id);
 
     $editor->set('editingRows.0.manual_price', '0.70')->call('saveManualPrice', 0);
-    $first = ShownPrices::totals($username);
+    $first = ShownPrices::total($username);
     $editor->set('editingRows.0.manual_price', '0.75')->call('saveManualPrice', 0);
 
-    expect($first)->toBe(['USD' => 70])
-        ->and(ShownPrices::totals($username))->toBe(['USD' => 75]);
+    expect($first)->toBe(70)
+        ->and(ShownPrices::total($username))->toBe(75);
 });
 
 test('the editor offers a placeholder card\'s inferred variants instead of its single normal', function () {

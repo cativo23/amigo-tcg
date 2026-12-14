@@ -17,10 +17,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The collection's value over a chart range, one point per sampled day,
- * in one currency. Each owned copy is priced from its own variant as of
+ * The collection's value over a chart range, one point per sampled day, in
+ * US dollars. Each owned copy is priced from its own variant as of
  * that day by the same summation the headline uses
- * (Valuation::totalsByCurrencyOver()), from the same window the headline
+ * (Valuation::totalAndPricedOver()), from the same window the headline
  * reads — RECENT_DAYS back from the day, plus manual prices — so the
  * last point, today, is the headline figure.
  *
@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Even so, a year of history costs seconds on a large collection, and the
  * collection page is public, so every visit would pay it. The finished
- * series is cached for the day, per range and currency. Past days never
+ * series is cached for the day, per range. Past days never
  * change: every price write is stamped with today, so a price written
  * today cannot move a point already computed for an earlier day, and the
  * key does not carry the price data at all. It carries what is left to
@@ -62,7 +62,7 @@ use Illuminate\Support\Facades\Log;
 final class CollectionValueSeries
 {
     /** Bump when the series' calculation changes, so a deploy doesn't serve a series the old code computed. */
-    private const CACHE_VERSION = 6;
+    private const CACHE_VERSION = 7;
 
     /** How many cards warm() loads price rows for at a time. */
     public const WARM_CHUNK = CollectionTotal::CHUNK;
@@ -87,14 +87,13 @@ final class CollectionValueSeries
      * What an anonymous visitor to the Activity page gets for a user: the
      * public collection's cards (capped at PublicCollection::MAX_CARDS) with
      * the price rows that decide their current prices (see DecidingPriceRows),
-     * their totals, the primary currency (see primaryCurrency()), and that currency's value
-     * series and earliest priced day over the range. The page calls this;
+     * their total (null when no card is priced), and the value series and earliest priced day over the
+     * range. The page calls this;
      * warm() fills the same cache keys.
      *
      * @return array{
      *     cards: EloquentCollection<int, Card>,
-     *     totals: array<string, int>,
-     *     currency: ?string,
+     *     total: ?int,
      *     series: Collection<int, array{date: CarbonImmutable, minor: int, priced: int}>,
      *     earliest: ?CarbonImmutable,
      *     cached: bool,
@@ -103,15 +102,14 @@ final class CollectionValueSeries
     public function forPublicCollection(PublicCollection $public, ChartRange $range): array
     {
         $cards = app(DecidingPriceRows::class)->loadOnto($public->cardsInIdOrder()->take(PublicCollection::MAX_CARDS)->get());
-        ['totals' => $totals, 'priced' => $priced] = $this->valuation->totalsAndPriced($cards);
-        $currency = $this->primaryCurrency($totals);
+        ['total' => $total, 'priced' => $priced] = $this->valuation->totalAndPriced($cards);
 
-        if ($currency === null) {
-            return ['cards' => $cards, 'totals' => $totals, 'currency' => null, 'series' => collect(), 'earliest' => null, 'cached' => true];
+        if ($priced === 0) {
+            return ['cards' => $cards, 'total' => null, 'series' => collect(), 'earliest' => null, 'cached' => true];
         }
 
         $started = hrtime(true);
-        [$series, $cached] = $this->cachedSeries($cards, $currency, $range);
+        [$series, $cached] = $this->cachedSeries($cards, $range);
 
         // A visitor waited for the rebuild: the warm jobs are meant to make this rare, and
         // production logs warnings and above, so this is how it shows up.
@@ -127,9 +125,8 @@ final class CollectionValueSeries
 
         return [
             'cards' => $cards,
-            'totals' => $totals,
-            'currency' => $currency,
-            'series' => $this->withTodayAt($series, $totals[$currency], $priced[$currency]),
+            'total' => $total,
+            'series' => $this->withTodayAt($series, $total, $priced),
             // The series asked for it already; this reads the same answer.
             'earliest' => $this->earliestDay($cards),
             'cached' => $cached,
@@ -174,41 +171,27 @@ final class CollectionValueSeries
     {
         $cards = $public->cardsInIdOrder()->take(PublicCollection::MAX_CARDS)->get();
         // The total is stored for the pages that do not load the whole collection (see CollectionTotal).
-        $totals = (new CollectionTotal($this->valuation))->refresh($public, $cards);
-
-        $currency = $this->primaryCurrency($totals);
+        $total = (new CollectionTotal($this->valuation))->refresh($public, $cards);
         $counts = ['computed' => 0, 'warm' => 0];
 
-        if ($currency === null) {
+        if ($total === 0) {
             return $counts;
         }
 
         foreach ($ranges as $range) {
-            $counts[$this->cachedSeries($cards, $currency, $range)[1] ? 'warm' : 'computed']++;
+            $counts[$this->cachedSeries($cards, $range)[1] ? 'warm' : 'computed']++;
         }
 
         return $counts;
     }
 
     /**
-     * The currency the page charts: the first of the totals as
-     * Valuation::order() sorts them (USD, otherwise the currency that
-     * came first).
-     *
-     * @param  array<string, int>  $totals  ordered by Valuation::order()
-     */
-    private function primaryCurrency(array $totals): ?string
-    {
-        return array_key_first($totals);
-    }
-
-    /**
      * @param  Collection<int, Card>  $cards  owned cards, collectionItems loaded
      * @return Collection<int, array{date: CarbonImmutable, minor: int, priced: int}>
      */
-    public function for(Collection $cards, string $currency, ChartRange $range): Collection
+    public function for(Collection $cards, ChartRange $range): Collection
     {
-        return $this->cachedSeries($cards, $currency, $range)[0];
+        return $this->cachedSeries($cards, $range)[0];
     }
 
     /**
@@ -218,14 +201,14 @@ final class CollectionValueSeries
      * @param  Collection<int, Card>  $cards
      * @return array{0: Collection<int, array{date: CarbonImmutable, minor: int, priced: int}>, 1: bool}
      */
-    private function cachedSeries(Collection $cards, string $currency, ChartRange $range): array
+    private function cachedSeries(Collection $cards, ChartRange $range): array
     {
         if ($cards->isEmpty()) {
             return [collect(), true];
         }
 
         $today = CarbonImmutable::today()->toDateString();
-        $key = 'collection-value-series:v'.self::CACHE_VERSION.":{$range->value}:{$currency}:{$today}:{$this->fingerprint($cards)}:".app(PriceHistoryEpoch::class)->current();
+        $key = 'collection-value-series:v'.self::CACHE_VERSION.":{$range->value}:{$today}:{$this->fingerprint($cards)}:".app(PriceHistoryEpoch::class)->current();
         $cached = Cache::get($key);
 
         if (is_array($cached)) {
@@ -240,12 +223,12 @@ final class CollectionValueSeries
             )), true];
         }
 
-        $series = $this->build($cards, $currency, $range);
+        $series = $this->build($cards, $range);
 
         // Nothing priced yet: there is no series to keep, and the first
         // price that arrives must not wait for midnight to show. Only for()
-        // callers get here: the page and warm() chart a currency, and a
-        // currency exists only once some card is priced.
+        // callers get here: the page and warm() chart a collection only
+        // once some card is priced.
         if ($this->earliestDay($cards) === null) {
             return [$series, false];
         }
@@ -264,7 +247,7 @@ final class CollectionValueSeries
      * @param  Collection<int, Card>  $cards
      * @return Collection<int, array{date: CarbonImmutable, minor: int, priced: int}>
      */
-    private function build(Collection $cards, string $currency, ChartRange $range): Collection
+    private function build(Collection $cards, ChartRange $range): Collection
     {
         $earliest = $this->earliestDay($cards);
 
@@ -280,7 +263,7 @@ final class CollectionValueSeries
 
         $groups = json_encode($this->groupsOf($cards), JSON_THROW_ON_ERROR);
 
-        return collect($days)->map(function (CarbonImmutable $day) use ($cards, $groups, $currency): array {
+        return collect($days)->map(function (CarbonImmutable $day) use ($cards, $groups): array {
             $key = $day->toDateString();
             $byCard = $this->rowsOn($groups, $day)->groupBy('card_id');
             // Each day sees only its own rows: a row kept for an earlier
@@ -289,14 +272,14 @@ final class CollectionValueSeries
                 'priceSnapshots',
                 new EloquentCollection($byCard->get($card->id, collect())->all()),
             ));
-            $over = $this->valuation->totalsAndPricedOver($dayCards, [$day]);
+            $over = $this->valuation->totalAndPricedOver($dayCards, [$day]);
 
-            return ['date' => $day, 'minor' => $over['totals'][$key][$currency] ?? 0, 'priced' => $over['priced'][$key][$currency] ?? 0];
+            return ['date' => $day, 'minor' => $over['totals'][$key] ?? 0, 'priced' => $over['priced'][$key] ?? 0];
         })->values();
     }
 
     /**
-     * What the series depends on besides the day, range, currency and
+     * What the series depends on besides the day, range and
      * history epoch: the owned prints, as what the valuation reads from them.
      * Per print (card and variant, a NULL variant kept apart from an empty
      * one and from 'normal' because it takes the card-level chain), the sum
@@ -324,8 +307,8 @@ final class CollectionValueSeries
 
     /**
      * The first day any of the cards has a priced row, so the chart never
-     * opens on zeros from rows that carry no price. Rows in any currency
-     * count, as the headline's history does.
+     * opens on zeros from rows that carry no price. Any priced row counts,
+     * as the headline's history does.
      *
      * @param  Collection<int, Card>  $cards
      */

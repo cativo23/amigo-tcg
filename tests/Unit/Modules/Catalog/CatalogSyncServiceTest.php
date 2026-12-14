@@ -399,12 +399,12 @@ test('a re-synced tcgdex price is the one the next gallery render shows', functi
     ));
     $service = new CatalogSyncService($provider);
     $username = ShownPrices::ownPublicly($service->syncCard('me05-116'), 'holofoil');
-    $before = ShownPrices::totals($username);
+    $before = ShownPrices::total($username);
 
     $service->syncCard('me05-116');
 
-    expect($before)->toBe(['USD' => 19524])
-        ->and(ShownPrices::totals($username))->toBe(['USD' => 20100]);
+    expect($before)->toBe(19524)
+        ->and(ShownPrices::total($username))->toBe(20100);
 });
 
 const SYNC_FALLBACK_BUILD = '2026-10-21T20:05:22+00:00';
@@ -591,7 +591,7 @@ test('after a sync that holds the TCGplayer row back, the collection still shows
     $synced = syncDarkrai([cardmarketEntry(21322)], keptFor($card));
     $username = ShownPrices::ownPublicly($synced, 'holofoil');
 
-    expect(ShownPrices::totals($username))->toBe(['USD' => 14207]);
+    expect(ShownPrices::total($username))->toBe(14207);
 });
 
 test('a deck exclusive normal print tcgdex never prices on TCGplayer gets no row of its own, and the collection shows last evening\'s tcgcsv price', function () {
@@ -616,7 +616,7 @@ test('a deck exclusive normal print tcgdex never prices on TCGplayer gets no row
     $synced = (new CatalogSyncService($provider, null, $store))->syncCard('me05-062');
 
     expect(CardPriceSnapshot::where('card_id', $card->id)->where('source', 'tcgplayer')->where('captured_on', CarbonImmutable::today()->toDateString())->count())->toBe(0);
-    expect(ShownPrices::totals(ShownPrices::ownPublicly($synced, 'normal')))->toBe(['USD' => 122]);
+    expect(ShownPrices::total(ShownPrices::ownPublicly($synced, 'normal')))->toBe(122);
 });
 
 test('before the evening run the print\'s movement is yesterday\'s real one, not zero', function () {

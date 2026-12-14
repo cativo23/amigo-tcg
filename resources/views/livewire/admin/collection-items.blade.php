@@ -133,9 +133,7 @@
                         </td>
                         <td class="p-3 mono" data-label="Total value">
                             @if ($group->totalValueMinor !== null)
-                                {{ \App\Support\Money::format($group->totalValueMinor, $group->totalValueCurrency) }}
-                            @elseif ($group->hasMixedCurrencyPricing)
-                                <span title="This card's variants are priced in different currencies — no single total shown">Mixed currencies</span>
+                                {{ \App\Support\Money::format($group->totalValueMinor) }}
                             @else
                                 <span title="No price data synced for this card/variant yet">—</span>
                             @endif

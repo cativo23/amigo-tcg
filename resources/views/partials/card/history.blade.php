@@ -20,7 +20,7 @@
         $readings = $chart !== null ? array_map(fn (array $p): array => [
             'x' => round($p['x'] / PriceChart::WIDTH * 100, 2),
             'y' => round($p['y'] / PriceChart::HEIGHT * 100, 2),
-            'read' => DayLabel::of(CarbonImmutable::parse($p['day'])).' · '.Money::format($p['minor'], $last->currency),
+            'read' => DayLabel::of(CarbonImmutable::parse($p['day'])).' · '.Money::format($p['minor']),
         ], $chart->points) : [];
     @endphp
     <section class="crd-history" aria-labelledby="crd-ph-h">
@@ -35,7 +35,7 @@
                 <div>
                     <h2 class="crd-ch-k" id="crd-ph-h">Price history · {{ $chartRange->label() }}</h2>
                     @if ($chart !== null)
-                        <p class="crd-ch-v">{{ Money::format($last->market_minor, $last->currency) }} <small class="crd-ch-move price-move price-move--{{ $rangeMove > 0 ? 'up' : ($rangeMove < 0 ? 'down' : 'flat') }}">{{ trim(Money::glyph($rangeMove).' '.Money::move($rangeMove, $last->currency)) }} since {{ DayLabel::of($first->captured_on) }}</small></p>
+                        <p class="crd-ch-v">{{ Money::format($last->market_minor) }} <small class="crd-ch-move price-move price-move--{{ $rangeMove > 0 ? 'up' : ($rangeMove < 0 ? 'down' : 'flat') }}">{{ trim(Money::glyph($rangeMove).' '.Money::move($rangeMove)) }} since {{ DayLabel::of($first->captured_on) }}</small></p>
                     @endif
                 </div>
                 <p class="crd-ch-read crd-mono" data-crd-chart-read aria-hidden="true"></p>
@@ -44,7 +44,7 @@
                 @php
                     $end = $chart->points[count($chart->points) - 1];
                     $chartLabel = 'Market price of '.$card->name.($switcher ? ' ('.$selected['label'].')' : '').' over '.$chartRange->label()
-                        .', from '.Money::format($first->market_minor, $first->currency).' to '.Money::format($last->market_minor, $last->currency);
+                        .', from '.Money::format($first->market_minor).' to '.Money::format($last->market_minor);
                     // The slider rests on the newest day; its value text is the same words card.js writes for a reading.
                     $lastIndex = count($readings) - 1;
                     $restText = $readings[$lastIndex]['read'];
@@ -73,8 +73,8 @@
                         <span @class(['crd-end', 'crd-end--up' => $rangeMove > 0, 'chart--down' => $rangeMove < 0]) style="left: {{ $pct($end['x'], PriceChart::WIDTH) }}; top: {{ $pct($end['y'], PriceChart::HEIGHT) }}" aria-hidden="true"></span>
                         <span class="crd-cross" data-crd-cross aria-hidden="true"></span>
                         <span class="crd-hover-dot" data-crd-hover-dot aria-hidden="true"></span>
-                        <span class="crd-ylab crd-mono" style="top: {{ $pct($chart->highY, PriceChart::HEIGHT) }}" aria-hidden="true">{{ Money::format($chart->high, $last->currency) }}</span>
-                        <span class="crd-ylab crd-mono" style="top: {{ $pct($chart->lowY, PriceChart::HEIGHT) }}" aria-hidden="true">{{ Money::format($chart->low, $last->currency) }}</span>
+                        <span class="crd-ylab crd-mono" style="top: {{ $pct($chart->highY, PriceChart::HEIGHT) }}" aria-hidden="true">{{ Money::format($chart->high) }}</span>
+                        <span class="crd-ylab crd-mono" style="top: {{ $pct($chart->lowY, PriceChart::HEIGHT) }}" aria-hidden="true">{{ Money::format($chart->low) }}</span>
                         <span class="crd-xlab crd-mono" aria-hidden="true">{{ DayLabel::of($first->captured_on) }}</span>
                         <span class="crd-xlab crd-xlab--end crd-mono" aria-hidden="true">{{ DayLabel::of($last->captured_on) }}</span>
                     </div>

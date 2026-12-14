@@ -80,7 +80,7 @@ final class CollectionCsvExporter
             (string) $item->quantity,
             (string) $item->notes,
             $snapshot?->market_minor !== null ? number_format($snapshot->market_minor / 100, 2, '.', '') : '',
-            (string) $snapshot?->currency,
+            $snapshot === null ? '' : 'USD',
             (string) $snapshot?->captured_on?->toDateString(),
         ]);
     }

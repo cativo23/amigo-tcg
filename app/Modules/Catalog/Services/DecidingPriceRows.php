@@ -36,10 +36,10 @@ use Illuminate\Support\Facades\DB;
  * The relation then answers current-price questions only, exactly as the
  * whole window would: resolve(), resolveForVariant(),
  * hasCurrentMarketPrice(), deltaFor() / resolveDelta(), Valuation's
- * totalsByCurrency(), cardTotal(), headlineSnapshot() and missingTotals(), and
+ * total(), cardTotal(), headlineSnapshot() and missingTotal(), and
  * the newest priced marketplace day and its origins. It does NOT answer as-of or
  * history questions (resolveForVariantAsOf(), resolveAsOf(),
- * totalsByCurrencyAsOf(), resolveForVariantOnDays(),
+ * totalAsOf(), resolveForVariantOnDays(),
  * distinctSnapshotDates()): those need the rows this drops. historyIn()
  * reads the database and is unaffected. weekDeltaFor() answers only through
  * the joined baseline columns below: a relation loaded some other way (a

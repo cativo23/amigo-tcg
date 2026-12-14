@@ -32,9 +32,10 @@ test('totals are multiplied by owned quantity, and a card priced only by Cardmar
 
     $cards = (new DecidingPriceRows)->loadOnto(PublicCollection::for($user)->cardsInIdOrder()->get());
 
-    $totals = (new Valuation)->totalsByCurrency($cards);
+    $valuation = new Valuation;
 
-    expect($totals)->toBe(['USD' => 3000]);
+    expect($valuation->total($cards))->toBe(3000)
+        ->and($valuation->totalAndPriced($cards))->toBe(['total' => 3000, 'priced' => 1]);
 });
 
 test('cardTotal values each owned copy at its OWN variant\'s price, not one blanket card price times total quantity', function () {
@@ -59,7 +60,7 @@ test('cardTotal values each owned copy at its OWN variant\'s price, not one blan
     $total = (new Valuation)->cardTotal($inkay);
 
     // 2 × $0.11 (normal) + 1 × $0.45 (reverse-holofoil) = $0.67, never 3 × either single price.
-    expect($total)->toBe(['USD' => 67]);
+    expect($total)->toBe(67);
 });
 
 test('cardTotal falls back to the default priority chain for items with no assigned variant', function () {
@@ -73,7 +74,7 @@ test('cardTotal falls back to the default priority chain for items with no assig
 
     $card->load('priceSnapshots', 'collectionItems');
 
-    expect((new Valuation)->cardTotal($card))->toBe(['USD' => 2000]);
+    expect((new Valuation)->cardTotal($card))->toBe(2000);
 });
 
 test('headlineSnapshot shows the priciest owned variant, not whichever the default chain would pick', function () {
@@ -219,14 +220,14 @@ test('sets are annotated with distinct owned cards, not item rows', function () 
         ->and($annotated->real_card_count)->toBe(1);
 });
 
-test('totals over a run of days match totalsByCurrencyAsOf day by day, on any price history', function () {
+test('totals over a run of days match totalAsOf day by day, on any price history', function () {
     // Randomised but seeded: gaps between days, several sources and
     // variants on one day (the tie-breaking case), missing market prices,
     // copies with no variant yet. The many-days method exists only to be
     // faster; any difference from asking day by day is a bug.
     mt_srand(20261005);
     $variants = [null, 'normal', 'holofoil', 'reverse-holofoil', 'default'];
-    $sources = [['tcgplayer', 'USD'], ['cardmarket', 'EUR']];
+    $sources = ['tcgplayer', 'manual'];
 
     $cards = collect(range(1, 40))->map(function (int $id) use ($variants, $sources) {
         $card = (new Card)->forceFill(['id' => $id]);
@@ -237,12 +238,11 @@ test('totals over a run of days match totalsByCurrencyAsOf day by day, on any pr
                 continue;
             }
             foreach (range(1, mt_rand(1, 4)) as $_) {
-                [$source, $currency] = $sources[mt_rand(0, 1)];
+                $source = $sources[mt_rand(0, 1)];
                 $snapshots->push(new CardPriceSnapshot([
                     'source' => $source,
                     'variant' => $variants[mt_rand(1, 4)],
                     'captured_on' => today()->subDays($daysAgo),
-                    'currency' => $currency,
                     'market_minor' => mt_rand(0, 5) === 0 ? null : mt_rand(1, 50000),
                 ]));
             }
@@ -259,12 +259,16 @@ test('totals over a run of days match totalsByCurrencyAsOf day by day, on any pr
     $days = collect(range(25, 0))->map(fn (int $daysAgo) => today()->subDays($daysAgo));
     $valuation = new Valuation;
 
-    $expected = $days->mapWithKeys(fn ($day) => [$day->toDateString() => $valuation->totalsByCurrencyAsOf($cards, $day)])->all();
+    $expected = $days->mapWithKeys(fn ($day) => [$day->toDateString() => $valuation->totalAsOf($cards, $day)])->all();
 
-    expect($valuation->totalsByCurrencyOver($cards, $days))->toBe($expected);
+    expect($valuation->totalOver($cards, $days))->toBe($expected);
+
+    $priced = $valuation->totalAndPricedOver($cards, $days);
+    expect($priced['totals'])->toBe($expected)
+        ->and(array_keys($priced['priced']))->toBe(array_keys($expected));
 });
 
-test('missingTotals sums one copy of each card at its card-level price, and counts the priced cards', function () {
+test('missingTotal sums one copy of each card at its card-level price, and counts the priced cards', function () {
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = fn (string $n, string $name) => Card::create(['tcgdex_id' => "me05-$n", 'set_id' => $set->id, 'local_id' => $n, 'name' => $name]);
     $eur = $card('003', 'Fomantis');
@@ -283,6 +287,6 @@ test('missingTotals sums one copy of each card at its card-level price, and coun
     $cards = (new DecidingPriceRows)->loadOnto(Card::with('collectionItems')->orderBy('local_id')->get());
 
     // Fomantis has only a Cardmarket row: it is neither summed nor counted as priced.
-    expect((new Valuation)->missingTotals($cards))->toBe(['totals' => ['USD' => 5188], 'priced' => ['USD' => 3]])
-        ->and((new Valuation)->missingTotals([]))->toBe(['totals' => [], 'priced' => []]);
+    expect((new Valuation)->missingTotal($cards))->toBe(['total' => 5188, 'priced' => 3])
+        ->and((new Valuation)->missingTotal([]))->toBe(['total' => 0, 'priced' => 0]);
 });

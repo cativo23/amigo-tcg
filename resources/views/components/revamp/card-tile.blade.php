@@ -31,15 +31,14 @@
     $tier = $graded ? 'standard' : Rarity::tier($card->rarity);
     $abbreviation = Rarity::abbreviate($card->rarity);
     $priced = $snapshot !== null && $snapshot->market_minor !== null;
-    $currency = $priced ? $snapshot->currency : null;
     $move = null;
     if ($priced && $weekDelta !== null) {
         $d = $weekDelta->deltaMinor;
         $move = [
             'direction' => $d > 0 ? 'up' : ($d < 0 ? 'down' : 'flat'),
-            'text' => trim(Money::glyph($d).' '.Money::move($d, $currency)).' · 7d',
-            'spoken' => $d > 0 ? 'up '.Money::format($d, $currency).' in 7 days'
-                : ($d < 0 ? 'down '.Money::format(-$d, $currency).' in 7 days' : 'unchanged in 7 days'),
+            'text' => trim(Money::glyph($d).' '.Money::move($d)).' · 7d',
+            'spoken' => $d > 0 ? 'up '.Money::format($d).' in 7 days'
+                : ($d < 0 ? 'down '.Money::format(-$d).' in 7 days' : 'unchanged in 7 days'),
         ];
     }
     $number = $inSet ? '#'.$card->local_id : ($card->set?->abbreviation ? $card->set->abbreviation.' ' : '').$card->local_id;
@@ -53,7 +52,7 @@
     if ($stamps->isNotEmpty()) {
         $parts[] = $stamps->implode(', ');
     }
-    $parts[] = $priced ? Money::format($snapshot->market_minor, $currency) : 'no price';
+    $parts[] = $priced ? Money::format($snapshot->market_minor) : 'no price';
     if ($move) {
         $parts[] = $move['spoken'];
     }
@@ -82,7 +81,7 @@
         <span class="col-tag" aria-hidden="true">
             <span class="col-tag-face">
                 @if ($priced)
-                    <span class="col-price">{{ Money::format($snapshot->market_minor, $currency) }}</span>
+                    <span class="col-price">{{ Money::format($snapshot->market_minor) }}</span>
                     @if ($move)
                         <span class="col-delta price-move price-move--{{ $move['direction'] }}">{{ $move['text'] }}</span>
                     @endif

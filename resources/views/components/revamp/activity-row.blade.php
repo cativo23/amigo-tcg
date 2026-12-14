@@ -22,13 +22,13 @@
             <p class="act-rt">@if ($href)<a href="{{ $href }}">{{ $card->name }} <span class="act-mono">#{{ $card->local_id }}</span></a>@else{{ $card->name }} <span class="act-mono">#{{ $card->local_id }}</span>@endif <span class="act-verb">{{ $up ? 'went up' : 'went down' }}</span></p>
             <p class="act-rs">{{ Rarity::label($card->rarity) ?: 'Card' }} · {{ $card->set?->name }} · {{ $delta->latest->sourceLabel() }}</p>
         </div>
-        <p class="act-amt {{ $up ? 'act-amt--up' : 'act-amt--down' }}">{{ trim(Money::glyph($delta->deltaMinor).' '.Money::move($delta->deltaMinor, $delta->latest->currency)) }} <small>now {{ Money::format($delta->latest->market_minor, $delta->latest->currency) }}</small></p>
+        <p class="act-amt {{ $up ? 'act-amt--up' : 'act-amt--down' }}">{{ trim(Money::glyph($delta->deltaMinor).' '.Money::move($delta->deltaMinor)) }} <small>now {{ Money::format($delta->latest->market_minor) }}</small></p>
     @else
         @php $item = $entry['item']; $snapshot = $entry['snapshot']; @endphp
         <div class="act-body">
             <p class="act-rt"><span class="act-verb">Added</span> @if ($href)<a href="{{ $href }}">{{ $card->name }}</a>@else{{ $card?->name ?? 'a card' }}@endif @if ($item->quantity > 1)<span class="act-mono">×{{ $item->quantity }}</span>@endif</p>
             <p class="act-rs">{{ $card?->set?->name }} · {{ $item->grade_company ? $item->grade_company.' '.$item->grade_value : $item->condition }}@if ($item->variant) · {{ CardVariants::label($item->variant) }}@endif</p>
         </div>
-        @if ($snapshot && $snapshot->market_minor !== null)<p class="act-amt">{{ Money::format($snapshot->market_minor, $snapshot->currency) }}</p>@endif
+        @if ($snapshot && $snapshot->market_minor !== null)<p class="act-amt">{{ Money::format($snapshot->market_minor) }}</p>@endif
     @endif
 </li>

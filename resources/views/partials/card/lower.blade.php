@@ -13,7 +13,7 @@
             @if ($owned)
                 <h2 id="crd-cp-h" class="crd-sec-t">In the collection · {{ $quantity }} {{ Str::plural('copy', $quantity) }}</h2>
                 @if ($ownedTotal)
-                    <span class="crd-sec-r"><span class="crd-mono crd-total"><x-value-totals :totals="$ownedTotal" /></span> total</span>
+                    <span class="crd-sec-r"><span class="crd-mono crd-total"><x-value-totals :total="$ownedTotal" /></span> total</span>
                 @endif
             @else
                 <h2 id="crd-cp-h" class="crd-sec-t">Collection</h2>

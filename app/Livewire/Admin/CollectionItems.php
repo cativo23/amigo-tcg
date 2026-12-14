@@ -201,20 +201,12 @@ final class CollectionItems extends Component
                 // never pass this item to save()/update() after this point,
                 // it would try to persist these as real columns.
                 $item->setAttribute('_valueMinor', $snapshot?->market_minor);
-                $item->setAttribute('_currency', $snapshot?->currency);
 
                 return $item;
             });
 
             $pricedItems = $valued->filter(fn (CollectionItem $i) => $i->getAttribute('_valueMinor') !== null);
-            $currencies = $pricedItems->pluck('_currency')->unique();
-
-            // Summing minor units across items priced in different
-            // currencies (one USD variant, one EUR variant on the same
-            // card) is arithmetically meaningless — only produce a total
-            // when every priced item in the group shares one currency.
-            $totalCurrency = $currencies->count() === 1 ? $currencies->first() : null;
-            $totalValueMinor = $totalCurrency !== null
+            $totalValueMinor = $pricedItems->isNotEmpty()
                 ? (int) $pricedItems->sum(fn (CollectionItem $i) => $i->getAttribute('_valueMinor') * $i->quantity)
                 : null;
 
@@ -223,8 +215,6 @@ final class CollectionItems extends Component
                 'items' => $valued->sortBy('variant')->values(),
                 'totalQuantity' => (int) $valued->sum('quantity'),
                 'totalValueMinor' => $totalValueMinor,
-                'totalValueCurrency' => $totalCurrency,
-                'hasMixedCurrencyPricing' => $pricedItems->isNotEmpty() && $currencies->count() > 1,
                 'needsReview' => $valued->contains(fn (CollectionItem $i) => $i->needs_variant_review),
                 'newestAt' => $valued->max('created_at'),
             ];
@@ -233,27 +223,9 @@ final class CollectionItems extends Component
         $groups = (match ($this->sort) {
             'name' => $groups->sortBy(fn ($g) => $g->card->name),
             'newest' => $groups->sortByDesc('newestAt'),
-            // A group's totalValueMinor is only comparable against another
-            // group priced in the SAME currency — there's no live exchange
-            // rate here to convert fairly, so raw minor units are never
-            // compared across currencies. Sort by currency code first
-            // (null/mixed-currency groups, which have no single number to
-            // rank by, always last), then by amount descending within one
-            // currency.
-            default => $groups->sort(function ($a, $b) {
-                if ($a->totalValueCurrency !== $b->totalValueCurrency) {
-                    if ($a->totalValueCurrency === null) {
-                        return 1;
-                    }
-                    if ($b->totalValueCurrency === null) {
-                        return -1;
-                    }
-
-                    return $a->totalValueCurrency <=> $b->totalValueCurrency;
-                }
-
-                return ($b->totalValueMinor ?? 0) <=> ($a->totalValueMinor ?? 0);
-            }),
+            // By value, highest first; a group with nothing priced has no
+            // number to rank by and goes last.
+            default => $groups->sort(fn ($a, $b) => ($b->totalValueMinor ?? -1) <=> ($a->totalValueMinor ?? -1)),
         })->values();
 
         $perPage = 24;

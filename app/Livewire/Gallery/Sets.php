@@ -75,21 +75,10 @@ final class Sets extends Component
             ->groupBy('set_id');
 
         $setValues = $sets->mapWithKeys(fn ($set) => [
-            $set->id => $valuation->totalsByCurrency($ownedBySet->get($set->id, collect())),
+            $set->id => $valuation->total($ownedBySet->get($set->id, collect())),
         ]);
 
         $sort = array_key_exists($this->sort, self::SORTS) ? $this->sort : 'value';
-        $primary = array_key_first(Valuation::order(array_reduce(
-            $setValues->all(),
-            function (array $sum, array $totals): array {
-                foreach ($totals as $currency => $minor) {
-                    $sum[$currency] = ($sum[$currency] ?? 0) + $minor;
-                }
-
-                return $sum;
-            },
-            [],
-        )));
 
         // What tcgdex reports for the set, else what the catalogue holds. The
         // strip and the printed "x / y" both read this one figure.
@@ -100,18 +89,17 @@ final class Sets extends Component
         // The query's order is newest first (name among equals); the other sorts keep it as the tie-break
         // because sortBy is stable.
         $sets = match ($sort) {
-            'value' => $sets->sortByDesc(fn (Set $set) => $primary === null ? 0 : ($setValues[$set->id][$primary] ?? 0)),
+            'value' => $sets->sortByDesc(fn (Set $set) => $setValues[$set->id]),
             'completion' => $sets->sortByDesc(fn (Set $set) => Completion::percent((int) $set->getAttribute('owned_card_count'), $totals->get($set->id, 0))),
             default => $sets,
         };
         $sets = $sets->values();
 
-        // Shares are arithmetic on the totals above: no price row is read for them. A set priced only in
-        // another currency has no share, since amounts in two currencies are never compared.
-        $collectionValue = $primary === null ? 0 : $setValues->sum(fn (array $totals) => $totals[$primary] ?? 0);
+        // Shares are arithmetic on the totals above: no price row is read for them.
+        $collectionValue = (int) $setValues->sum();
         $shares = $collectionValue > 0
-            ? $sets->mapWithKeys(function (Set $set) use ($setValues, $primary, $collectionValue) {
-                $minor = $setValues[$set->id][$primary] ?? 0;
+            ? $sets->mapWithKeys(function (Set $set) use ($setValues, $collectionValue) {
+                $minor = $setValues[$set->id];
 
                 return [$set->id => $minor > 0 ? max(1, (int) round($minor / $collectionValue * 100)) : null];
             })
@@ -120,11 +108,11 @@ final class Sets extends Component
         if ($shares->filter()->count() < 2) {
             $shares = collect();
         }
-        $cardSets = $sort === 'value' ? $sets->take($this->cardCount($sets, $setValues, $primary, $collectionValue)) : $sets;
+        $cardSets = $sort === 'value' ? $sets->take($this->cardCount($sets, $setValues, $collectionValue)) : $sets;
         $tailSets = $sets->slice($cardSets->count())->values();
 
         // One fact, and only when there is a split to speak of: the leading set's share of the value.
-        $top = $sets->sortByDesc(fn (Set $set) => $setValues[$set->id][$primary ?? ''] ?? 0)->first();
+        $top = $sets->sortByDesc(fn (Set $set) => $setValues[$set->id])->first();
         $callout = $top !== null && $shares->get($top->id) !== null
             ? "{$top->name} holds {$shares->get($top->id)}% of the value."
             : null;
@@ -142,7 +130,6 @@ final class Sets extends Component
             'tailSets' => $tailSets,
             'shares' => $shares,
             'callout' => $callout,
-            'primaryCurrency' => $primary,
             'setValues' => $setValues,
             'totals' => $totals,
             'strips' => $strips,
@@ -159,11 +146,11 @@ final class Sets extends Component
      * than MIN_CARDS nor more than MAX_CARDS. Without a priced set every set is a card.
      *
      * @param  EloquentCollection<int, Set>  $sets
-     * @param  SupportCollection<int, array<string, int>>  $setValues
+     * @param  SupportCollection<int, int>  $setValues
      */
-    private function cardCount(EloquentCollection|SupportCollection $sets, SupportCollection $setValues, ?string $primary, int $collectionValue): int
+    private function cardCount(EloquentCollection|SupportCollection $sets, SupportCollection $setValues, int $collectionValue): int
     {
-        if ($primary === null || $collectionValue <= 0) {
+        if ($collectionValue <= 0) {
             return $sets->count();
         }
 
@@ -171,7 +158,7 @@ final class Sets extends Component
         $count = 0;
         foreach ($sets as $set) {
             $count++;
-            $covered += $setValues[$set->id][$primary] ?? 0;
+            $covered += $setValues[$set->id];
             if ($covered >= $collectionValue * self::CARD_COVERAGE) {
                 break;
             }

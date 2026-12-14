@@ -490,7 +490,6 @@ test('a cardmarket-only card group shows no price in any currency', function () 
     $group = $test->viewData('cardGroups')->first();
 
     expect($group->totalValueMinor)->toBeNull()
-        ->and($group->totalValueCurrency)->toBeNull()
         ->and($test->html())->not->toContain('€5.00')
         ->and($test->html())->not->toMatch('/\$5\.00/');
 });
@@ -512,8 +511,6 @@ test('a copy priced only by Cardmarket adds nothing to its card group\'s total',
     $group = $test->viewData('cardGroups')->first();
 
     expect($group->totalValueMinor)->toBe(100);
-    expect($group->totalValueCurrency)->toBe('USD');
-    expect($group->hasMixedCurrencyPricing)->toBeFalse();
     expect($test->html())->not->toContain('Mixed currencies');
 });
 
@@ -539,9 +536,9 @@ test('the default value sort puts a card priced only by Cardmarket after a price
 
     expect($groups)->toHaveCount(2);
     expect($groups[0]->card->id)->toBe($usdCard->id);
-    expect($groups[0]->totalValueCurrency)->toBe('USD');
+    expect($groups[0]->totalValueMinor)->toBe(1000);
     expect($groups[1]->card->id)->toBe($eurCard->id);
-    expect($groups[1]->totalValueCurrency)->toBeNull();
+    expect($groups[1]->totalValueMinor)->toBeNull();
 });
 
 test('the grouped query orders deterministically before its row-count ceiling applies', function () {

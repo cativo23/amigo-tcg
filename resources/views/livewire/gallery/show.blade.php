@@ -2,15 +2,9 @@
 @use('App\Support\Money')
 
 @php
-    // The owned value leads with its first currency (USD first); any other is a note, never added in.
-    $headCurrency = array_key_first(array_filter($ownedTotals));
-    $otherTotals = collect(array_filter($ownedTotals))->except($headCurrency);
-    // The missing cards' total follows the same rule: its first currency on the line, the others in the note.
-    $missingHead = array_key_first(array_filter($missingTotals['totals']));
-    $missingOther = collect(array_filter($missingTotals['totals']))->except($missingHead);
-    // The line's count is the cards its figure covers: one priced only in another currency is in the note, not here.
-    $missingPriced = $missingHead !== null ? $missingTotals['priced'][$missingHead] : 0;
-    $hasPrice = $headCurrency !== null || $missingHead !== null;
+    $hasOwnedValue = $ownedTotal > 0;
+    $hasMissingValue = $missingTotal > 0;
+    $hasPrice = $hasOwnedValue || $hasMissingValue;
 @endphp
 
 <div class="col-page set-page">
@@ -35,9 +29,9 @@
             @endif
         </div>
 
-        {{-- The owned value as the page's headline figure (first currency only); one fact beneath it. --}}
-        @if ($headCurrency)
-            <p class="set-figure">{{ Money::format($ownedTotals[$headCurrency], $headCurrency) }}</p>
+        {{-- The owned value as the page's headline figure; one fact beneath it. --}}
+        @if ($hasOwnedValue)
+            <p class="set-figure">{{ Money::format($ownedTotal) }}</p>
             @if ($share !== null)
                 <p class="set-share">{{ $share }}% of the collection</p>
             @endif
@@ -47,13 +41,13 @@
         @endif
 
         {{-- The collection's summary line, led by the set's code (abbreviation, else the tcgdex id) in small mono. --}}
-        <p class="col-summary"><span class="set-code">{{ $setCode }}</span> <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ $ownedCount }}</span> of <span class="col-mono">{{ $totalCount }}</span> {{ Str::plural('card', $totalCount) }}</span>@if ($headCurrency) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ Money::format($ownedTotals[$headCurrency], $headCurrency) }}</span></span>@endif @if ($set->released_on) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk">released <span class="col-mono">{{ $set->released_on->format('M Y') }}</span></span>@endif</p>
+        <p class="col-summary"><span class="set-code">{{ $setCode }}</span> <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ $ownedCount }}</span> of <span class="col-mono">{{ $totalCount }}</span> {{ Str::plural('card', $totalCount) }}</span>@if ($hasOwnedValue) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ Money::format($ownedTotal) }}</span></span>@endif @if ($set->released_on) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk">released <span class="col-mono">{{ $set->released_on->format('M Y') }}</span></span>@endif</p>
         {{-- What the rest of the set costs: one of each card not owned, never the filtered grid; a fact, not a quote. --}}
-        @if ($missingHead)
-            <p class="col-summary set-rest"><span class="set-rest-lbl">The rest of the set:</span> <span class="col-mono">{{ Money::format($missingTotals['totals'][$missingHead], $missingHead) }}</span> @if ($missingPriced < $missingSlots)for one of each missing card. <span class="col-mono">{{ $missingPriced }}</span> of <span class="col-mono">{{ $missingSlots }}</span> missing cards priced.@elseif ($missingSlots === 1)for the <span class="col-mono">1</span> missing card.@else for the <span class="col-mono">{{ $missingSlots }}</span> missing cards, one of each.@endif</p>
+        @if ($hasMissingValue)
+            <p class="col-summary set-rest"><span class="set-rest-lbl">The rest of the set:</span> <span class="col-mono">{{ Money::format($missingTotal) }}</span> @if ($missingPriced < $missingSlots)for one of each missing card. <span class="col-mono">{{ $missingPriced }}</span> of <span class="col-mono">{{ $missingSlots }}</span> missing cards priced.@elseif ($missingSlots === 1)for the <span class="col-mono">1</span> missing card.@else for the <span class="col-mono">{{ $missingSlots }}</span> missing cards, one of each.@endif</p>
         @endif
-        @if ($hasPrice || $otherTotals->isNotEmpty() || $missingOther->isNotEmpty())
-            <p class="col-note">@if ($hasPrice)Approx. TCGplayer market prices.@endif @foreach ($otherTotals as $currency => $minor)Also {{ Money::format($minor, $currency) }} priced in {{ $currency }}, not added to the total. @endforeach @foreach ($missingOther as $currency => $minor)Also {{ Money::format($minor, $currency) }} for missing cards priced in {{ $currency }}, not added to the total. @endforeach</p>
+        @if ($hasPrice)
+            <p class="col-note">Approx. TCGplayer market prices.</p>
         @endif
 
         {{-- The set as a printed strip: owned filled, imported-but-missing hollow and numbered, not-yet-imported grey and unnumbered. --}}

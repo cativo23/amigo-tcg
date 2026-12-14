@@ -7,24 +7,23 @@ namespace App\Support;
 use Illuminate\Support\Number;
 
 /**
- * The only place minor units become a string. Everything in the DB is
- * bigint minor units + an ISO currency; nothing outside this class
- * divides by 100.
+ * The only place minor units become a string. Every amount in the app is
+ * US cents (bigint minor units); nothing outside this class divides by 100.
  */
 final class Money
 {
-    public static function format(int $minor, string $currency): string
+    public static function format(int $minor): string
     {
         // Number::currency() returns false only if intl can't format at
         // all; show the plain amount rather than fail the whole page.
-        return Number::currency($minor / 100, in: $currency, locale: 'en')
-            ?: $currency.' '.number_format($minor / 100, 2);
+        return Number::currency($minor / 100, in: 'USD', locale: 'en')
+            ?: '$'.number_format($minor / 100, 2);
     }
 
     /** "+$2.00" / "-$0.15" / "$0.00" — for deltas, where the sign is the point. */
-    public static function signed(int $minor, string $currency): string
+    public static function signed(int $minor): string
     {
-        $formatted = self::format(abs($minor), $currency);
+        $formatted = self::format(abs($minor));
 
         return match (true) {
             $minor > 0 => '+'.$formatted,
@@ -44,9 +43,9 @@ final class Money
     }
 
     /** "+$2.40" / "−$1.00" / "±$0.00": a price move on the revamp pages, with a true minus sign and ± for no change. */
-    public static function move(int $minor, string $currency): string
+    public static function move(int $minor): string
     {
-        $formatted = self::format(abs($minor), $currency);
+        $formatted = self::format(abs($minor));
 
         return match (true) {
             $minor > 0 => '+'.$formatted,

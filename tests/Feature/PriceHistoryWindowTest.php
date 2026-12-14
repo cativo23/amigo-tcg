@@ -138,7 +138,7 @@ test('the card page prices a card from the same window as the listings, and char
         ->and($grid['snapshot']->market_minor)->toBe(400)
         ->and($page->viewData('marketReads')->pluck('source')->all())->toBe(['manual'])
         ->and($page->viewData('history')->pluck('market_minor')->all())->toBe([400])
-        ->and($page->viewData('ownedTotal'))->toBe(['USD' => 400]);
+        ->and($page->viewData('ownedTotal'))->toBe(400);
 
     expect($page->set('range', '3m')->viewData('history')->pluck('market_minor')->all())->toBe([300, 400]);
 });

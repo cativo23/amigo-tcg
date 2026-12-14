@@ -125,15 +125,13 @@ final class Index extends Component
         // The biggest sets lead the divider tabs, the newest release among equals.
         $sets = $public->setsQuery()->orderByDesc('released_on')->get()->sortByDesc('owned_card_count')->values();
 
-        $totals = $cover->totals;
-        $movers = (new CollectionMovers($valuation, $resolver))->rank($cover->cards, $cover->currency, $headlines);
-        $chart = $cover->currency === null ? null : ValueChart::of($cover->series, $cover->currency);
+        $movers = (new CollectionMovers($valuation, $resolver))->rank($cover->cards, $headlines);
+        $chart = $cover->totalMinor === null ? null : ValueChart::of($cover->series);
 
-        // The priciest cards in the page's currency, at their single-copy price: the price each tile shows. A card
-        // priced in another currency stays out, as it does of the movers (amounts in two currencies are never ranked).
-        $shelf = $cover->currency === null ? collect() : $allCards
+        // The priciest cards, at their single-copy price: the price each tile shows.
+        $shelf = $cover->totalMinor === null ? collect() : $allCards
             ->map(fn (Card $card) => ['card' => $card, 'snapshot' => $headlines->get($card->id)])
-            ->filter(fn (array $e) => $e['snapshot']?->market_minor !== null && $e['snapshot']->currency === $cover->currency)
+            ->filter(fn (array $e) => $e['snapshot']?->market_minor !== null)
             ->sort(fn (array $a, array $b) => [$b['snapshot']->market_minor, $a['card']->id] <=> [$a['snapshot']->market_minor, $b['card']->id])
             ->take(self::SHELF)->values()
             ->map(fn (array $e) => $e + ['weekDelta' => $resolver->weekDeltaFor($e['card'], $e['snapshot']), 'items' => $e['card']->collectionItems]);
@@ -238,7 +236,6 @@ final class Index extends Component
             'perPage' => self::PER_PAGE,
             'hasMore' => $entries->count() < $totalEntries,
             'sets' => $sets,
-            'totals' => $totals,
             'cover' => $cover,
             'updatedAt' => $cover->asOf,
             'chart' => $chart,

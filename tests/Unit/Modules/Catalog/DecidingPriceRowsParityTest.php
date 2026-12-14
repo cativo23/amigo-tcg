@@ -304,8 +304,8 @@ function decidingAnswers(DecidingPriceRows $loader, array $ids, array $holdings,
         $answers["{$tag} newest market day"] = decidingNewestMarketDay(new EloquentCollection([$card]));
     }
 
-    $answers['totalsByCurrency'] = $valuation->totalsByCurrency($cards);
-    $answers['missingTotals'] = $valuation->missingTotals($cards);
+    $answers['total'] = $valuation->total($cards);
+    $answers['missingTotal'] = $valuation->missingTotal($cards);
     $answers['newest market day'] = decidingNewestMarketDay($cards);
     $answers['origins'] = decidingOrigins($cards);
 

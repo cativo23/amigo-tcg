@@ -13,13 +13,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Sums owned-card value WITHOUT ever adding two currencies together.
- * tcgdex prices the same card in EUR (Cardmarket) and USD (TCGplayer),
- * and the resolver's priority chain can legitimately land on either per
- * card — so a collection total is a small map of currency → minor units,
- * never one number. USD is listed first when present because it is the
- * chain's preferred source; the screens show the first entry big and
- * the rest as a footnote.
+ * Sums owned-card value in US dollars (minor units are US cents). A card with
+ * no priced copy adds nothing to a total and is not counted as priced.
  */
 final class Valuation
 {
@@ -49,86 +44,84 @@ final class Valuation
 
     /**
      * @param  iterable<int, Card>  $cards  each with `collectionItems` (owned copies) and `priceSnapshots` loaded
-     * @return array<string, int> currency → total minor units, ordered USD first
+     * @return int total minor units
      */
-    public function totalsByCurrency(iterable $cards): array
+    public function total(iterable $cards): int
     {
-        return $this->totalsAndPriced($cards)['totals'];
+        return $this->totalAndPriced($cards)['total'];
     }
 
     /**
-     * totalsByCurrency() with how many cards each total covers: a card counts
-     * once in a currency however many of its copies are priced in it.
+     * total() with how many cards it covers: a card counts once however many
+     * of its copies are priced.
      *
      * @param  iterable<int, Card>  $cards  each with `collectionItems` (owned copies) and `priceSnapshots` loaded
-     * @return array{totals: array<string, int>, priced: array<string, int>} both keyed by currency, ordered USD first
+     * @return array{total: int, priced: int}
      */
-    public function totalsAndPriced(iterable $cards): array
+    public function totalAndPriced(iterable $cards): array
     {
-        $totals = [];
-        $priced = [];
+        $total = 0;
+        $priced = 0;
 
         foreach ($cards as $card) {
-            foreach ($this->itemTotals($card) as $currency => $minor) {
-                $totals[$currency] = ($totals[$currency] ?? 0) + $minor;
-                $priced[$currency] = ($priced[$currency] ?? 0) + 1;
+            $cardTotal = $this->itemTotal($card);
+
+            if ($cardTotal !== null) {
+                $total += $cardTotal;
+                $priced++;
             }
         }
 
-        return ['totals' => self::order($totals), 'priced' => self::order($priced)];
+        return ['total' => $total, 'priced' => $priced];
     }
 
     /**
-     * totalsByCurrency() as it stood on $asOf — every copy priced from
+     * total() as it stood on $asOf — every copy priced from
      * the newest snapshot of ITS OWN variant captured on or before that
-     * day. Sharing itemTotals() with the live total is the point: a
+     * day. Sharing itemTotal() with the live total is the point: a
      * value-over-time chart whose last point disagreed with the headline
      * figure above it would be describing a different collection.
      *
      * @param  iterable<int, Card>  $cards
-     * @return array<string, int>
      */
-    public function totalsByCurrencyAsOf(iterable $cards, CarbonInterface $asOf): array
+    public function totalAsOf(iterable $cards, CarbonInterface $asOf): int
     {
-        $totals = [];
+        $total = 0;
 
         foreach ($cards as $card) {
-            foreach ($this->itemTotals($card, $asOf) as $currency => $minor) {
-                $totals[$currency] = ($totals[$currency] ?? 0) + $minor;
-            }
+            $total += $this->itemTotal($card, $asOf) ?? 0;
         }
 
-        return self::order($totals);
+        return $total;
     }
 
     /**
-     * totalsByCurrencyAsOf() for every day in $days, keyed by 'Y-m-d' —
+     * totalAsOf() for every day in $days, keyed by 'Y-m-d' —
      * the same figures, without walking each card's history once per day.
      *
      * @param  iterable<int, Card>  $cards
      * @param  iterable<int, CarbonInterface>  $days
-     * @return array<string, array<string, int>>
+     * @return array<string, int>
      */
-    public function totalsByCurrencyOver(iterable $cards, iterable $days): array
+    public function totalOver(iterable $cards, iterable $days): array
     {
-        return $this->totalsAndPricedOver($cards, $days)['totals'];
+        return $this->totalAndPricedOver($cards, $days)['totals'];
     }
 
     /**
-     * totalsByCurrencyOver() with, for each day and currency, how many cards
-     * were priced in it: a card counts once however many copies or variants
-     * of it are priced that day. The count says how much of the collection a
-     * day's total covers.
+     * totalOver() with, for each day, how many cards were priced: a card
+     * counts once however many copies or variants of it are priced that day.
+     * The count says how much of the collection a day's total covers.
      *
      * @param  iterable<int, Card>  $cards
      * @param  iterable<int, CarbonInterface>  $days
-     * @return array{totals: array<string, array<string, int>>, priced: array<string, array<string, int>>} both keyed by 'Y-m-d', then currency
+     * @return array{totals: array<string, int>, priced: array<string, int>} both keyed by 'Y-m-d'
      */
-    public function totalsAndPricedOver(iterable $cards, iterable $days): array
+    public function totalAndPricedOver(iterable $cards, iterable $days): array
     {
         $dayKeys = Collection::make($days)->map(fn (CarbonInterface $day) => $day->toDateString())->values();
-        $totals = array_fill_keys($dayKeys->all(), []);
-        $priced = array_fill_keys($dayKeys->all(), []);
+        $totals = array_fill_keys($dayKeys->all(), 0);
+        $priced = array_fill_keys($dayKeys->all(), 0);
 
         foreach ($cards as $card) {
             $counted = [];
@@ -141,17 +134,17 @@ final class Valuation
                         continue;
                     }
 
-                    $totals[$day][$snapshot->currency] = ($totals[$day][$snapshot->currency] ?? 0) + $snapshot->market_minor * $quantity;
+                    $totals[$day] += $snapshot->market_minor * $quantity;
 
-                    if (! isset($counted[$day][$snapshot->currency])) {
-                        $counted[$day][$snapshot->currency] = true;
-                        $priced[$day][$snapshot->currency] = ($priced[$day][$snapshot->currency] ?? 0) + 1;
+                    if (! isset($counted[$day])) {
+                        $counted[$day] = true;
+                        $priced[$day]++;
                     }
                 }
             }
         }
 
-        return ['totals' => array_map(self::order(...), $totals), 'priced' => $priced];
+        return ['totals' => $totals, 'priced' => $priced];
     }
 
     /**
@@ -160,13 +153,11 @@ final class Valuation
      * total quantity. A collector's normal and reverse-holofoil copies
      * of the same card can be worth very different amounts.
      *
-     * @return array<string, int>|null currency => minor units, ordered USD first; null if nothing priced
+     * @return int|null minor units; null if nothing priced
      */
-    public function cardTotal(Card $card): ?array
+    public function cardTotal(Card $card): ?int
     {
-        $totals = $this->itemTotals($card);
-
-        return $totals === [] ? null : self::order($totals);
+        return $this->itemTotal($card);
     }
 
     /**
@@ -216,19 +207,17 @@ final class Valuation
     /**
      * What one copy of each of $cards costs together: each card at its
      * card-level price (resolve()), the price a missing card's pocket shows,
-     * since a ghost card's headlineSnapshot() is resolve(). Currencies stay
-     * apart, and so do the counts: `priced` says how many cards each total
-     * covers, so a figure is never described as covering a card priced in
-     * another currency. The caller passes the cards the collector does not
-     * own; owned copies are not looked at.
+     * since a ghost card's headlineSnapshot() is resolve(). `priced` says how
+     * many cards the total covers. The caller passes the cards the collector
+     * does not own; owned copies are not looked at.
      *
      * @param  iterable<int, Card>  $cards  each with its deciding `priceSnapshots` loaded
-     * @return array{totals: array<string, int>, priced: array<string, int>} both keyed by currency, ordered USD first
+     * @return array{total: int, priced: int}
      */
-    public function missingTotals(iterable $cards): array
+    public function missingTotal(iterable $cards): array
     {
-        $totals = [];
-        $priced = [];
+        $total = 0;
+        $priced = 0;
 
         foreach ($cards as $card) {
             $snapshot = $this->resolver->resolve($card);
@@ -237,19 +226,19 @@ final class Valuation
                 continue;
             }
 
-            $totals[$snapshot->currency] = ($totals[$snapshot->currency] ?? 0) + $snapshot->market_minor;
-            $priced[$snapshot->currency] = ($priced[$snapshot->currency] ?? 0) + 1;
+            $total += $snapshot->market_minor;
+            $priced++;
         }
 
-        return ['totals' => self::order($totals), 'priced' => self::order($priced)];
+        return ['total' => $total, 'priced' => $priced];
     }
 
     /**
-     * @return array<string, int> currency => minor units, unordered (caller orders)
+     * Minor units of one card's owned copies, or null when none is priced.
      */
-    private function itemTotals(Card $card, ?CarbonInterface $asOf = null): array
+    private function itemTotal(Card $card, ?CarbonInterface $asOf = null): ?int
     {
-        $totals = [];
+        $total = null;
 
         foreach ($card->collectionItems as $item) {
             $snapshot = $asOf === null
@@ -261,20 +250,9 @@ final class Valuation
             }
 
             $quantity = max((int) $item->quantity, 1);
-            $totals[$snapshot->currency] = ($totals[$snapshot->currency] ?? 0) + $snapshot->market_minor * $quantity;
+            $total = ($total ?? 0) + $snapshot->market_minor * $quantity;
         }
 
-        return $totals;
-    }
-
-    /**
-     * @param  array<string, int>  $totals
-     * @return array<string, int>
-     */
-    public static function order(array $totals): array
-    {
-        return Collection::make($totals)
-            ->sortBy(fn (int $minor, string $currency) => $currency === 'USD' ? 0 : 1)
-            ->all();
+        return $total;
     }
 }

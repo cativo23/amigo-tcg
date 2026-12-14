@@ -57,7 +57,7 @@
                         <button type="button" wire:key="variant-{{ $pill['key'] }}" class="crd-vpill" aria-pressed="{{ $isOn ? 'true' : 'false' }}"
                             wire:click="selectVariant(@js($pill['key']))">
                             <span class="crd-vl">{{ $pill['label'] }}</span>
-                            <span class="crd-vp">{{ $pill['snapshot']?->market_minor !== null ? Money::format($pill['snapshot']->market_minor, $pill['snapshot']->currency) : '—' }}</span>
+                            <span class="crd-vp">{{ $pill['snapshot']?->market_minor !== null ? Money::format($pill['snapshot']->market_minor) : '—' }}</span>
                             @if ($pill['count'] > 0)
                                 <span class="crd-vo" aria-hidden="true">×{{ $pill['count'] }} owned</span>
                                 <span class="sr-only">{{ $pill['count'] }} owned</span>

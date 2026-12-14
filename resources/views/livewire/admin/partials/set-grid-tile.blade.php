@@ -58,7 +58,7 @@
 
         <div class="ticker">
             @if ($snapshot && $snapshot->market_minor !== null)
-                <span>{{ Money::format($snapshot->market_minor, $snapshot->currency) }}<span class="cur">{{ $snapshot->currency }}</span></span>
+                <span>{{ Money::format($snapshot->market_minor) }}</span>
             @else
                 <span>No price</span>
             @endif

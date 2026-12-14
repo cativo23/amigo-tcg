@@ -118,7 +118,7 @@ final class CardShow extends Component
 
         $items = $card->collectionItems;
         // Prices come from the same recent window the listings load, so
-        // this page never shows a different price (or currency) for the
+        // this page never shows a different price for the
         // card than its grid tile does. The chart reads its own range.
         $priced = $card;
         // A card with no known prints gets an empty unlabeled chip for loose
@@ -308,27 +308,24 @@ final class CardShow extends Component
 
     /**
      * The card's share of the collection's value, from the cached collection total (no price row of the
-     * rest of the collection is read here). Only in the collection's own primary currency and only when
-     * the card is part of a larger whole: a card that is all of it, or a figure past it (copies beyond
-     * the total's cap), says nothing.
+     * rest of the collection is read here). Only when the card is part of a larger whole: a card that
+     * is all of it, or a figure past it (copies beyond the total's cap), says nothing.
      *
-     * @param  array<string, int>|null  $ownedTotal  the card's copies by currency
+     * @param  int|null  $ownedTotal  the card's copies in US cents
      */
-    private function shareOfCollection(PublicCollection $public, ?array $ownedTotal): ?int
+    private function shareOfCollection(PublicCollection $public, ?int $ownedTotal): ?int
     {
-        $currency = $ownedTotal === null ? null : array_key_first(array_filter($ownedTotal));
-
-        if ($currency === null) {
+        if ($ownedTotal === null || $ownedTotal <= 0) {
             return null;
         }
 
-        $collectionTotals = app(CollectionTotal::class)->for($public);
+        $collectionTotal = app(CollectionTotal::class)->for($public);
 
-        if ($currency !== array_key_first($collectionTotals) || $collectionTotals[$currency] <= $ownedTotal[$currency]) {
+        if ($collectionTotal <= $ownedTotal) {
             return null;
         }
 
-        return max(1, (int) round($ownedTotal[$currency] / $collectionTotals[$currency] * 100));
+        return max(1, (int) round($ownedTotal / $collectionTotal * 100));
     }
 
     /** Days back the 1-month move looks for its comparison price, and the least history that still counts as a month. */

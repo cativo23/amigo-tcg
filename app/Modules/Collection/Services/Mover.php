@@ -6,7 +6,7 @@ namespace App\Modules\Collection\Services;
 
 use App\Modules\Catalog\Models\Card;
 
-/** One card's 7-day move: its single-copy headline price now and a week earlier, in one currency. */
+/** One card's 7-day move: its single-copy headline price now and a week earlier, in US cents. */
 final readonly class Mover
 {
     public function __construct(
@@ -16,7 +16,6 @@ final readonly class Mover
         public int $deltaMinor,
         /** The move over the earlier price, in percent and unrounded (-11.25 for -$1.08 on $9.60). */
         public float $percent,
-        public string $currency,
     ) {}
 
     /** The move as the page prints it: whole percent from 10 up, one decimal below, a true minus for a fall. */

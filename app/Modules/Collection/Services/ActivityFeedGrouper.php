@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
  * Cuts the Activity feed's additions into rows: a bulk import would otherwise
  * bury the few cards worth a line under dozens of pennies.
  *
- * Additions priced under the threshold collapse into one group per day and
- * currency, placed where the group's newest member sat. Everything else stays
+ * Additions priced under the threshold collapse into one group per day,
+ * placed where the group's newest member sat. Everything else stays
  * a row of its own: price moves, additions at or over the threshold, and
  * additions with no price of their own (nothing says they are small). A group
  * needs two members; a lone small addition keeps its row. Display only: the
@@ -26,7 +26,7 @@ final class ActivityFeedGrouper
 
     /**
      * @param  Collection<int, array<string, mixed>>  $entries  Newest first, as Activity builds them
-     * @param  int  $thresholdMinor  Minor units of each entry's own currency; under it is small
+     * @param  int  $thresholdMinor  US cents; under it is small
      * @return Collection<int, array<string, mixed>> `type` is 'entry' (the entry, plus its type) or 'group'
      */
     public static function group(Collection $entries, int $thresholdMinor): Collection
@@ -68,7 +68,7 @@ final class ActivityFeedGrouper
     }
 
     /**
-     * The day-and-currency bucket a small addition belongs to; null for anything else.
+     * The day bucket a small addition belongs to; null for anything else.
      *
      * @param  array<string, mixed>  $entry
      */
@@ -80,7 +80,7 @@ final class ActivityFeedGrouper
             return null;
         }
 
-        return self::dayOf($entry)->toDateString().'|'.$snapshot->currency;
+        return self::dayOf($entry)->toDateString();
     }
 
     /** @param  array<string, mixed>  $entry */
@@ -107,7 +107,6 @@ final class ActivityFeedGrouper
             'at' => $first['at'],
             'day' => self::dayOf($first),
             'count' => $members->count(),
-            'currency' => $first['snapshot']->currency,
             'maxMinor' => (int) $members->max(fn (array $m): int => $m['snapshot']->market_minor),
             'setName' => self::setNameOf($members->all()),
             'entries' => $members,

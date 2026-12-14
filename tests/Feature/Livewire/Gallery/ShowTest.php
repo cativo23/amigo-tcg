@@ -316,7 +316,7 @@ test('the strip, the counts and the missing number come from the whole set, what
         ->and(array_column($page->viewData('strip'), 'state'))->toBe(['owned', 'missing', 'owned', 'missing', 'owned'])
         ->and(array_column($page->viewData('strip'), 'number'))->toBe(['001', '002', '003', '004', '005'])
         ->and($page->viewData('ticks'))->toBe([['label' => 1, 'left' => '0.00'], ['label' => 5, 'left' => '100.00']])
-        ->and($page->viewData('ownedTotals'))->toBe(['USD' => 2649])
+        ->and($page->viewData('ownedTotal'))->toBe(2649)
         ->and($page->viewData('isFiltered'))->toBeTrue();
 });
 
@@ -745,10 +745,11 @@ test('the missing cards\' total is the sum of their pockets\' prices, the same w
     $pockets = $shown->viewData('entries')->reject(fn (array $e) => $e['owned'])->sum(fn (array $e) => $e['snapshot']->market_minor);
 
     expect($pockets)->toBe(375)
-        ->and($shown->viewData('missingTotals'))->toBe(['totals' => ['USD' => 375], 'priced' => ['USD' => 2]])
+        ->and($shown->viewData('missingTotal'))->toBe(375)
+        ->and($shown->viewData('missingPriced'))->toBe(2)
         ->and($shown->viewData('missingSlots'))->toBe(2)
-        ->and($page([])->viewData('missingTotals'))->toBe($shown->viewData('missingTotals'))
-        ->and($page(['search' => 'Bulba', 'missing' => true])->viewData('missingTotals'))->toBe($shown->viewData('missingTotals'))
+        ->and($page([])->viewData('missingTotal'))->toBe($shown->viewData('missingTotal'))
+        ->and($page(['search' => 'Bulba', 'missing' => true])->viewData('missingTotal'))->toBe($shown->viewData('missingTotal'))
         ->and(restOfSet($this->get('/demo/sv03.5')->getContent()))->toBe('The rest of the set: $3.75 for the 2 missing cards, one of each.');
 });
 
@@ -790,7 +791,8 @@ test('on a set the catalogue holds only in part, the cards not imported count as
     $page = Livewire::test(Show::class, ['username' => 'demo', 'setTcgdexId' => 'sv03.5']);
 
     expect($page->viewData('missingSlots'))->toBe(5)
-        ->and($page->viewData('missingTotals'))->toBe(['totals' => ['USD' => 375], 'priced' => ['USD' => 2]])
+        ->and($page->viewData('missingTotal'))->toBe(375)
+        ->and($page->viewData('missingPriced'))->toBe(2)
         ->and(restOfSet($this->get('/demo/sv03.5')->getContent()))->toBe('The rest of the set: $3.75 for one of each missing card. 2 of 5 missing cards priced.');
 });
 

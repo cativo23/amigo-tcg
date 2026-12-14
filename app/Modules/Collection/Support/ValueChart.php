@@ -52,7 +52,7 @@ final readonly class ValueChart
      *
      * @param  Collection<int, TPoint>  $series  oldest first
      */
-    public static function of(Collection $series, string $currency): ?self
+    public static function of(Collection $series): ?self
     {
         $list = array_values($series->values()->all());
 
@@ -76,7 +76,7 @@ final readonly class ValueChart
             'x' => round($dayOf($p['date']) / $days * 100, 2),
             'y' => $yOf($p['minor']),
             'd' => DayLabel::of($p['date']),
-            'v' => Money::format($p['minor'], $currency),
+            'v' => Money::format($p['minor']),
         ], $list);
 
         // %F, not %f: the decimal point must not follow the locale.
@@ -89,8 +89,8 @@ final readonly class ValueChart
             highY: $yOf($high),
             lowY: $yOf($low),
             endY: $yOf($last['minor']),
-            high: Money::format($high, $currency),
-            low: Money::format($low, $currency),
+            high: Money::format($high),
+            low: Money::format($low),
             up: $last['minor'] > $first['minor'],
             down: $last['minor'] < $first['minor'],
         );

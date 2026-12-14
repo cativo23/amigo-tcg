@@ -48,7 +48,6 @@ test('shows the card with its copies, market reads and catalog facts', function 
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 2, 'notes' => 'Pulled from a booster bundle']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'grade_company' => 'PSA', 'grade_value' => '10', 'quantity' => 1]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 19468]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 27333]);
 
     $response = $this->get('/carlos/me05/116');
 
@@ -59,8 +58,8 @@ test('shows the card with its copies, market reads and catalog facts', function 
     $response->assertSee('PSA 10');
     $response->assertSee('Pulled from a booster bundle');
     $response->assertSee('$194.68');
-    $response->assertSee('€273.33');
     $response->assertSee('$584.04'); // 3 copies at the resolved USD price
+    $response->assertDontSee('€', false);
     $response->assertSee('AKIRA EGAWA');
     $response->assertSee('#0491');
     $response->assertSee('<title>Mega Darkrai ex #116 · Pitch Black', false);
@@ -785,13 +784,13 @@ test('the 1-month move does not follow the chart range tab', function () {
     expect(cardPageOf()->call('selectRange', '7d')->viewData('monthDelta')?->deltaMinor)->toBe(-1555);
 });
 
-/** A second set in the collection with one owned card worth $dollars, in $currency, so the seeded card is not the whole of it. */
-function ownElsewhereInTheCollection(int $dollars, string $currency = 'USD'): void
+/** A second set in the collection with one owned card worth $dollars, so the seeded card is not the whole of it. */
+function ownElsewhereInTheCollection(int $dollars): void
 {
     $set = Set::create(['tcgdex_id' => 'elsewhere', 'name' => 'Elsewhere Set', 'card_count' => 10]);
     $card = Card::create(['tcgdex_id' => 'elsewhere-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Faraway']);
     CollectionItem::create(['collection_id' => DB::table('collections')->value('id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'elsewhere-1', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $currency === 'USD' ? 'tcgplayer' : 'cardmarket', 'variant' => $currency === 'USD' ? 'normal' : 'default', 'captured_on' => today(), 'currency' => $currency, 'market_minor' => $dollars * 100]);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => $dollars * 100]);
 }
 
 test('the card states its share of the collection value, rounded and hedged', function () {
@@ -807,15 +806,6 @@ test('the share counts every copy of the card, not the selected print', function
     ownElsewhereInTheCollection(80); // $80.00 in this card's two copies against $80.00 elsewhere
 
     expect(RevampHtml::text('crd-vshare', $this->get('/carlos/me05/116?variant=holofoil')->getContent()))->toBe('about 50% of the collection');
-});
-
-test('the share is omitted for a card priced in another currency than the collection total', function () {
-    $seed = seedCardPage();
-    CollectionItem::create(['collection_id' => $seed['collection']->id, 'card_id' => $seed['card']->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
-    CardPriceSnapshot::create(['card_id' => $seed['card']->id, 'source' => 'cardmarket', 'variant' => 'default', 'captured_on' => today(), 'currency' => 'EUR', 'market_minor' => 2000]);
-    ownElsewhereInTheCollection(60);
-
-    expect($this->get('/carlos/me05/116')->getContent())->not->toContain('crd-vshare');
 });
 
 test('the share is omitted when the card is the whole collection', function () {

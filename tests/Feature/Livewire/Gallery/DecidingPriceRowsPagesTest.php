@@ -175,16 +175,16 @@ function renderPageWith(DecidingPriceRows $loader, string $component, array $par
 }
 
 dataset('gallery pages', [
-    'index by value' => [Index::class, [], ['sort' => 'value'], ['entries', 'totalEntries', 'hasMore', 'totals', 'updatedAt', 'topEntry', 'rarities']],
-    'index by newest' => [Index::class, [], ['sort' => 'newest'], ['entries', 'totals', 'updatedAt', 'topEntry']],
-    'index by number, filtered' => [Index::class, [], ['sort' => 'number', 'set' => 'me05', 'rarity' => 'Rare'], ['entries', 'totals', 'topEntry']],
+    'index by value' => [Index::class, [], ['sort' => 'value'], ['entries', 'totalEntries', 'hasMore', 'cover', 'updatedAt', 'topEntry', 'rarities']],
+    'index by newest' => [Index::class, [], ['sort' => 'newest'], ['entries', 'cover', 'updatedAt', 'topEntry']],
+    'index by number, filtered' => [Index::class, [], ['sort' => 'number', 'set' => 'me05', 'rarity' => 'Rare'], ['entries', 'cover', 'topEntry']],
     'sets' => [Sets::class, [], [], ['sets', 'setValues']],
-    'set page' => [Show::class, ['setTcgdexId' => 'me05'], [], ['entries', 'ownedCount', 'ownedTotals', 'mostValuable', 'missingTotals', 'missingSlots']],
-    'set page with missing cards, by value' => [Show::class, ['setTcgdexId' => 'sv08'], ['missing' => true, 'sort' => 'value'], ['entries', 'ownedCount', 'ownedTotals', 'mostValuable', 'missingTotals', 'missingSlots']],
-    'set page, searched' => [Show::class, ['setTcgdexId' => 'sv08'], ['search' => 'Card 1'], ['entries', 'ownedCount', 'ownedTotals', 'mostValuable', 'missingTotals', 'missingSlots']],
+    'set page' => [Show::class, ['setTcgdexId' => 'me05'], [], ['entries', 'ownedCount', 'ownedTotal', 'mostValuable', 'missingTotal', 'missingSlots']],
+    'set page with missing cards, by value' => [Show::class, ['setTcgdexId' => 'sv08'], ['missing' => true, 'sort' => 'value'], ['entries', 'ownedCount', 'ownedTotal', 'mostValuable', 'missingTotal', 'missingSlots']],
+    'set page, searched' => [Show::class, ['setTcgdexId' => 'sv08'], ['search' => 'Card 1'], ['entries', 'ownedCount', 'ownedTotal', 'mostValuable', 'missingTotal', 'missingSlots']],
     'card page' => [CardShow::class, ['setTcgdexId' => 'me05', 'localId' => '2'], [], ['related', 'snapshot', 'delta', 'weekDelta']],
-    'activity' => [Activity::class, [], [], ['feed', 'feedCount', 'totals', 'series', 'primaryCurrency', 'historySince']],
-    'activity over a year' => [Activity::class, [], ['range' => '1y'], ['feed', 'totals', 'series', 'historySince']],
+    'activity' => [Activity::class, [], [], ['feed', 'feedCount', 'total', 'series', 'historySince']],
+    'activity over a year' => [Activity::class, [], ['range' => '1y'], ['feed', 'total', 'series', 'historySince']],
 ]);
 
 test('a gallery page shows the same values from the deciding rows as from the whole recent window', function (string $component, array $params, array $query, array $keys) {
@@ -231,7 +231,7 @@ test('an admin page shows the same values from the deciding rows as from the who
             // A copy is a model to the fingerprint, so its price is added beside it.
             $page['data']['cardGroups'] = ViewDataFingerprint::of(array_map(fn (object $group) => [
                 ...(array) $group,
-                'itemValues' => $group->items->map(fn (CollectionItem $item) => [$item->id, $item->getAttribute('_valueMinor'), $item->getAttribute('_currency')])->all(),
+                'itemValues' => $group->items->map(fn (CollectionItem $item) => [$item->id, $item->getAttribute('_valueMinor')])->all(),
             ], $groups));
         }
 
@@ -355,15 +355,15 @@ test('after a price write the next render shows the new price, not the cached on
     $card = Card::create(['tcgdex_id' => 'me05-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Card 1']);
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDay(), 'currency' => 'USD', 'market_minor' => 500]);
-    $render = fn () => Livewire::test(Index::class, ['username' => 'carlos'])->viewData('totals');
+    $render = fn () => Livewire::test(Index::class, ['username' => 'carlos'])->viewData('cover')->totalMinor;
 
     $before = $render();
     $cached = PriceRowReads::during($render);
     $write($card);
 
-    expect($before)->toBe(['USD' => 500])
+    expect($before)->toBe(500)
         ->and($cached->deciding)->toBe([])
-        ->and($render())->toBe(['USD' => 650]);
+        ->and($render())->toBe(650);
 })->with([
     'Eloquent update' => [fn (Card $card) => CardPriceSnapshot::where('card_id', $card->id)->sole()->update(['market_minor' => 650])],
     'query-builder update' => [fn (Card $card) => DB::table('card_price_snapshots')->where('card_id', $card->id)->update(['market_minor' => 650])],

@@ -3,8 +3,8 @@
 @props([
     'set',        // Set with owned_card_count loaded
     'username',
-    'totals',     // array<string currency, int minor>
-    'share',      // ?int percent of the collection value, primary currency only
+    'value',      // int US cents the owned cards are worth
+    'share',      // ?int percent of the collection value
     'total',      // int cards in the set
 ])
 
@@ -14,6 +14,6 @@
     <a href="{{ route('gallery.show', ['username' => $username, 'setTcgdexId' => $set->tcgdex_id]) }}">
         <span class="sts-trow-name">{{ $set->name }}</span>
         <span class="sts-trow-meta">{{ $owned }} / {{ $total }} · {{ Completion::percent($owned, $total) }}%@if ($share !== null) · <span class="sts-share">{{ $share }}% of value</span>@endif</span>
-        <span class="sts-trow-value"><x-value-totals :totals="$totals" /></span>
+        <span class="sts-trow-value"><x-value-totals :total="$value" /></span>
     </a>
 </li>

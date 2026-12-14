@@ -15,7 +15,7 @@ use Tests\Support\RevampHtml;
 /**
  * carlos's public collection, one owned copy per spec, priced today and a week ago.
  *
- * @param  list<array{0: string, 1: int, 2: int, 3?: string}>  $cards  name, price now, price a week ago, currency
+ * @param  list<array{0: string, 1: int, 2: int}>  $cards  name, price now, price a week ago
  */
 function coverPage(array $cards): void
 {
@@ -26,7 +26,6 @@ function coverPage(array $cards): void
     $now = now();
 
     foreach ($cards as $i => [$name, $current, $previous]) {
-        $currency = $cards[$i][3] ?? 'USD';
         $card = Card::create(['tcgdex_id' => 'me05-'.($i + 1), 'set_id' => $set->id, 'local_id' => (string) ($i + 1), 'name' => $name]);
         DB::table('collection_items')->insert([
             'collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id,
@@ -36,7 +35,7 @@ function coverPage(array $cards): void
         foreach ([0 => $current, 7 => $previous] as $daysAgo => $minor) {
             DB::table('card_price_snapshots')->insert([
                 'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => $currency,
+                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD',
                 'market_minor' => $minor, 'created_at' => $now, 'updated_at' => $now,
             ]);
         }
@@ -45,13 +44,12 @@ function coverPage(array $cards): void
     app(WeekBaselines::class)->refreshAll();
 }
 
-/** Eight USD cards, one falling 20 %, one rising 25 %, the rest flat; plus a EUR card that is the priciest of all. */
+/** Eight cards, one falling 20 %, one rising 25 %, the rest flat. */
 function movingCollection(): void
 {
     coverPage([
         ['Alpha', 20000, 25000], ['Bravo', 10000, 8000], ['Charlie', 9000, 9000], ['Delta', 8000, 8000],
         ['Echo', 7000, 7000], ['Foxtrot', 6000, 6000], ['Golf', 5000, 5000], ['Hotel', 4000, 4000],
-        ['Euro', 99999, 90000, 'EUR'],
     ]);
 }
 
@@ -75,10 +73,14 @@ test('the move is labelled collection value and carries a glyph and a sign', fun
         ->toMatch('/[▲▼] [+−]\$/u');
 });
 
-test('the approximate-prices note appears once on the page', function () {
+test('the approximate-prices note appears once on the page, and no note mentions another currency', function () {
     movingCollection();
 
-    expect(substr_count($this->get('/carlos')->getContent(), 'Approx. TCGplayer market prices.'))->toBe(1);
+    $html = $this->get('/carlos')->getContent();
+
+    expect(substr_count($html, 'Approx. TCGplayer market prices.'))->toBe(1)
+        ->and(RevampHtml::note($html))->toBe('Approx. TCGplayer market prices.')
+        ->and($html)->not->toContain('another currency')->not->toContain('not added to the total');
 });
 
 test('the value line is drawn from the series', function () {
@@ -104,7 +106,7 @@ test('this week shows the one biggest drop and the one biggest rise with a link 
         ->and($text)->toContain('See all movers');
 });
 
-test('the top shelf shows the six priciest cards in the page currency as ordinary tiles', function () {
+test('the top shelf shows the six priciest cards as ordinary tiles', function () {
     movingCollection();
 
     $html = $this->get('/carlos')->getContent();
@@ -114,8 +116,6 @@ test('the top shelf shows the six priciest cards in the page currency as ordinar
         ->and(substr_count($shelf[0], '<li wire:key="shelf-'))->toBe(6)
         ->and($shelf[0])->toContain('Alpha')->toContain('Foxtrot')
         ->and($shelf[0])->not->toContain('Golf')->not->toContain('Hotel')
-        // the EUR card is the priciest number but not in the page's currency
-        ->and($shelf[0])->not->toContain('Euro')
         // the same tile as the grid's: one `col-card col-tier-*` link per card, no variant class
         ->and(substr_count($shelf[0], 'class="col-card col-tier-'))->toBe(6)
         ->and($shelf[0])->not->toMatch('/col-card--|col-shelf-big/');
@@ -128,8 +128,8 @@ test('the shelf tiles never share a wire key with the grid tiles', function () {
     preg_match_all('/wire:key="([^"]+)"/', $html, $keys);
     $tileKeys = array_filter($keys[1], fn (string $k) => str_contains($k, 'tile-') || str_starts_with($k, 'shelf-'));
 
-    expect($tileKeys)->toHaveCount(6 + 9)
-        ->and(array_unique($tileKeys))->toHaveCount(6 + 9);
+    expect($tileKeys)->toHaveCount(6 + 8)
+        ->and(array_unique($tileKeys))->toHaveCount(6 + 8);
 });
 
 test('the shelf is left out when the collection has no more cards than it would show', function () {
@@ -151,14 +151,6 @@ test('each mover row shows percent and dollars with glyph and minus sign, and li
         ->and($text)->toContain('▼ −20% −$50.00')->toContain('$200.00')
         ->and($text)->toContain('▲ +25% +$20.00')
         ->and($movers[0])->toContain('href="'.route('gallery.card', ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => $alpha->local_id]).'"');
-});
-
-test('a note says cards in another currency were left out of the shelf and the movers', function () {
-    movingCollection();
-
-    $note = RevampHtml::note($this->get('/carlos')->getContent());
-
-    expect($note)->toContain('1 card priced in another currency is left out of Top cards and the movers.');
 });
 
 test('with no card that moved enough, the strip and the movers blocks are not rendered', function () {

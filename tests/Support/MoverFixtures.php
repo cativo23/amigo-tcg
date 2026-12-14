@@ -40,7 +40,7 @@ final class MoverFixtures
      * @param  ?int  $previous  the price a week earlier, null for none
      * @return Card the created card (not yet loaded with prices)
      */
-    public function card(?int $current, ?int $previous, string $currency = 'USD', int $quantity = 1, ?string $name = null): Card
+    public function card(?int $current, ?int $previous, int $quantity = 1, ?string $name = null): Card
     {
         $this->n++;
         $card = Card::create(['tcgdex_id' => "mv01-{$this->n}", 'set_id' => $this->set->id, 'local_id' => (string) $this->n, 'name' => $name ?? "Mover {$this->n}"]);
@@ -58,7 +58,7 @@ final class MoverFixtures
 
             DB::table('card_price_snapshots')->insert([
                 'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal',
-                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => $currency, 'market_minor' => $minor,
+                'captured_on' => today()->subDays($daysAgo)->toDateString(), 'currency' => 'USD', 'market_minor' => $minor,
                 'created_at' => $now, 'updated_at' => $now,
             ]);
         }

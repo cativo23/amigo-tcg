@@ -21,7 +21,7 @@ final class RevampHtml
         return self::textOf('col-summary', $html);
     }
 
-    /** The price note under the summary (attribution, other currencies) as visible text; '' when absent. */
+    /** The price note under the summary (attribution) as visible text; '' when absent. */
     public static function note(string $html): string
     {
         return self::textOf('col-note', $html);

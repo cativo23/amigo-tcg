@@ -500,9 +500,9 @@ function seedSetsWorth(array $dollars): void
     }
 }
 
-test('shows each set share of the collection value, in the primary currency only', function () {
+test('shows each set share of the collection value, and none for a set TCGplayer does not price', function () {
     seedSetsInThreeOrders();
-    // A set priced only in EUR has no share: amounts in two currencies are never compared.
+    // A set whose only price is a Cardmarket row is unpriced: it has no share and takes none of the others'.
     $eur = Set::create(['tcgdex_id' => 'eur', 'name' => 'Euro Only', 'card_count' => 10, 'released_on' => '2024-01-01']);
     $card = Card::create(['tcgdex_id' => 'eur-1', 'set_id' => $eur->id, 'local_id' => '1', 'name' => 'Euro Card']);
     CollectionItem::create(['collection_id' => CollectionItem::query()->value('collection_id'), 'card_id' => $card->id, 'card_tcgdex_id' => 'eur-1', 'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1]);

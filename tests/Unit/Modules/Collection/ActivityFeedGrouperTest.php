@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 const GROUPER_THRESHOLD = 100;
 
 /** An "added" feed entry the way Activity builds it; $minor null is a copy with no price of its own. */
-function addedEntry(int $id, ?int $minor, string $at, string $set = 'Pitch Black', string $currency = 'USD', string $name = 'Card'): array
+function addedEntry(int $id, ?int $minor, string $at, string $set = 'Pitch Black', string $name = 'Card'): array
 {
     $card = (new Card)->forceFill(['id' => $id, 'name' => "{$name} {$id}"]);
     $card->setRelation('set', (new Set)->forceFill(['name' => $set]));
@@ -24,7 +24,7 @@ function addedEntry(int $id, ?int $minor, string $at, string $set = 'Pitch Black
         'kind' => 'added',
         'card' => $card,
         'item' => $item,
-        'snapshot' => $minor === null ? null : (new CardPriceSnapshot)->forceFill(['market_minor' => $minor, 'currency' => $currency]),
+        'snapshot' => $minor === null ? null : (new CardPriceSnapshot)->forceFill(['market_minor' => $minor]),
         'at' => CarbonImmutable::parse($at, 'UTC'),
     ];
 }
@@ -123,19 +123,6 @@ test('a day is a UTC calendar day, as the feed cuts it', function () {
     ]);
 
     expect($rows->pluck('type')->all())->toBe(['entry', 'entry']);
-});
-
-test('small additions in different currencies are never grouped together', function () {
-    $rows = grouped([
-        addedEntry(1, 50, '2026-11-23 10:00:00', currency: 'USD'),
-        addedEntry(2, 50, '2026-11-23 10:00:00', currency: 'EUR'),
-        addedEntry(3, 40, '2026-11-23 10:00:00', currency: 'USD'),
-    ]);
-
-    expect($rows->pluck('type')->all())->toBe(['group', 'entry'])
-        ->and($rows[0]['currency'])->toBe('USD')
-        ->and($rows[0]['maxMinor'])->toBe(50)
-        ->and($rows[0]['count'])->toBe(2);
 });
 
 test('the group sits where its newest member sat, and the rows around it keep their order', function () {
