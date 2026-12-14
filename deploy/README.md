@@ -127,6 +127,36 @@ IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml run --rm --no-deps app php a
 ```
 Then, from the repo on your machine: `gh run rerun <deploy run id> --failed`.
 
+### A release whose migration the old code cannot run on (maintenance window)
+Some migrations change columns the running release reads or writes (the
+USD-only release drops `card_price_snapshots.currency` and `trend_minor`).
+Between the migration and the redeploy the old image would fail on every price
+page and every card add, so the app goes into maintenance first. Plan about 15
+minutes, outside the nightly windows above, and keep the steps in this order:
+```bash
+cd ~/deploy/tcg-vault
+docker compose -f compose.prod.yml exec app php artisan down
+docker compose -f compose.prod.yml exec horizon php artisan horizon:terminate
+docker compose -f compose.prod.yml stop horizon scheduler
+IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml run --rm --no-deps app php artisan migrate --force
+# the USD-only release only: hand the deleted rows' space back (needs the table's owner; skip FULL if it is not tcg_vault)
+docker compose -f compose.prod.yml exec -T postgres psql -U tcg_vault -d tcg_vault -c "VACUUM (FULL, ANALYZE) card_price_snapshots"
+IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml run --rm --no-deps app php artisan prices:refresh-week-baselines
+IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml run --rm --no-deps app php artisan prices:bump-version
+```
+Then `gh run rerun <deploy run id> --failed`: it recreates `app`, `horizon` and
+`scheduler` on the new tag, and a recreated container starts up (the
+maintenance flag lives in the old container's `storage/framework`, not a
+volume). While `/up` returns 503 the healthcheck may mark `app` unhealthy and
+Traefik may answer 404 instead of the maintenance page; it clears with the
+redeploy. Check one tag on the three services, curl the public pages, and
+watch the next nightly sync and tcgcsv run. After the migration there is no
+rollback to an older tag: its code expects the dropped columns.
+
+The migration runs in one transaction with a 5 s lock timeout: if anything
+still holds the table, it rolls back whole and nothing changes. Stop what holds
+it and run it again.
+
 ### Commands a release may call for
 Each is idempotent. Run them with `exec` once the release is up, only when
 its CHANGELOG "Deploy notes" or the situation calls for it:
@@ -179,12 +209,12 @@ TCGplayer price was last updated over 3 days ago (tcgdex keeps re-sending a
 frozen price; rows with `origin = tcgcsv`); it never touches a tcgdex price
 that is current or one entered by hand. Yesterday's tcgdex row doesn't make a
 print current: the midnight sync leaves a print tcgdex stopped pricing to this
-run, which keeps it from aging into cardmarket's EUR.
+run, which keeps it from reading as a stale price.
 A gap price more than 3x off the print's tcgcsv price from the last 3 days
 (15x off its last one from the last 90 days when none is that recent), or 3x
 off tcgdex's last TCGplayer price updated within 14 days (moves under $2
 excepted), is held back, named in the day's log (`gaps_implausible`) and sent
-to Discord — check that print's link. Cardmarket plays no part in these checks.
+to Discord — check that print's link.
 If the link is right, confirm it as an admin link: it is never `unverified` and a
 real jump from an old tcgcsv price is written, not held (the 3x bound against
 a recent tcgcsv or tcgdex price still applies).
@@ -240,12 +270,12 @@ Two things to know when reading the day's log:
   evening run (the previous day's row keeps standing until it is written).
   When the evening run fails for several days in a row, a print that only
   tcgcsv prices (a new set, a deck exclusive) has no row from the last good day
-  on and turns to cardmarket's EUR three days later; before, the midnight copy
+  on and reads as a stale price ("as of" its last day) three days later; before, the midnight copy
   held it for longer, with a price a few days old.
 
 **Extra groups.** A deck's non-holo print is a TCGplayer product of its own in
 the "Deck Exclusives" group (1840), which no set maps, while tcgdex prices the
-card's `normal` print from the main product's cardmarket figure. The groups in
+card's `normal` print under the main product. The groups in
 `config/tcgcsv.php` `extra_groups` are fetched with their products' names and
 numbers on each build, and a card links to one of their products only when it
 is that card's plain `normal` print on a product of its own (its cardmarket
@@ -349,7 +379,7 @@ Discovery and the identity matcher link base prints only. A stamped print
 (Prize Pack `+player-rewards-program`, `pokeween-2026`, staff and other
 promo stamps), a deck-exclusive print with no TCGplayer id from tcgdex, or a
 card whose set has no product ids is never linked on its own; until it is, a
-copy is valued at the plain print's price or at Cardmarket's EUR.
+copy is valued at the plain print's price, or shows no price.
 
 1. Find the product in its TCGplayer group: the group's `products` file lists
    name and number, and its `prices` file the subtypes (`subTypeName`). Prize
