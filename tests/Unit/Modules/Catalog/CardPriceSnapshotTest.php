@@ -11,7 +11,7 @@ function snapshotCapturedOn(string $day): CardPriceSnapshot
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
 
-    return CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => now()->parse($day), 'currency' => 'USD', 'market_minor' => 100]);
+    return CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => now()->parse($day), 'market_minor' => 100]);
 }
 
 test('the capture day key is the Y-m-d day of a snapshot just created in memory', function () {

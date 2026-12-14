@@ -20,7 +20,7 @@ function marketplaceSyncCard(string $tcgdexId, array $rows): Card
     $card = Card::create(['tcgdex_id' => $tcgdexId, 'set_id' => $set->id, 'local_id' => substr($tcgdexId, -3), 'name' => 'Card '.$tcgdexId]);
 
     foreach ($rows as $daysAgo => [$source, $minor]) {
-        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => 'normal', 'captured_on' => today()->subDays($daysAgo), 'currency' => 'USD', 'market_minor' => $minor]);
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => $source, 'variant' => 'normal', 'captured_on' => today()->subDays($daysAgo), 'market_minor' => $minor]);
     }
 
     return $card->load('priceSnapshots');

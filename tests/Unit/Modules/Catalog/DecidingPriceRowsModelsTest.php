@@ -23,7 +23,7 @@ function modelsLoaded(): EloquentCollection
 
         foreach ([0, 3, 7, 8] as $daysAgo) {
             foreach (['normal', 'holofoil'] as $variant) {
-                CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'currency' => 'USD', 'market_minor' => 1000 + $daysAgo * 10]);
+                CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $variant, 'captured_on' => today()->subDays($daysAgo), 'market_minor' => 1000 + $daysAgo * 10]);
             }
         }
     }

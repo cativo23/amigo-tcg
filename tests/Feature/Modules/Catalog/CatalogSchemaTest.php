@@ -43,7 +43,7 @@ test('a card can have many price snapshots, unique per source+variant+day', func
         'source' => 'tcgplayer',
         'variant' => 'holofoil',
         'captured_on' => '2026-09-14',
-        'currency' => 'USD',
+
         'market_minor' => 19524,
     ]);
 
@@ -62,12 +62,12 @@ test('duplicate snapshot for the same card+source+variant+day is rejected', func
 
     CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil',
-        'captured_on' => '2026-09-14', 'currency' => 'USD', 'market_minor' => 19524,
+        'captured_on' => '2026-09-14', 'market_minor' => 19524,
     ]);
 
     expect(fn () => CardPriceSnapshot::create([
         'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil',
-        'captured_on' => '2026-09-14', 'currency' => 'USD', 'market_minor' => 20000,
+        'captured_on' => '2026-09-14', 'market_minor' => 20000,
     ]))->toThrow(QueryException::class);
 });
 

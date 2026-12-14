@@ -149,8 +149,8 @@ test('a variant-ambiguous matched line sets needs_variant_review on the created 
 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
     Card::create(['tcgdex_id' => 'me05-037', 'set_id' => $set->id, 'local_id' => '037', 'name' => 'Lampent']);
-    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-037')->value('id'), 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 100]);
-    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-037')->value('id'), 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'currency' => 'USD', 'market_minor' => 300]);
+    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-037')->value('id'), 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => Card::where('tcgdex_id', 'me05-037')->value('id'), 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 300]);
 
     Livewire::test(Import::class)
         ->set('text', '3 Lampent [PBL] 037/084')
