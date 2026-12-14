@@ -15,7 +15,7 @@ the later ones add features. What shipped lives in
   exact command, every time.
 - Each phase names its spec. Specs are local and git-ignored, in
   `.superpowers/roadmap/specs/`, and keep the numbers they were written
-  under (`phase-07-…` is Phase D's spec). Re-check a spec against the code
+  under (`phase-04-…` is Phase E's spec). Re-check a spec against the code
   before acting on it.
 
 ## Releases
@@ -140,25 +140,6 @@ tcgdex's row of a day equals tcgcsv's row of the evening before on all 86.
 They are 86 of the 87 nightly `link_conflicts` (the other is `mep-028`).
 Nothing to fix unless a part here changes how a link's variant is keyed.
 
-While part 3 waits on the nightly runs, take Phase D's first part.
-
-## Phase D — USD only
-
-`L · high` · spec: Speckit feature `011-usd-only` (local), which replaces
-`phase-07-usd-only-stop-cardmarket.md` and `phase-08-usd-only-purge.md`.
-Cardmarket's figure is EUR and often another print's; the owner decided that
-euro data is not kept and never returns.
-
-1. **Remove Cardmarket and euros.** `L` — the provider stores none, the
-   resolver never picks one, staleness by each price's market date against its
-   feed's newest day, one dollar amount everywhere, the CSV header, the public
-   copy (approved), and the migration that deletes the Cardmarket rows, drops
-   `currency` and `trend_minor` and adds the source CHECK. ✋ Before the window:
-   the new image's read-only diff of every owned copy and collection total
-   against the running app, approved by the owner. ✋ The release runs in a
-   maintenance window (`deploy/README.md`), never on a day with another
-   migration, and cannot be rolled back. 🚀 **Minor**.
-
 ## Phase E — Code cleanup and tooling
 
 `M · low` · specs: `phase-04-cleanup-and-chart-leftovers.md`,
@@ -180,7 +161,8 @@ euro data is not kept and never returns.
    PRs (a job-level skip, not a trigger filter), retry the image build,
    cancel stale runs only on PRs, a guard test for the workflow contract.
 5. **Larastan level 9.** `M` — a typed parsing layer for tcgdex's JSON, then
-   the other errors file by file. After Phase D (it removes a third of them).
+   the other errors file by file. Re-count them first: the USD-only release
+   removed part of them.
 
 🚀 **Minor** at the end (the cap note and the chart line are visible).
 
@@ -307,7 +289,7 @@ Each waits on a trigger; none is a part until it fires.
 - **The nightly sync refreshes `sets.card_count`** — if more sets keep
   growing after release (a stale count hid 26 cards once).
 - **Rename the product-id signals** (the remove-cardmarket plan's S3): the
-  Cardmarket product ids in `cards.raw` that tell prints apart — after Phase D;
+  Cardmarket product ids in `cards.raw` that tell prints apart — whenever;
   nothing depends on it.
 - **Wishlist alerts by email** — its own spec, after Phase F part 3.
 - **Automatic links for stamped prints** (Prize Pack group 22880 by name
