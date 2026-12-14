@@ -94,11 +94,6 @@ compose file on the host.
 4. **Sessions only where they are needed.** `S` — about 1,600 guest
    sessions a day; start a session only on login, forms and Livewire
    routes. 🚀 **Patch**.
-5. **Compose tidy-up: release it.** The code is merged (`[Unreleased]`); it
-   recreates `postgres`, `redis` and `backup`, so merge the open Dependabot
-   postgres digest PR, #270 or whichever replaced it, the same day, before
-   the release PR, so postgres restarts once. Not on a day another release
-   changed the host. 🚀 **Patch** (can ride with part 4).
 6. **Stop the nightly drain looping on the rate limit.** `S` — the 00:00 UTC
    refresh queues one `SyncCardPricingJob` per card (5,676 on 12-13), limited
    to 2 a second. The two workers take every other queued job and release
