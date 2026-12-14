@@ -180,7 +180,7 @@ services:
         reservations: { cpus: '0.05', memory: 64M }
 
   postgres:
-    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     restart: unless-stopped
     # The memory limit counts the OS page cache too, and the database (about 430 MB) no
     # longer fits in shared_buffers plus what is left of it, so some reads go to disk.
@@ -223,7 +223,7 @@ services:
   # postgres so pg_dump always matches the server version. See
   # backup/backup.sh.
   backup:
-    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     restart: unless-stopped
     # The script's directory is mounted, not the file: a file mount pins the
     # inode, so a redeployed script would never be seen. If the script is
