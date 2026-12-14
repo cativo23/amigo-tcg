@@ -249,8 +249,14 @@ return [
             'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
-            // One run holds ~30 groups' prices; 64 MB restarts the worker
-            // well before it crowds the container (docker/prod/compose.prod.yml).
+            // A tcgcsv run holds every group's prices and products and every
+            // linked print at once, and PHP's allocator keeps freed memory, so
+            // the worker ends each daily run above 64 MB and Horizon replaces
+            // it once the job is done ("Worker STOPPED Memory limit
+            // exceeded"). That restart is intended: a higher limit would keep
+            // the run's high-water mark in the container all day. The run's
+            // figures are in the 'tcgcsv sync' log (memory_peak_mb,
+            // memory_end_mb).
             'memory' => 64,
             'tries' => 0,
             'timeout' => 600,

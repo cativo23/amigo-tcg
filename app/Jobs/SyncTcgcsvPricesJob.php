@@ -139,6 +139,9 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
 
     public function handle(TcgcsvClient $client, TcgplayerLinkDiscovery $discovery, TcgplayerIdentityMatcher $matcher): void
     {
+        // So the peak logged in the summary is this run's, not an earlier job's
+        // in the same worker.
+        memory_reset_peak_usage();
         $identityMode = $this->identityMode();
         try {
             $build = $client->lastUpdated()->toIso8601String();
@@ -229,6 +232,11 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             'gaps_unverified_prints' => $this->outlierLabels(array_slice($unverified, 0, 10)),
             'gaps_accepted_after_hold' => $this->outlierLabels(array_slice($acceptedAfterHold, 0, 10)),
             ...($identityMode === 'log' ? ['identity' => $this->identitySummary($identityOutcomes, $partialRetry)] : []),
+            // memory_end_mb is what Horizon's per-worker 'memory' check reads
+            // after the job (config/horizon.php). PHP's allocator keeps freed
+            // memory, so it stays near the run's peak.
+            'memory_peak_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
+            'memory_end_mb' => round(memory_get_usage(true) / 1048576, 1),
         ];
 
         Log::channel('tcgcsv')->info('tcgcsv sync', $summary);
