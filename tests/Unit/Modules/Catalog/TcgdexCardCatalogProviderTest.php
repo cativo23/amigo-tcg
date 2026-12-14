@@ -8,6 +8,7 @@ use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Exceptions\SetNotFoundException;
 use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 function fakeTcgdexCardPayload(): array
 {
@@ -56,12 +57,7 @@ test('findCard maps a tcgdex payload into a CardDetailData with normalized price
     expect($card->localId)->toBe('116'); // zero-padded string preserved, not cast to int
     expect($card->officialImageUrl)->toBe('https://assets.tcgdex.net/en/me/me05/116/high.webp');
 
-    expect($card->prices)->toHaveCount(2);
-
-    $cardmarket = $card->prices->first(fn ($p) => $p->source === 'cardmarket');
-    expect($cardmarket->variant)->toBe('default');
-    expect($cardmarket->currency)->toBe('EUR');
-    expect($cardmarket->marketMinor)->toBe(17840); // 178.40 EUR -> minor units
+    expect($card->prices)->toHaveCount(1);
 
     $tcgplayer = $card->prices->first(fn ($p) => $p->source === 'tcgplayer');
     expect($tcgplayer->variant)->toBe('holofoil');
@@ -71,100 +67,130 @@ test('findCard maps a tcgdex payload into a CardDetailData with normalized price
     expect($tcgplayer->trendMinor)->toBeNull(); // tcgplayer payload has no trend field
 });
 
-test('a cardmarket-only card with no straight holo print labels its prices normal/reverse-holofoil, never a misnamed holofoil', function () {
-    // Antique Jaw Fossil (me03-068, Perfect Order) is a normal +
-    // reverse-holofoil print with NO straight holo. Labeling must be
-    // driven by the card's own `variants` flags, not an unconditional
-    // 'default'/'holofoil' assumption. tcgdex's real payload for this
-    // card:
+test('a card priced only on cardmarket yields an empty price list, with the product ids kept in raw', function () {
     Http::fake([
         'api.tcgdex.net/v2/en/cards/me03-068' => Http::response([
             'id' => 'me03-068',
             'localId' => '068',
             'name' => 'Antique Jaw Fossil',
-            'rarity' => 'Common',
             'set' => ['id' => 'me03', 'name' => 'Perfect Order'],
-            'variants' => ['holo' => false, 'normal' => true, 'wPromo' => false, 'reverse' => true, 'firstEdition' => false],
+            'variants' => ['holo' => false, 'normal' => true, 'reverse' => true],
             'pricing' => [
                 'cardmarket' => [
-                    'updated' => '2026-09-15T00:00:00.000Z',
+                    'idProduct' => 869794,
                     'unit' => 'EUR',
                     'avg' => 0.04, 'low' => 0.02, 'trend' => 0.03,
                     'avg-holo' => 0.09, 'low-holo' => 0.02, 'trend-holo' => 0.13,
                 ],
             ],
+            'variants_detailed' => [
+                ['type' => 'normal', 'size' => 'standard', 'thirdParty' => ['cardmarket' => 869794]],
+            ],
         ], 200),
     ]);
 
-    $provider = new TcgdexCardCatalogProvider(config('tcgdex.base_url'));
-    $card = $provider->findCard('me03-068');
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me03-068');
 
-    expect($card->prices)->toHaveCount(2);
-
-    $base = $card->prices->first(fn ($p) => $p->marketMinor === 4);
-    expect($base->variant)->toBe('normal');
-
-    $foil = $card->prices->first(fn ($p) => $p->marketMinor === 9);
-    expect($foil->variant)->toBe('reverse-holofoil');
+    expect($card->prices->toCollection()->all())->toBe([])
+        ->and($card->raw['pricing']['cardmarket']['idProduct'])->toBe(869794)
+        ->and($card->raw['variants_detailed'][0]['thirdParty']['cardmarket'])->toBe(869794);
 });
 
-test('a card with BOTH a straight holo and a reverse-holo print gets cardmarket coverage for both, not just one', function () {
-    // For a card with normal+holo+reverse all true (a meaningful share
-    // of this app's catalog, not an edge case), cardmarket's payload only
-    // ever has ONE aggregated foil-tier figure ('avg-holo'). cardmarket
-    // can't disambiguate which foil tier that figure represents, so it
-    // must be surfaced under BOTH labels rather than attributed to only
-    // one — otherwise a collector who owns the other print gets no price
-    // at all despite real market data existing.
+test('the provider emits no cardmarket and no default entry, whatever the foil flags are', function (array $flags) {
     Http::fake([
         'api.tcgdex.net/v2/en/cards/me05-777' => Http::response([
             'id' => 'me05-777',
             'localId' => '777',
-            'name' => 'Ambiguous Foil',
+            'name' => 'Some Card',
             'set' => ['id' => 'me05', 'name' => 'Pitch Black'],
-            'variants' => ['holo' => true, 'normal' => true, 'reverse' => true],
+            'variants' => $flags,
             'pricing' => [
                 'cardmarket' => ['unit' => 'EUR', 'avg' => 1.0, 'avg-holo' => 5.0],
+                'tcgplayer' => ['unit' => 'USD', 'normal' => ['marketPrice' => 0.5]],
             ],
         ], 200),
     ]);
 
-    $provider = new TcgdexCardCatalogProvider(config('tcgdex.base_url'));
-    $card = $provider->findCard('me05-777');
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me05-777');
+    $entries = $card->prices->toCollection();
 
-    $foilVariants = $card->prices->toCollection()
-        ->filter(fn ($p) => $p->marketMinor === 500)
-        ->pluck('variant')
-        ->sort()
-        ->values()
-        ->all();
+    expect($entries->where('source', 'cardmarket')->all())->toBe([])
+        ->and($entries->where('variant', 'default')->all())->toBe([])
+        ->and($entries->pluck('source')->unique()->all())->toBe(['tcgplayer']);
+})->with([
+    'holo and reverse' => [['holo' => true, 'normal' => true, 'reverse' => true]],
+    'holo only' => [['holo' => true, 'normal' => false, 'reverse' => false]],
+    'normal and reverse' => [['holo' => false, 'normal' => true, 'reverse' => true]],
+]);
 
-    expect($foilVariants)->toBe(['holofoil', 'reverse-holofoil']);
+test('a tcgplayer entry whose unit is not USD is skipped with a warning naming the card and the unit, never thrown', function () {
+    Log::spy();
+    Http::fake([
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116',
+            'localId' => '116',
+            'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05'],
+            'pricing' => [
+                'tcgplayer' => ['unit' => 'EUR', 'holofoil' => ['marketPrice' => 10.0]],
+            ],
+        ], 200),
+    ]);
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me05-116');
+
+    expect($card->prices->toCollection()->all())->toBe([]);
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $message) => str_contains($message, 'me05-116') && str_contains($message, 'EUR'))
+        ->once();
 });
 
-test('a straight-holo-only card still labels its foil-tier price holofoil', function () {
+test('a tcgplayer special print whose unit is not USD is skipped, the base prices stay', function () {
+    Log::spy();
+    $payload = fakeBudewPayload();
+    $payload['variants_detailed'][3]['pricing']['tcgplayer']['unit'] = 'DOLLARS';
+    Http::fake(['api.tcgdex.net/v2/en/cards/sv08.5-004' => Http::response($payload, 200)]);
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('sv08.5-004');
+
+    expect($card->prices->toCollection()->pluck('variant')->all())->not->toContain('reverse-holofoil:masterball')
+        ->and($card->prices->toCollection()->pluck('variant')->all())->toContain('reverse-holofoil:pokeball', 'normal');
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $message) => str_contains($message, 'sv08.5-004') && str_contains($message, 'DOLLARS'))
+        ->once();
+});
+
+test('a tcgplayer entry with no unit is read as USD', function () {
     Http::fake([
-        'api.tcgdex.net/v2/en/cards/me05-999' => Http::response([
-            'id' => 'me05-999',
-            'localId' => '999',
-            'name' => 'Some Holo Rare',
-            'set' => ['id' => 'me05', 'name' => 'Pitch Black'],
-            'variants' => ['holo' => true, 'normal' => false, 'reverse' => false],
-            'pricing' => [
-                'cardmarket' => [
-                    'unit' => 'EUR',
-                    'avg' => 10.0,
-                    'avg-holo' => 12.0,
-                ],
-            ],
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116',
+            'localId' => '116',
+            'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05'],
+            'pricing' => ['tcgplayer' => ['holofoil' => ['marketPrice' => 1.5]]],
         ], 200),
     ]);
 
-    $provider = new TcgdexCardCatalogProvider(config('tcgdex.base_url'));
-    $card = $provider->findCard('me05-999');
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me05-116');
 
-    $foil = $card->prices->first(fn ($p) => $p->marketMinor === 1200);
-    expect($foil->variant)->toBe('holofoil');
+    expect($card->prices->toCollection()->map(fn ($p) => [$p->source, $p->currency, $p->marketMinor])->all())
+        ->toBe([['tcgplayer', 'USD', 150]]);
+});
+
+test('a cardmarket unit that is not a valid currency code no longer fails the import', function () {
+    Http::fake([
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116',
+            'localId' => '116',
+            'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05'],
+            'pricing' => ['cardmarket' => ['unit' => 'EURO', 'avg' => 10.0]],
+        ], 200),
+    ]);
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me05-116');
+
+    expect($card->prices->toCollection()->all())->toBe([]);
 });
 
 function fakeBudewPayload(): array
@@ -217,10 +243,7 @@ test('a special-foil print is priced from its own variants_detailed entry, under
     expect($priceOf('tcgplayer', 'reverse-holofoil:masterball')->marketMinor)->toBe(328);
     expect($priceOf('tcgplayer', 'reverse-holofoil:masterball')->lowMinor)->toBe(239);
     expect($priceOf('tcgplayer', 'reverse-holofoil:pokeball')->marketMinor)->toBe(58);
-    // The pattern product is foil-only, so cardmarket's -holo figures are its price.
-    expect($priceOf('cardmarket', 'reverse-holofoil:pokeball')->marketMinor)->toBe(46);
-    expect($priceOf('cardmarket', 'reverse-holofoil:pokeball')->trendMinor)->toBe(43);
-    expect($priceOf('cardmarket', 'reverse-holofoil:pokeball')->currency)->toBe('EUR');
+    expect($priceOf('cardmarket', 'reverse-holofoil:pokeball'))->toBeNull();
     // The plain reverse keeps its own, much lower price.
     expect($priceOf('tcgplayer', 'reverse-holofoil')->marketMinor)->toBe(32);
 });
@@ -232,8 +255,8 @@ test('base entries in variants_detailed add no duplicate price rows', function (
 
     $keys = $card->prices->toCollection()->map(fn ($p) => $p->source.'|'.$p->variant)->all();
 
-    expect($keys)->toHaveCount(7);
-    expect(array_unique($keys))->toHaveCount(7);
+    expect($keys)->toHaveCount(4);
+    expect(array_unique($keys))->toHaveCount(4);
 });
 
 test('a special print with no pricing of its own, or one this app cannot key, adds no price rows', function () {
@@ -267,22 +290,18 @@ test('a gold-foil entry that is the card\'s own product is priced as the base pr
     expect($card->prices->toCollection()->pluck('variant')->all())->toBe(['holofoil']);
 });
 
-test('a special print with only plain cardmarket figures is priced from those', function () {
-    // Most cosmos holos and set-logo promos carry only avg/low/trend.
+test('a special print with only cardmarket figures adds no price row', function () {
     $payload = fakeBudewPayload();
     $payload['variants_detailed'][2]['pricing'] = ['cardmarket' => ['unit' => 'EUR', 'avg' => 1.15, 'low' => 0.5, 'trend' => 1.2]];
     Http::fake(['api.tcgdex.net/v2/en/cards/sv08.5-004' => Http::response($payload, 200)]);
 
     $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('sv08.5-004');
-    $pokeball = $card->prices->toCollection()->first(fn ($p) => $p->variant === 'reverse-holofoil:pokeball');
 
-    expect([$pokeball->marketMinor, $pokeball->lowMinor, $pokeball->trendMinor])->toBe([115, 50, 120]);
+    expect($card->prices->toCollection()->pluck('variant')->all())->not->toContain('reverse-holofoil:pokeball');
 });
 
-test('base prices are labelled by the prints the card really has, not tcgdex\'s raw flags', function () {
-    // me02.5-183 Boss's Orders: flagged holo only because of its Prize Pack
-    // cosmos, so cardmarket's foil figure is the reverse holo's price, and
-    // the cosmos is priced from its own entry.
+test('base prices come only from tcgplayer, even where cardmarket prices a special print', function () {
+    // me02.5-183 Boss's Orders: its cosmos print is priced on cardmarket only.
     Http::fake(['api.tcgdex.net/v2/en/cards/me02.5-183' => Http::response([
         'id' => 'me02.5-183', 'localId' => '183', 'name' => "Boss's Orders",
         'set' => ['id' => 'me02.5', 'name' => 'Ascended Heroes'],
@@ -300,12 +319,12 @@ test('base prices are labelled by the prints the card really has, not tcgdex\'s 
     ], 200)]);
 
     $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me02.5-183');
-    $cardmarket = $card->prices->toCollection()->where('source', 'cardmarket')->mapWithKeys(fn ($p) => [$p->variant => $p->marketMinor])->all();
+    $prices = $card->prices->toCollection()->mapWithKeys(fn ($p) => [$p->source.'|'.$p->variant => $p->marketMinor])->all();
 
-    expect($cardmarket)->toBe(['normal' => 25, 'reverse-holofoil' => 63, 'holofoil:cosmos+player-rewards-program' => 169]);
+    expect($prices)->toBe(['tcgplayer|normal' => 24, 'tcgplayer|reverse-holofoil' => 57]);
 });
 
-test('a card whose only normal entry is a stamped reprint prices its cardmarket average as the card, not as a normal print', function () {
+test('a card whose only normal entry is a stamped reprint gets its tcgplayer price and no default entry', function () {
     // Lugia ex sv08.5-082: holo is the card; the only normal is the set-logo reprint.
     Http::fake(['api.tcgdex.net/v2/en/cards/sv08.5-082' => Http::response([
         'id' => 'sv08.5-082', 'localId' => '082', 'name' => 'Lugia ex',
@@ -323,7 +342,7 @@ test('a card whose only normal entry is a stamped reprint prices its cardmarket 
 
     $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('sv08.5-082');
 
-    expect($card->prices->toCollection()->where('source', 'cardmarket')->pluck('variant')->all())->toBe(['default']);
+    expect($card->prices->toCollection()->map(fn ($p) => $p->source.'|'.$p->variant)->all())->toBe(['tcgplayer|holofoil']);
 });
 
 test('a foil price is not filed under a print the card does not have', function () {
@@ -343,16 +362,7 @@ test('a foil price is not filed under a print the card does not have', function 
 
     $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me02.5-175');
 
-    expect($card->prices->toCollection()->where('source', 'cardmarket')->pluck('variant')->all())->toBe(['normal']);
-});
-
-test('findCard throws MalformedCatalogResponseException when a variants_detailed currency is not 3 characters', function () {
-    $payload = fakeBudewPayload();
-    $payload['variants_detailed'][3]['pricing']['tcgplayer']['unit'] = 'DOLLARS';
-    Http::fake(['api.tcgdex.net/v2/en/cards/sv08.5-004' => Http::response($payload, 200)]);
-
-    expect(fn () => (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('sv08.5-004'))
-        ->toThrow(MalformedCatalogResponseException::class);
+    expect($card->prices->toCollection()->all())->toBe([]);
 });
 
 test('findCard throws CardNotFoundException on a 404', function () {
@@ -596,25 +606,6 @@ test('findCard throws MalformedCatalogResponseException when a required field is
         ->toThrow(MalformedCatalogResponseException::class);
 });
 
-test('findCard throws MalformedCatalogResponseException when a currency code is not 3 characters', function () {
-    Http::fake([
-        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
-            'id' => 'me05-116',
-            'localId' => '116',
-            'name' => 'Mega Darkrai ex',
-            'set' => ['id' => 'me05'],
-            'pricing' => [
-                'cardmarket' => ['unit' => 'EURO', 'avg' => 10.0],
-            ],
-        ], 200),
-    ]);
-
-    $provider = new TcgdexCardCatalogProvider(config('tcgdex.base_url'));
-
-    expect(fn () => $provider->findCard('me05-116'))
-        ->toThrow(MalformedCatalogResponseException::class);
-});
-
 test('findSet throws MalformedCatalogResponseException when a required field is missing', function () {
     Http::fake([
         'api.tcgdex.net/v2/en/sets/me05' => Http::response([
@@ -752,7 +743,7 @@ test('searchCardsByName sends the query as a URL parameter, never string-interpo
     });
 });
 
-test('a placeholder card\'s cardmarket rows carry the labels they carry without any deduced list', function () {
+test('a placeholder card is priced from tcgplayer alone, under the labels tcgplayer carries', function () {
     Http::fake(['api.tcgdex.net/v2/en/cards/me06-001' => Http::response([
         'id' => 'me06-001', 'localId' => '001', 'name' => 'Mega Rayquaza Cap',
         'set' => ['id' => 'me06', 'name' => 'Delta Reign'],
@@ -765,8 +756,7 @@ test('a placeholder card\'s cardmarket rows carry the labels they carry without 
     ], 200)]);
 
     $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('me06-001');
-    $bySource = fn (string $source) => $card->prices->toCollection()->where('source', $source)->pluck('variant')->all();
 
-    expect($bySource('cardmarket'))->toBe(['normal'])
-        ->and($bySource('tcgplayer'))->toBe(['normal', 'reverse-holofoil']);
+    expect($card->prices->toCollection()->map(fn ($p) => $p->source.'|'.$p->variant)->all())
+        ->toBe(['tcgplayer|normal', 'tcgplayer|reverse-holofoil']);
 });

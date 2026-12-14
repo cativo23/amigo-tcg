@@ -14,11 +14,13 @@ use App\Modules\Catalog\Exceptions\CardNotFoundException;
 use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\Set;
+use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
 use App\Modules\Catalog\Services\ImportBudget;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -274,6 +276,26 @@ test('selecting a card uses its own print flags, not just synced pricing coverag
     Livewire::test(AddCollectionItem::class)
         ->call('selectCard', 'me03-068')
         ->assertSet('availableVariants', ['normal', 'reverse-holofoil']);
+});
+
+test('a card tcgdex prices only on cardmarket offers every known variant, since no price narrows the list', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
+
+    Http::fake([
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116', 'localId' => '116', 'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05', 'name' => 'Pitch Black'],
+            'pricing' => ['cardmarket' => ['unit' => 'EUR', 'idProduct' => 123456, 'avg' => 178.4, 'avg-holo' => 190.0]],
+        ], 200),
+    ]);
+    $this->app->instance(CardCatalogProvider::class, new TcgdexCardCatalogProvider(config('tcgdex.base_url')));
+
+    Livewire::test(AddCollectionItem::class)
+        ->call('selectCard', 'me05-116')
+        ->assertSet('availableVariants', ['normal', 'holofoil', 'reverse-holofoil'])
+        ->assertSet('rows.0.variant', null);
 });
 
 test('selecting a card falls back to the full known variant list when the catalog lookup fails', function () {

@@ -12,6 +12,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Models\Set;
+use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\CatalogSyncService;
 use App\Modules\Catalog\Services\TcgdexImageFallback;
@@ -131,6 +132,27 @@ test('syncing the same card twice on the same day updates the card but does not 
 
     expect(Card::where('tcgdex_id', 'me05-116')->count())->toBe(1);
     expect(CardPriceSnapshot::count())->toBe(1);
+});
+
+test('a card tcgdex prices only on cardmarket syncs twice on the same day and stores no price row', function () {
+    Http::fake([
+        'api.tcgdex.net/v2/en/cards/me05-116' => Http::response([
+            'id' => 'me05-116', 'localId' => '116', 'name' => 'Mega Darkrai ex',
+            'set' => ['id' => 'me05', 'name' => 'Pitch Black'],
+            'variants' => ['holo' => true, 'normal' => true, 'reverse' => false],
+            'pricing' => ['cardmarket' => ['unit' => 'EUR', 'idProduct' => 123456, 'avg' => 178.4, 'avg-holo' => 190.0]],
+        ], 200),
+        'api.tcgdex.net/v2/en/sets/me05' => Http::response(['id' => 'me05', 'name' => 'Pitch Black'], 200),
+    ]);
+    $service = new CatalogSyncService(new TcgdexCardCatalogProvider(config('tcgdex.base_url')));
+
+    $service->syncCard('me05-116');
+    $card = $service->syncCard('me05-116');
+
+    expect(Card::where('tcgdex_id', 'me05-116')->count())->toBe(1)
+        ->and(CardPriceSnapshot::count())->toBe(0)
+        ->and(CardPriceSnapshot::where('source', 'cardmarket')->exists())->toBeFalse()
+        ->and($card->raw['pricing']['cardmarket']['idProduct'])->toBe(123456);
 });
 
 test('syncCard only fetches the set once across two cards in the same set', function () {
