@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-14
+
 ### Added
 
 - Anyone, signed in or not, can report a member's photo from a public card
@@ -31,7 +33,7 @@ All notable changes to this project are documented here. Format follows
 - The privacy policy describes photo reports sent with the new link: what a
   report holds, that no IP address is stored with it, and that it is deleted
   90 days after the decision. A removed photo is recorded like a suspension.
-- The terms of use version 2027-01 apply from 11 December 2026 instead of
+- The terms of use version 2027-01 apply from 14 December 2026 instead of
   8 January 2027. No one but the owner uses the service yet, so no member is
   waiting on the 30-day email notice. The terms page shows the new date.
 
@@ -65,11 +67,12 @@ All notable changes to this project are documented here. Format follows
   which covers Traefik on the Docker networks. If a CDN proxy is ever put in
   front of Traefik, add its published ranges there, or every visitor is
   counted at the CDN's address.
-- On or after 11 December 2026, run
+- Once this release is live, run
   `php artisan terms:record-notice-acceptance --dry-run`, then without
-  `--dry-run`; this replaces the 8 January date in 1.18.0's notes. If the
-  release goes out later than 11 December, move `amigotcg.terms.effective_at`
-  to the release day in the release PR.
+  `--dry-run`; this replaces the 8 January date in 1.18.0's notes.
+- This is the release that opens registration to the public: once the steps
+  above and the pre-flight checks pass, registration is switched open in
+  `/staff/settings` (a runtime setting, no deploy).
 
 ## [1.18.0] - 2026-12-03
 
