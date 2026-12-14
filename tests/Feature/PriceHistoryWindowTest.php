@@ -117,7 +117,7 @@ test('the CSV export prices a copy from recent history only', function () {
     $row = array_combine(CollectionCsvExporter::HEADER, str_getcsv($lines[1], escape: ''));
 
     // Only rows older than the window remain, so the copy has no price.
-    expect($row['market_price'])->toBe('')->and($row['price_date'])->toBe('');
+    expect($row['market_price_usd'])->toBe('')->and($row['price_date'])->toBe('');
 });
 
 test('the card page prices a card from the same window as the listings, and charts the selected range', function () {

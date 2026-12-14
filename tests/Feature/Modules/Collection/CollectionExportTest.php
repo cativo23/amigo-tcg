@@ -84,10 +84,10 @@ test('each item exports every field it has, priced for its own variant', functio
 
     expect($rows[0])->toBe([
         'card_name', 'set_name', 'set_id', 'number', 'tcgdex_id', 'variant', 'condition',
-        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price', 'currency', 'price_date',
+        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price_usd', 'price_date',
     ])->and($rows[1])->toBe([
         'Mega Darkrai ex', 'Pitch Black', 'me05', '116', 'me05-116', 'holofoil', 'NM',
-        'PSA', '10', '2', 'Pulled at launch', '42.50', 'USD', today()->toDateString(),
+        'PSA', '10', '2', 'Pulled at launch', '42.50', today()->toDateString(),
     ]);
 });
 
