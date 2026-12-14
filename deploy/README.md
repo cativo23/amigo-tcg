@@ -542,10 +542,10 @@ deleted since the backup are deleted again, so none of them can sign in.
    dcp run --rm --no-deps -T --entrypoint sh backup -c "pg_restore --no-owner --single-transaction --exit-on-error -d tcg_vault_restored /backups/db-$DAY.dump"
    dcp exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE \"$POSTGRES_DB\" RENAME TO tcg_vault_before_restore; ALTER DATABASE tcg_vault_restored RENAME TO \"$POSTGRES_DB\";"'
    ```
-3. Replace the photos:
+3. Replace the photos, through the `backup` service with the photo volume
+   mounted a second time, writable (its own `/photos` mount is read-only):
    ```bash
-   docker run --rm -v tcg-vault_collection-photos-data:/restore -v "$PWD/backups:/backups:ro" \
-     postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 sh -c "find /restore -mindepth 1 -delete && tar -C /restore -xf /backups/photos-$DAY.tar"
+   dcp run --rm --no-deps -T --entrypoint sh -v tcg-vault_collection-photos-data:/restore backup -c "find /restore -mindepth 1 -delete && tar -C /restore -xf /backups/photos-$DAY.tar"
    ```
 4. **Delete again every account deleted after the backup**, since members
    were promised deletion. These are the ids in the restored database but
