@@ -11,10 +11,8 @@ use Illuminate\Support\Str;
  * has: `holo`/`normal`/`reverse`/…) to this app's variant vocabulary
  * (`normal`/`holofoil`/`reverse-holofoil`). This is the real source of
  * truth for "what variants does this card have" — unlike synced
- * `CardPriceSnapshot` rows, which can be incomplete or mislabeled
- * (cardmarket's importer names its only foil-tier price 'holofoil'
- * regardless of whether the card actually has a straight holo print or
- * only a reverse-holo one — see CardPriceResolver/TcgdexCardCatalogProvider).
+ * `CardPriceSnapshot` rows, which only cover the prints a marketplace
+ * happens to price.
  *
  * tcgdex's `variants_detailed` adds prints the flags can't express — a
  * Poké Ball or Master Ball pattern reverse, a cosmos holo, a stamped

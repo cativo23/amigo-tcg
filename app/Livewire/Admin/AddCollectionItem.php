@@ -324,10 +324,8 @@ final class AddCollectionItem extends Component
             $card = $provider->findCard($tcgdexId);
 
             // The card's OWN print flags are the real source of truth —
-            // not which prices tcgdex happens to have synced (the
-            // cardmarket importer names its only foil-tier price
-            // 'holofoil' regardless of whether the card actually has a
-            // straight holo print or only a reverse-holo one).
+            // not which prices tcgdex happens to have synced, which can be
+            // incomplete for a card's prints.
             $this->availableVariants = CardVariants::available($card->variants, $card->raw, $this->inferredVariantsFor($card, $sync));
 
             if ($this->availableVariants === []) {
