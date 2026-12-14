@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
 ### Changed
 
 - Every price is TCGplayer's market price in US dollars (from tcgdex and
@@ -40,7 +42,6 @@ All notable changes to this project are documented here. Format follows
   maintenance mode, migrate, `VACUUM (FULL, ANALYZE)`,
   `prices:refresh-week-baselines`, `prices:bump-version`, redeploy. The
   deleted rows cannot be restored and there is no rollback to an older tag.
-  Not on the same day as another release with a migration.
 
 ## [2.0.0] - 2026-12-14
 
