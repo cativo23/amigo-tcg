@@ -224,10 +224,13 @@ test('the deploy stops horizon before recreating the stack', function () {
 
     $stop = strpos($script, "docker compose -f compose.prod.yml stop horizon\n");
     $up = strpos($script, "docker compose -f compose.prod.yml up -d\n");
-    $migrationCheck = strpos($script, 'migrate:status');
+    $migrationCheck = strpos($script, 'php artisan migrate:status');
 
+    // Each anchor is checked found first: a missing one is false, which the
+    // ordering comparisons below would treat as 0 and let pass.
     expect($stop)->not->toBeFalse()
         ->and($up)->not->toBeFalse()
+        ->and($migrationCheck)->not->toBeFalse()
         ->and($stop)->toBeGreaterThan($migrationCheck)
         ->and($stop)->toBeLessThan($up);
 });
