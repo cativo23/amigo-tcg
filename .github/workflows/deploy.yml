@@ -110,9 +110,9 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ vars.DEPLOY_PORT }}
           envs: IMAGE_TAG,DOCKER_USERNAME,DOCKER_PASSWORD
-          # `up -d` waits for horizon to finish its running job, up to its
-          # stop_grace_period in compose.prod.yml (660 s). The action's
-          # default of 10m would cut the session mid-`up -d`; this leaves the
+          # `stop horizon` waits for horizon to finish its running job, up to
+          # its stop_grace_period in compose.prod.yml (660 s). The action's
+          # default of 10m would cut the session mid-stop; this leaves the
           # rest of the script the 10 minutes it had before on top of that.
           command_timeout: 30m
           script: |
@@ -148,6 +148,13 @@ jobs:
               exit 1
             fi
 
+            # Stopped first, while redis and postgres still run, so it can
+            # finish its running job and exit. `up -d` recreates every changed
+            # container before starting any: when a release replaces redis or
+            # postgres, an old horizon stopped after them cannot drain and
+            # uses its whole grace period with the site down. `up -d` starts
+            # it again, recreated from the new image.
+            docker compose -f compose.prod.yml stop horizon
             docker compose -f compose.prod.yml up -d
             # backup.sh is a mounted file, not part of any image, so up -d
             # never sees it change and the running loop keeps the old copy.
