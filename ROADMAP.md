@@ -94,22 +94,6 @@ compose file on the host.
 4. **Sessions only where they are needed.** `S` — about 1,600 guest
    sessions a day; start a session only on login, forms and Livewire
    routes. 🚀 **Patch**.
-6. **Stop the nightly drain looping on the rate limit.** `S` — the 00:00 UTC
-   refresh queues one `SyncCardPricingJob` per card (5,676 on 12-13), limited
-   to 2 a second. The two workers take every other queued job and release
-   it straight back: 138,344 pickups for those 5,676 jobs, horizon pinned at
-   its 0.5 CPU cap for 45 minutes. Pace the jobs (dispatch delays at the
-   limiter's rate, or a blocking throttle in the job) so a worker waits
-   instead of looping; the drain keeps its length. At 2 a second the drain
-   fills 00:00–01:00 at about 7,200 cards. 🚀 **Patch**.
-7. **Stop horizon before the stock services are recreated.** `S` — v2.1.1
-   was down for 11 minutes: `up -d` recreates every changed container
-   before it starts any, so `postgres` and `redis` went first and the old
-   horizon, stopping with no redis, could not drain and used its whole
-   660 s `stop_grace_period`. `deploy.yml` stops horizon before `up -d`
-   (it is recreated on every release anyway), and `deploy/README.md`,
-   "Updating postgres and redis", says why. Must ship before the next
-   `postgres` or `redis` update. 🚀 **Patch** (can ride with part 6).
 
 ## Phase C — TCGplayer links and price-link integrity
 
