@@ -102,6 +102,14 @@ compose file on the host.
    limiter's rate, or a blocking throttle in the job) so a worker waits
    instead of looping; the drain keeps its length. At 2 a second the drain
    fills 00:00–01:00 at about 7,200 cards. 🚀 **Patch**.
+7. **Stop horizon before the stock services are recreated.** `S` — v2.1.1
+   was down for 11 minutes: `up -d` recreates every changed container
+   before it starts any, so `postgres` and `redis` went first and the old
+   horizon, stopping with no redis, could not drain and used its whole
+   660 s `stop_grace_period`. `deploy.yml` stops horizon before `up -d`
+   (it is recreated on every release anyway), and `deploy/README.md`,
+   "Updating postgres and redis", says why. Must ship before the next
+   `postgres` or `redis` update. 🚀 **Patch** (can ride with part 6).
 
 ## Phase C — TCGplayer links and price-link integrity
 
