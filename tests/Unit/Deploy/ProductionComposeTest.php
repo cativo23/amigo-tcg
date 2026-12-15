@@ -210,6 +210,28 @@ test('the deploy recreates backup instead of restarting it', function () {
         ->and($script)->not->toMatch('/compose[^\n]*\srestart\s+backup/');
 });
 
+test('the deploy stops horizon before recreating the stack', function () {
+    // `up -d` recreates every changed container before starting any. When a
+    // release replaces redis or postgres first, the old horizon cannot
+    // drain and uses its whole stop_grace_period with the site down, so it
+    // is stopped while they still run.
+    $workflow = Yaml::parseFile(dirname(__DIR__, 3).'/.github/workflows/deploy.yml');
+    $deploy = array_values(array_filter(
+        $workflow['jobs']['deploy']['steps'],
+        fn (array $step): bool => ($step['name'] ?? null) === 'Deploy to server',
+    ))[0];
+    $script = (string) $deploy['with']['script'];
+
+    $stop = strpos($script, "docker compose -f compose.prod.yml stop horizon\n");
+    $up = strpos($script, "docker compose -f compose.prod.yml up -d\n");
+    $migrationCheck = strpos($script, 'migrate:status');
+
+    expect($stop)->not->toBeFalse()
+        ->and($up)->not->toBeFalse()
+        ->and($stop)->toBeGreaterThan($migrationCheck)
+        ->and($stop)->toBeLessThan($up);
+});
+
 test('postgres and redis are checked every 30 s, quickly while starting', function (string $service) {
     // Every check is an exec the Docker daemon pays for. 30 s keeps a dead
     // server found within about 90 s (3 retries); start_interval keeps the
