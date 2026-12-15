@@ -79,3 +79,16 @@ test('running the command twice in one process counts each run on its own', func
         ->expectsOutput('Dispatched 1, skipped 1 (already queued).')
         ->assertSuccessful();
 });
+
+test('the nightly refresh queues its jobs on the refresh queue', function () {
+    // 'refresh' is read after 'default' and 'imports', so queued emails,
+    // alerts and set imports never wait behind the drain.
+    Queue::fake();
+
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
+    Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
+
+    $this->artisan('catalog:refresh-prices')->assertSuccessful();
+
+    Queue::assertPushedOn('refresh', SyncCardPricingJob::class);
+});

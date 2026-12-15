@@ -52,13 +52,14 @@ class AppServiceProvider extends ServiceProvider
         //
         // Split into two separate budgets (2/sec + 1/sec = the same 3/sec
         // ceiling tcgdex needs) rather than one shared 'tcgdex' bucket.
-        // Horizon's queue priority ('default' before 'imports',
+        // Horizon's queue priority ('default', 'imports', 'refresh',
         // config/horizon.php) only controls which job gets popped first —
         // a single shared rate-limit bucket is queue-blind, so a large
-        // 'imports' backlog could exhaust the whole budget before a
-        // 'default' job gets a turn, making the priority ordering
-        // cosmetic. Giving 'default' its own reserved slice guarantees it
-        // real throughput no matter how much 'imports' work is pending.
+        // 'imports' backlog could exhaust the whole budget before the
+        // nightly refresh or a 'default' job gets a turn. 'tcgdex-default'
+        // (used on 'default' and 'refresh') is its own reserved slice, so
+        // it keeps real throughput no matter how much 'imports' work is
+        // pending. Jobs wait for a slot (App\Jobs\Middleware\WaitForRateLimit).
         RateLimiter::for('tcgdex-default', fn () => Limit::perSecond(2));
         RateLimiter::for('tcgdex-imports', fn () => Limit::perSecond(1));
 
