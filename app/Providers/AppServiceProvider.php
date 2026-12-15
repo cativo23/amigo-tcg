@@ -50,16 +50,16 @@ class AppServiceProvider extends ServiceProvider
         // concurrent bursts as failures even though a single ad-hoc request
         // succeeds instantly.
         //
-        // Split into two separate budgets (2/sec + 1/sec = the same 3/sec
-        // ceiling tcgdex needs) rather than one shared 'tcgdex' bucket.
-        // Horizon's queue priority ('default', 'imports', 'refresh',
-        // config/horizon.php) only controls which job gets popped first —
-        // a single shared rate-limit bucket is queue-blind, so a large
-        // 'imports' backlog could exhaust the whole budget before the
-        // nightly refresh or a 'default' job gets a turn. 'tcgdex-default'
-        // (used on 'default' and 'refresh') is its own reserved slice, so
-        // it keeps real throughput no matter how much 'imports' work is
-        // pending. Jobs wait for a slot (App\Jobs\Middleware\WaitForRateLimit).
+        // Split into two budgets rather than one shared 'tcgdex' bucket:
+        // 'tcgdex-default' for the 'default' and 'refresh' queues (the
+        // nightly refresh) and a smaller 'tcgdex-imports' for a set
+        // import's per-card syncs. Jobs wait in place for a slot
+        // (App\Jobs\Middleware\WaitForRateLimit) and every worker takes
+        // 'imports' before 'refresh' (config/horizon.php), so while an
+        // import runs the workers wait on its 1/sec bucket and the refresh
+        // pauses; tcgdex then sees 1/sec, never more than 2/sec from the
+        // queue. The split keeps an import's syncs on their own slower
+        // rate, so a large set never runs at the refresh's speed.
         RateLimiter::for('tcgdex-default', fn () => Limit::perSecond(2));
         RateLimiter::for('tcgdex-imports', fn () => Limit::perSecond(1));
 

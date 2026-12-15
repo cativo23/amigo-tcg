@@ -23,13 +23,6 @@ test('the production supervisor does not balance across queues', function () {
     expect($options->queue)->toBe('default,imports,refresh');
 });
 
-test('Horizon does not flag the refresh queue\'s wait time', function () {
-    // The drain's jobs wait for their rate-limit slot inside the job, so
-    // the refresh queue is expected to wait long every night.
-    expect(config('horizon.waits'))->toHaveKey('redis:refresh', 0);
-    expect(config('horizon.waits'))->toHaveKey('redis:default', 60);
-});
-
 test('Horizon keeps its recent and completed job records for the same few minutes', function () {
     // Every job leaves a record in Redis (about 3 kB each) until it is
     // trimmed, and the nightly price sync runs tens of thousands of them,

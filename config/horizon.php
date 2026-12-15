@@ -98,9 +98,6 @@ return [
 
     'waits' => [
         'redis:default' => 60,
-        // 0 turns the check off: the nightly drain's jobs wait in place for
-        // their tcgdex rate-limit slot, so this queue waits long by design.
-        'redis:refresh' => 0,
     ],
 
     /*
