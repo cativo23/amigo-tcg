@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Jobs\Middleware\WaitForRateLimit;
 use App\Modules\Catalog\Exceptions\CardNotFoundException;
 use App\Modules\Catalog\Exceptions\CatalogIdentityMismatchException;
 use App\Modules\Catalog\Exceptions\InvalidTcgdexIdException;
@@ -17,7 +18,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -66,23 +66,18 @@ final class SyncCardPricingJob implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Laravel increments a job's attempt count the instant a worker pops
-     * it off the queue, before any middleware runs — so every release by
-     * RateLimited('tcgdex') because the shared bucket is full consumes one
-     * of $tries=3 even though handle() never ran. With thousands of jobs
-     * sharing a 3/sec budget, a job could plausibly be released 3+ times
-     * purely from scheduling and get marked permanently failed without
-     * ever making a real HTTP attempt — the rate limiter would silently
-     * defeat the job's own retry budget. retryUntil() is a wall-clock
-     * deadline that supersedes $tries-based exhaustion, so throttling
-     * delay alone can never burn through this job's genuine retry
-     * allowance. The deadline is fixed at dispatch time, so the whole
-     * nightly catalog:refresh-prices fan-out shares one expiry — real
-     * worker throughput has been observed well under the rate-limit
-     * ceiling, leaving a remainder of jobs unprocessed when a 1-hour
-     * deadline expired. 3 hours is roughly 4x the rate-limit floor for
-     * the current catalog size, leaving room for that gap and for
-     * catalog growth.
+     * Laravel increments a job's attempt count the instant a worker takes it
+     * off the queue, before any middleware runs, so every release consumes
+     * one of $tries=3 even when handle() never reached tcgdex. A worker
+     * waits in place for its rate-limit slot (WaitForRateLimit), but the
+     * wait is capped and a job still blocked after it is released, as is
+     * one retryLater() puts back after a 5xx, 429 or connection failure.
+     * retryUntil() is a wall-clock deadline that supersedes $tries-based
+     * exhaustion, so those releases alone can never fail the job. The
+     * deadline is fixed at dispatch time, so the whole nightly
+     * catalog:refresh-prices fan-out shares one expiry; the drain runs at
+     * the 2-a-second limit at best and longer when a set import or a tcgdex
+     * outage holds it up. 3 hours covers that and catalog growth.
      */
     public function retryUntil(): \DateTimeInterface
     {
@@ -90,16 +85,18 @@ final class SyncCardPricingJob implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * Uses a separate, smaller budget on the 'imports' queue than on
-     * 'default' (AppServiceProvider) so a large set-import backlog can
-     * never exhaust the whole shared rate limit before a 'default' job
-     * (the scheduled refresh, or another user's own request) gets a turn.
+     * The worker waits for a slot in the tcgdex limiter instead of releasing
+     * the job, so a queue of thousands is taken about once per job rather
+     * than cycled through until a slot happens to be free. The 'imports'
+     * queue has its own, smaller budget (AppServiceProvider) so a large
+     * set-import backlog can never use up the whole limit; 'default' and
+     * 'refresh' (the nightly catalog:refresh-prices) share the other one.
      *
      * @return array<int, object>
      */
     public function middleware(): array
     {
-        return [new RateLimited($this->queue === 'imports' ? 'tcgdex-imports' : 'tcgdex-default')];
+        return [new WaitForRateLimit($this->queue === 'imports' ? 'tcgdex-imports' : 'tcgdex-default')];
     }
 
     public function handle(CatalogSyncService $syncService): void
@@ -141,8 +138,9 @@ final class SyncCardPricingJob implements ShouldBeUnique, ShouldQueue
      * Called when the job is failed — usually because retryUntil() passed
      * before the card synced, which the worker also reports. The reason is
      * then the framework's generic "attempted too many times"; the last
-     * tcgdex error is in the retry warnings logged before it. A job starved
-     * by the rate limiter never reached tcgdex and leaves no warning.
+     * tcgdex error is in the retry warnings logged before it. A job that
+     * only ever ran out its rate-limit wait never reached tcgdex and leaves
+     * no warning.
      */
     public function failed(?Throwable $e): void
     {
@@ -155,8 +153,8 @@ final class SyncCardPricingJob implements ShouldBeUnique, ShouldQueue
     /**
      * A warning, not a report: it goes to the log, so a long outage or a
      * run of 429s still leaves a trace without one error report per
-     * attempt. queue_attempt counts trips through the queue, including the
-     * rate limiter's releases, not calls to tcgdex.
+     * attempt. queue_attempt counts trips through the queue, including
+     * releases after a capped rate-limit wait, not calls to tcgdex.
      */
     private function retryLater(?int $status, Throwable $e): void
     {
