@@ -153,7 +153,7 @@ jobs:
             # container before starting any: when a release replaces redis or
             # postgres, an old horizon stopped after them cannot drain and
             # uses its whole grace period with the site down. `up -d` starts
-            # it again, recreated from the new image.
+            # it again, recreated if its image or config changed.
             docker compose -f compose.prod.yml stop horizon
             docker compose -f compose.prod.yml up -d
             # backup.sh is a mounted file, not part of any image, so up -d
