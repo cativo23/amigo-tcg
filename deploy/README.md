@@ -624,6 +624,13 @@ each its own project.
 5. Roll back by reverting the PR and releasing a patch, or by restoring the dated
    compose copy and running `up -d`; Docker Hub must still serve the old digest.
 
+The deploy stops `horizon` before `up -d`. Compose recreates every changed container
+before it starts any, so in a release that replaces `postgres` or `redis` they went
+first and the old horizon, stopping with no redis, could not drain: it used its whole
+660 s grace period and the site stayed down until it was killed (about 11 minutes on
+v2.1.1). Stopped first, it finishes its running job while both still run. Do the same
+by hand: `stop horizon` before any manual `up -d` that recreates postgres or redis.
+
 ## Rollback
 `deploy.yml` deploys the exact release tag it just built (`IMAGE_TAG`
 exported before `pull`/`up`) — never the mutable `:latest` — so `docker
@@ -656,6 +663,14 @@ is a much older file.
 A rollback does not undo a migration: if the older code cannot run on the
 newer schema, restore the pre-release dump instead (see Backups).
 
+Rolling back past the release that added the `refresh` queue (the nightly
+price refresh's own queue) leaves its jobs there: the older horizon never reads
+it, and when a newer image returns they all fail on their deadline. After the
+`up -d` above, clear it:
+```bash
+docker compose -f compose.prod.yml exec horizon php artisan queue:clear redis --queue=refresh --force
+```
+
 ## Architecture notes
 - **One app image, three roles, plus three stock services.** From the app image: `app`
   (web, port 8080 behind Traefik), `horizon` (queue supervisor — chosen over a bare
@@ -683,6 +698,8 @@ newer schema, restore the pre-release dump instead (see Backups).
   (`tests/Unit/Deploy/ProductionComposeTest.php` checks both). Docker stops a container
   with the signal and grace period it was created with, so a change to `stop_signal` or
   `stop_grace_period` applies from the recreate after the one that ships it.
+  The deploy runs `stop horizon` itself, before `up -d` (see "Updating postgres and
+  redis").
 - **The Activity chart's cache outlives price writes.** Its key carries the day, the
   owned prints (card, variant, summed quantity) and the price-history epoch, not the
   price data: a price written today is stamped today and cannot change a past day, and
