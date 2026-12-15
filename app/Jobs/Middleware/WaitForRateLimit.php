@@ -21,15 +21,16 @@ use LogicException;
  * back while real throughput stays at the limit. Here the worker sleeps and
  * polls instead, so each job is picked up about once.
  *
- * The slot is taken with RateLimiter::hit(), whose returned count is an
- * atomic increment on Redis, so two workers cannot both take the last slot of
- * a window. A poll that finds the bucket full still adds to the count; that
- * only lasts until the window expires, because the window's length is set by
- * its first hit.
+ * The slot is taken with RateLimiter::hit(), whose returned count comes from
+ * an atomic INCRBY on Redis, so two workers do not both take the last slot of
+ * a window. RateLimiter::increment() has one rare race left: two hits landing
+ * as a window opens can reset the count and admit one extra job. A poll that
+ * finds the bucket full still adds to the count; that only lasts until the
+ * window expires, because the window's length is set by its first hit.
  *
  * The wait is capped (10 s by default) because it counts against the job's
  * timeout and holds up a horizon stop during a deploy. A job still blocked
- * then is released for the bucket's remaining time, as RateLimited would.
+ * then is released for the bucket's remaining time plus one second.
  *
  * The limit counts jobs that pass through this middleware, not every request
  * the app sends to the limited service.
@@ -59,9 +60,13 @@ final class WaitForRateLimit
             throw new LogicException("Rate limiter [{$this->limiterName}] must return exactly one limit.");
         }
 
-        $limit = $limits[0];
+        $limit = Arr::first($limits);
 
-        if (! $limit instanceof Limit || $limit instanceof Unlimited) {
+        if (! $limit instanceof Limit) {
+            throw new LogicException("Rate limiter [{$this->limiterName}] must return a Limit.");
+        }
+
+        if ($limit instanceof Unlimited) {
             return $next($job);
         }
 

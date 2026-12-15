@@ -34,6 +34,8 @@ test('admits jobs up to the limit without sleeping', function () {
     });
 
     expect($ran)->toBe(2);
+    // Each admitted job used up a slot, so a third one would have to wait.
+    expect(RateLimiter::attempts(md5('test-wait')))->toBe(2);
     Sleep::assertNeverSlept();
 });
 
@@ -68,6 +70,8 @@ test('a job still blocked after the maximum wait is released with the bucket\'s 
     expect($ran)->toBeFalse();
     // 60 s window, 10 s spent waiting, plus one second of margin.
     $job->assertReleased(delay: 51);
+    // It gives up once 10 s have passed: 100 polls of 100 ms, not one more.
+    Sleep::assertSleptTimes(100);
 });
 
 test('an undefined or unlimited limiter lets the job straight through', function () {
@@ -84,6 +88,12 @@ test('an undefined or unlimited limiter lets the job straight through', function
     expect($ran)->toBe(2);
     Sleep::assertNeverSlept();
 });
+
+test('a limiter that returns something other than a limit is refused', function () {
+    RateLimiter::for('test-not-a-limit', fn () => 'per-second');
+
+    (new WaitForRateLimit('test-not-a-limit'))->handle(waitingJob(), fn () => null);
+})->throws(LogicException::class);
 
 test('a limiter that returns several limits is refused', function () {
     RateLimiter::for('test-multi', fn () => [Limit::perSecond(1), Limit::perMinute(10)]);
