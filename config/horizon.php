@@ -212,19 +212,18 @@ return [
         'supervisor-1' => [
             'connection' => 'redis',
             // Listed in PRIORITY order: every worker checks 'default'
-            // before 'imports'. This only holds with balancing OFF —
-            // under 'auto'/'simple' Horizon builds one process pool PER
-            // queue, each floored at minProcesses=1, so with
-            // maxProcesses=2 'default' was capped at a single worker
-            // regardless of 'imports' activity. One worker can't drain
-            // the nightly catalog:refresh-prices fan-out fast enough for
-            // SyncCardPricingJob::retryUntil() to hold. A single
-            // unbalanced pool restores the actual priority: every idle
-            // worker takes from 'default' first, and ImportSetJob's own
-            // SyncCardPricingJob dispatches stay on 'imports' (see
-            // App\Jobs\ImportSetJob) so a set import can't crowd out the
-            // scheduled refresh or another user's own pending work.
-            'queue' => ['default', 'imports'],
+            // (emails, alerts, ImportSetJob), then 'imports' (an import's
+            // per-card SyncCardPricingJob, see App\Jobs\ImportSetJob),
+            // then 'refresh' (the nightly catalog:refresh-prices drain).
+            // The drain's jobs wait in place for their rate-limit slot, so
+            // 'refresh' stays full all night: it is last so nothing else
+            // waits behind it, and a set import pauses it while it runs.
+            // This only holds with balancing OFF — under 'auto'/'simple'
+            // Horizon builds one process pool PER queue, each floored at
+            // minProcesses=1, which caps a busy queue at a single worker.
+            // A single unbalanced pool keeps the order: every idle worker
+            // takes from the first queue that has a job.
+            'queue' => ['default', 'imports', 'refresh'],
             'balance' => 'off',
             'maxProcesses' => 1,
             'maxTime' => 0,

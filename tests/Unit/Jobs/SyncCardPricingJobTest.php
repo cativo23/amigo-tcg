@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\Middleware\WaitForRateLimit;
 use App\Jobs\SyncCardPricingJob;
 use App\Modules\Catalog\Contracts\CardCatalogProvider;
 use App\Modules\Catalog\Data\CardDetailData;
@@ -18,23 +19,19 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Spatie\LaravelData\DataCollection;
 
 test('a rate-limit release cannot exhaust the job\'s retries before it ever actually runs', function () {
-    // Laravel's RateLimited middleware releases a job back onto the
-    // queue when the shared bucket is full, and that release consumes
-    // one of $tries (attempts are incremented at pop time, before the
-    // middleware even runs). With only $tries=3 and thousands of jobs
-    // sharing one rate-limit budget, a job could be released more than 3
-    // times purely from scheduling and get marked permanently failed
-    // without handle() ever running — the safety control defeating
-    // itself. retryUntil() (a wall-clock deadline) supersedes
-    // $tries-based exhaustion in Laravel, so rate-limit releases can
-    // never starve out a job that never actually failed.
+    // Attempts are counted when a worker takes the job, before any
+    // middleware runs. The job waits in place for its rate-limit slot, but
+    // a job still blocked after the wait's cap is released, and so is one
+    // tcgdex answered with a 5xx or 429. With only $tries=3 those releases
+    // could mark the job failed without handle() ever reaching tcgdex.
+    // retryUntil() (a wall-clock deadline) supersedes $tries-based
+    // exhaustion in Laravel, so releases alone cannot fail the job.
     $job = new SyncCardPricingJob('me05-116');
 
     expect($job->retryUntil())->toBeInstanceOf(DateTimeInterface::class);
@@ -43,37 +40,32 @@ test('a rate-limit release cannot exhaust the job\'s retries before it ever actu
 
 test('the deadline covers a slow nightly drain, not just the rate-limit floor', function () {
     // The whole catalog:refresh-prices fan-out shares one retryUntil()
-    // deadline set at dispatch time, and real worker throughput has been
-    // observed well under the tcgdex-default rate-limit ceiling (CPU
-    // throttling, rate-limit releases). 1 hour left a nightly remainder
-    // of jobs unprocessed when it expired; 3 hours is roughly 4x the
-    // rate-limit floor for the current catalog size and covers both that
+    // deadline set at dispatch time, and the drain runs at the 2-a-second
+    // limit at best, longer when
+    // a set import or a tcgdex outage holds it up. 3 hours covers that
     // slack and catalog growth.
     $job = new SyncCardPricingJob('me05-116');
 
     expect($job->retryUntil())->toBeGreaterThan(now()->addHours(2)->addMinutes(55));
 });
 
-test('the job uses a separate, smaller rate limit when running on the imports queue than on default', function () {
-    $onDefault = new SyncCardPricingJob('me05-116');
-    $onImports = new SyncCardPricingJob('me05-116');
-    $onImports->queue = 'imports';
+test('the job waits on tcgdex-imports on the imports queue and on tcgdex-default anywhere else', function () {
+    // The nightly refresh runs on 'refresh' and member-facing work on
+    // 'default'; both share the 2-a-second bucket. A set import's per-card
+    // syncs run on 'imports' with their own smaller bucket, so an import
+    // backlog cannot use up the whole tcgdex budget.
+    $cases = [[null, 'tcgdex-default'], ['default', 'tcgdex-default'], ['refresh', 'tcgdex-default'], ['imports', 'tcgdex-imports']];
 
-    $limiterName = fn (RateLimited $middleware) => (new ReflectionProperty($middleware, 'limiterName'))->getValue($middleware);
+    foreach ($cases as [$queue, $limiter]) {
+        $job = new SyncCardPricingJob('me05-116');
+        $job->queue = $queue;
 
-    expect($limiterName($onDefault->middleware()[0]))->toBe('tcgdex-default');
-    expect($limiterName($onImports->middleware()[0]))->toBe('tcgdex-imports');
-});
+        $middleware = $job->middleware();
 
-test('the job is rate-limited so Horizon\'s workers can never burst tcgdex faster than the configured cap', function () {
-    // tcgdex fails requests under concurrent burst load even when a
-    // single ad-hoc request succeeds fine, so this job must self-limit
-    // its own throughput against the API rather than relying on Horizon's
-    // worker count staying small.
-    $middleware = (new SyncCardPricingJob('me05-116'))->middleware();
-
-    expect($middleware)->toHaveCount(1);
-    expect($middleware[0])->toBeInstanceOf(RateLimited::class);
+        expect($middleware)->toHaveCount(1);
+        expect($middleware[0])->toBeInstanceOf(WaitForRateLimit::class);
+        expect($middleware[0]->limiterName)->toBe($limiter);
+    }
 });
 
 // CatalogSyncService is `final` and this environment has no uopz/runkit

@@ -134,13 +134,12 @@ services:
         # headroom (host had ~3.2G available). Re-check `docker stats` after
         # any deploy that changes the supervisors.
         #
-        # The nightly drain sits at this CPU cap from about 00:05 to 00:50 UTC
-        # and is throttled in nearly every period, but it is not short of CPU:
+        # The nightly drain (about 00:00 to 00:50 UTC) is not limited by CPU:
         # SyncCardPricingJob is rate limited to 2 a second (tcgdex-default),
-        # and with thousands of jobs queued the workers spend the rest of each
-        # second taking jobs and releasing them straight back (about 96 % of
-        # the pickups). The drain's length is the job count over 2 a second;
-        # a higher cap would only loop faster (ROADMAP Phase B).
+        # and a worker waits for its slot instead of releasing the job, so
+        # the drain's length is the job count over 2 a second. A higher cap
+        # would not shorten it. Re-check `docker stats` if a change makes
+        # the workers take and release jobs in a loop again.
         limits: { cpus: '0.5', memory: 448M }
         reservations: { cpus: '0.1', memory: 96M }
 

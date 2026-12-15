@@ -32,7 +32,9 @@ final class RefreshCardPricing extends Command
 
         Card::query()->select('tcgdex_id')->chunk(200, function ($cards) use (&$count) {
             foreach ($cards as $card) {
-                SyncCardPricingJob::dispatch($card->tcgdex_id);
+                // Its own queue, read last (config/horizon.php), so emails
+                // and set imports never wait behind the drain.
+                SyncCardPricingJob::dispatch($card->tcgdex_id)->onQueue('refresh');
                 $count++;
             }
         });

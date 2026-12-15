@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The nightly price refresh waits for each tcgdex rate-limit slot instead of
+  putting the job back on the queue and picking it up again (about 27 times
+  per card), so horizon no longer sits at its CPU cap for the whole drain.
+  It runs at the same 2 cards a second, on its own `refresh` queue, worked
+  after emails, alerts and set imports.
+- The deploy stops `horizon` before recreating containers, so a release that
+  updates `postgres` or `redis` no longer keeps the site down while the old
+  horizon waits out its stop grace period.
+
 ## [2.1.1] - 2026-12-14
 
 ### Changed
