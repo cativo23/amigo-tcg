@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-15
+
 ### Changed
 
 - The nightly price refresh waits for each tcgdex rate-limit slot instead of
@@ -16,6 +18,13 @@ All notable changes to this project are documented here. Format follows
 - The deploy stops `horizon` before recreating containers, so a release that
   updates `postgres` or `redis` no longer keeps the site down while the old
   horizon waits out its stop grace period.
+
+### Deploy notes
+
+- No migration. Release outside the nightly windows.
+- **Rolling back to an older image** leaves the nightly jobs on the new
+  `refresh` queue, which older releases never read: clear it after the
+  rollback (`deploy/README.md`, "Rollback").
 
 ## [2.1.1] - 2026-12-14
 
