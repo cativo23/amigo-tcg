@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- Symfony components updated to 8.2.2 (`http-foundation`, `http-kernel`,
+  `mime`, `mailer`, `error-handler`, `routing` and
+  `psr-http-message-bridge`), which fixes the advisories published against
+  them, among them a critical one in `psr-http-message-bridge`
+  (CVE-2026-149647) and high ones in `http-foundation` (CVE-2026-149603,
+  CVE-2026-149628, CVE-2026-151726), `http-kernel` (CVE-2026-149617) and
+  `mime` (CVE-2026-149604, CVE-2026-149605, CVE-2026-149606).
+
+### Deploy notes
+
+- No migration and not host-changing: no change to `compose.prod.yml`, `.env`
+  or the stock services.
+
 ## [2.1.3] - 2026-12-16
 
 ### Changed
