@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.6] - 2026-12-16
+
 ### Changed
 
 - Dependencies updated within their version ranges: Laravel 13.48, Horizon
