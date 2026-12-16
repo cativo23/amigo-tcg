@@ -64,6 +64,16 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # PhpRedisMemoryTest reads a real server's INFO and key prefixes.
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -138,6 +148,9 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: ""
           EXIFTOOL_REQUIRED: "1"
+          # .env.example's "redis" host is Sail's service name, as with DB_HOST.
+          REDIS_HOST: 127.0.0.1
+          REDIS_REQUIRED: "1"
         run: composer test
 
   # Builds the same image deploy.yml ships, without pushing, so a broken

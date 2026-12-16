@@ -68,6 +68,14 @@ Schedule::command('gallery:warm-value-series')
 // still has room to finish.
 Schedule::command('backups:check-freshness')->dailyAt('06:00');
 
+// After the 20:30 tcgcsv run has stored its fallback prices and before the
+// 00:00 price sync reads them: the one moment a missing one means eviction.
+Schedule::command('redis:check-memory')
+    ->dailyAt('23:50')
+    ->onFailure(fn () => app(DiscordAlerter::class)->send(
+        '⚠️ '.config('brand.name').': redis:check-memory itself errored — Redis memory and evictions are not being watched.'
+    ));
+
 // Report only: it never rebuilds the deck index. A failure means tcgdex has a
 // set the index has not seen (or tcgdex could not be reached); run
 // decks:check-index by hand to see which, then rebuild on a dev machine.

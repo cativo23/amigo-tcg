@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Support\Captcha\CaptchaVerifier;
 use App\Support\Captcha\PassThroughCaptchaVerifier;
 use App\Support\Captcha\TurnstileVerifier;
+use App\Support\PhpRedisMemory;
+use App\Support\RedisMemory;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -37,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
                 ? new TurnstileVerifier($secret)
                 : new PassThroughCaptchaVerifier;
         });
+
+        $this->app->bind(RedisMemory::class, PhpRedisMemory::class);
     }
 
     /**
