@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-16
+
 ### Security
 
 - Symfony components updated to 8.2.2 (`http-foundation`, `http-kernel`,
