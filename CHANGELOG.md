@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-16
+
 ### Changed
 
 - Redis is capped at 96 MB and, at the cap, evicts the least recently used
