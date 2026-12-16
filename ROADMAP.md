@@ -82,10 +82,7 @@ live as v1.17.0. No parts left.
 release, never two on the same day; each starts with a dated copy of the
 compose file on the host.
 
-3. **Redis.** `S` — `maxmemory 96mb` with `volatile-lru` on the shared
-   instance (a dedicated cache instance stays the fallback), plus a memory
-   and eviction alert. 🚀 **Patch**.
-4. **Sessions only where they are needed.** `S` — about 1,600 guest
+4. **Sessions only where they are needed.** `S` — about 1,700 guest
    sessions a day; start a session only on login, forms and Livewire
    routes. 🚀 **Patch**.
 

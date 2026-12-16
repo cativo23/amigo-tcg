@@ -500,6 +500,42 @@ statement behind a page view starts spilling, or a single spill passes about
 50 MB. Then raise it for that statement only, with `SET LOCAL work_mem`
 inside its transaction.
 
+## Redis memory
+One Redis holds the queues, Horizon, the cache and the sessions. It runs with
+`--maxmemory 96mb --maxmemory-policy volatile-lru` (the `redis` command in
+`compose.prod.yml`). Guest sessions are most of the data: about 1,700 new a
+day, about 313 B each, each kept a year. At the cap Redis evicts the least
+recently used key that has a TTL, in practice a long-idle guest session. The
+queues and the `Cache::forever` keys have no TTL and are never evicted. The
+nightly price refresh adds about 20 MB for its hour, so the cap is first
+reached during that hour, then for good.
+
+The cap evicts in place of failing writes only for keys with a TTL. If keys
+with no TTL ever filled 96 MB (a queue that never drains), Redis would first
+evict every key that has one, members' sessions included, and then refuse
+writes.
+
+`redis:check-memory` runs at 23:50 UTC and alerts Discord when:
+- Redis has no cap or another policy: someone started it without compose's
+  flags. Recreate it with the release's tag.
+- More than 3,500 keys were evicted since the previous check, about twice the
+  sessions created in a day: something other than idle sessions is going
+  (locks, the price version). Look at what holds the memory before raising
+  the cap.
+- Fewer `tcgcsv:fallback:*` keys remain than the 20:30 tcgcsv run kept. They
+  live 36 hours, so before midnight a missing one was evicted, and the 00:00
+  sync would date a frozen price as today's for those prints. This is the one
+  eviction that writes wrong data. A re-run does not bring them back: the job
+  never re-pulls a build it has read. If it happens, the fix is to store
+  those keys without a TTL and delete them explicitly (a code change).
+
+To see the figures:
+```bash
+docker compose -f compose.prod.yml exec -T scheduler php artisan redis:check-memory
+```
+Running it by hand also moves the eviction baseline (a cache key with no
+TTL), so the next scheduled check counts from then.
+
 ## Backups
 The `backup` service (`docker/prod/backup/backup.sh`) writes, once a day
 after 03:00 UTC, into `~/deploy/tcg-vault/backups/`:
@@ -729,7 +765,7 @@ docker compose -f compose.prod.yml exec horizon php artisan queue:clear redis --
   (`activity chart built on a page view`).
 - **Own Postgres and Redis**, not shared with the host's other projects — decided
   deliberately (the coupling costs more than the RAM it would save). The cache and
-  the queue still share this Redis (see `ROADMAP.md`, Phase B).
+  the queue share this Redis, capped at 96 MB (see "Redis memory").
 - **Caches** are warmed at container boot via serversideup `AUTORUN_*` flags;
   **migrations are never auto-run** (see "A release with a migration").
 - **DNS** (`amigotcg.cativo.dev`) already resolves via Cloudflare (DNS-only, unproxied);
