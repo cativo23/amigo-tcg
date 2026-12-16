@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\CheckRedisMemory;
 use App\Support\PhpRedisMemory;
 use App\Support\RedisMemory;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 
 /*
@@ -66,4 +68,24 @@ test('reads the memory cap, policy and eviction count the server reports', funct
         ->and($stats['policy'])->toBe($config['maxmemory-policy'])
         ->and($stats['used'])->toBeGreaterThan(0)
         ->and($stats['evicted'])->toBeGreaterThanOrEqual(0);
+});
+
+test('the eviction check reads its baseline back from the redis cache store', function () {
+    // RedisStore keeps a number as a plain Redis string and returns it as
+    // one; the array store the other command tests use keeps an int.
+    config(['cache.default' => 'redis', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+    Http::fake();
+    Cache::forever(CheckRedisMemory::EVICTED_KEYS_CACHE_KEY, 1_000);
+
+    $redis = Mockery::mock(RedisMemory::class);
+    $redis->allows('stats')->andReturn(['used' => 40 * 1048576, 'max' => 96 * 1048576, 'policy' => 'volatile-lru', 'evicted' => 6_000]);
+    app()->instance(RedisMemory::class, $redis);
+
+    try {
+        $this->artisan('redis:check-memory')->assertSuccessful();
+    } finally {
+        Cache::forget(CheckRedisMemory::EVICTED_KEYS_CACHE_KEY);
+    }
+
+    Http::assertSent(fn ($request) => str_contains($request['content'], 'evicted 5000 keys'));
 });

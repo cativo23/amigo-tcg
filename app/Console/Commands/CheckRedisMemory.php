@@ -60,15 +60,17 @@ final class CheckRedisMemory extends Command
 
     private function checkEvictions(DiscordAlerter $alerter, int $evicted, float $usedMb, float $maxMb): void
     {
+        // The Redis store keeps a number as a plain string and returns it as
+        // one, so the baseline is read as numeric, not as an int.
         $last = Cache::get(self::EVICTED_KEYS_CACHE_KEY);
         Cache::forever(self::EVICTED_KEYS_CACHE_KEY, $evicted);
 
         // No baseline yet, or Redis restarted and its count began again.
-        if (! is_int($last) || $evicted < $last) {
+        if (! is_numeric($last) || $evicted < (int) $last) {
             return;
         }
 
-        $since = $evicted - $last;
+        $since = $evicted - (int) $last;
         if ($since > self::MAX_EVICTIONS_BETWEEN_CHECKS) {
             $alerter->send('⚠️ '.config('brand.name').": Redis evicted {$since} keys since the last check, more than idle guest sessions explain. Locks, the price version or fallback prices may be going ({$usedMb} of {$maxMb} MB used).");
         }
