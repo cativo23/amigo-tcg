@@ -469,18 +469,36 @@ or `shared_blk_read_time` for the other two views). Constants show as `$1`,
 docker compose -f compose.prod.yml exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -x -c "SELECT calls, round(total_exec_time) AS total_ms, round(mean_exec_time) AS mean_ms, temp_blks_written, round(shared_blk_read_time) AS read_ms, left(query, 300) AS query FROM pg_stat_statements ORDER BY temp_blks_written DESC LIMIT 10;"'
 ```
 
-Each spill over 10 MB is logged with its size and the statement that caused
-it. The statement appears as Postgres received it, so one with values
-written into it (typed in `psql`, a raw query in tinker) shows them: treat
-the output as private. The log is the container's own, so a recreate (any
-release that changes the `postgres` service) starts it empty:
+Each spill over 10 MB is logged with its size and the backend's process id.
+The statement that caused it is not always on the next line: an app query's
+spill can be logged without it. Then match the time against the schedule in
+`routes/console.php` and the size against `temp_blks_written` per call above.
+When the statement does appear, it appears as Postgres received it, so one
+with values written into it (typed in `psql`, a raw query in tinker) shows
+them: treat the output as private. The log is the container's own, so a
+recreate (any release that changes the `postgres` service) starts it empty:
 ```bash
 docker compose -f compose.prod.yml logs --no-log-prefix postgres | grep -A1 'temporary file'
 ```
 
 The counters run from the first server start with the library, before the
 extension exists, and survive clean restarts. Read them after at least a
-week that includes the 00:00 and 20:30 UTC runs.
+week that includes the 00:00 and 20:30 UTC runs. A change to a statement's
+text (a dropped column, a new filter) gives it a new entry, so after one,
+read the new entries rather than the totals.
+
+**`work_mem` stays at the default 4 MB.** What still spills are two
+background jobs nobody waits on: the price-coverage report's stale-prints
+sort at 21:45 (about 15 MB, 1.8 s) and the week-baselines rebuild at 04:15
+(about 6 MB, 2.7 s). The public pages' price reads do not spill. With
+`work_mem = 32MB` for the session, the report's sort ran in memory (26 MB)
+and the query went from 1.84 s to 1.66 s; most of its time is a sequential
+scan, not the sort. A global raise is not worth its budget: `work_mem`
+applies per sort or hash node (hashes take twice that), per connection, up
+to 20 connections, inside postgres's 384 MiB container limit. Revisit if: a
+statement behind a page view starts spilling, or a single spill passes about
+50 MB. Then raise it for that statement only, with `SET LOCAL work_mem`
+inside its transaction.
 
 ## Backups
 The `backup` service (`docker/prod/backup/backup.sh`) writes, once a day
