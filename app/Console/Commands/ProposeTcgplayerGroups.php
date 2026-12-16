@@ -35,8 +35,9 @@ final class ProposeTcgplayerGroups extends Command
 
         $rows = [];
         foreach (Set::orderBy('tcgdex_id')->get() as $set) {
-            $matches = $set->abbreviation === null ? collect() : $groups
-                ->filter(fn (array $g) => $g['abbreviation'] !== null && strcasecmp($g['abbreviation'], $set->abbreviation) === 0)
+            $abbreviation = $set->abbreviation;
+            $matches = $abbreviation === null ? collect() : $groups
+                ->filter(fn (array $g) => $g['abbreviation'] !== null && strcasecmp($g['abbreviation'], $abbreviation) === 0)
                 ->values();
 
             $status = match (true) {
