@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Redis is capped at 96 MB and, at the cap, evicts the least recently used
+  key that has a TTL (`volatile-lru`), in practice a long-idle guest
+  session. Sessions (about 1,700 new a day, kept a year) would otherwise
+  grow until Redis was killed. The queues and the keys kept forever are
+  never evicted.
+
+### Added
+
+- `redis:check-memory`, daily at 23:50 UTC, alerts Discord when Redis runs
+  with no cap or another policy, when more keys were evicted since the last
+  check than idle sessions explain, or when tcgcsv fallback prices were
+  evicted before the midnight sync reads them (`deploy/README.md`, "Redis
+  memory").
+
+### Deploy notes
+
+- Recreates `redis` (AOF keeps the queue and the cache). The deploy stops
+  `horizon` first. Release between 13:00 and 19:00 UTC, with the queues
+  idle. After: `CONFIG GET maxmemory*` shows `100663296` and `volatile-lru`,
+  and `redis:check-memory` prints the cap.
+
 ## [2.1.2] - 2026-12-15
 
 ### Changed
