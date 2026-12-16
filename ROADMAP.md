@@ -82,12 +82,6 @@ live as v1.17.0. No parts left.
 release, never two on the same day; each starts with a dated copy of the
 compose file on the host.
 
-2. **`work_mem` from real numbers.** `S` — v1.9.2 turned on
-   `pg_stat_statements` and temp-file logging on 2026-11-18. From
-   2026-11-25, read the top statements and the temp-file lines
-   (`deploy/README.md`, "Slow queries") and decide a per-query
-   `SET LOCAL work_mem` or a global raise. 🚀 **Patch** if it changes the
-   compose.
 3. **Redis.** `S` — `maxmemory 96mb` with `volatile-lru` on the shared
    instance (a dedicated cache instance stays the fallback), plus a memory
    and eviction alert. 🚀 **Patch**.
