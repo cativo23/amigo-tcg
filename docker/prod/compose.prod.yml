@@ -257,7 +257,18 @@ services:
     # AOF persistence: without it, Horizon's queued jobs live only in RAM
     # and don't survive a container restart. `everysec` caps the loss
     # window at ~1s instead of everything since the last RDB snapshot.
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD?Missing REDIS_PASSWORD}", "--appendonly", "yes", "--appendfsync", "everysec"]
+    #
+    # The data is capped at 96 MB. Guest sessions (a year's TTL, about
+    # 1,700 new a day, ~313 B each) are most of it and grow without end;
+    # at the cap volatile-lru evicts the least recently used key that has
+    # a TTL, which in practice is a long-idle guest session. The queues and
+    # the cache's Cache::forever keys have no TTL and are never evicted
+    # (losing one of Horizon's job records, which have one, only thins its
+    # dashboard). Keys that do have one and matter (the
+    # tcgcsv fallback prices, locks, the price version) are far fresher
+    # than the idle sessions; `redis:check-memory` alerts if evictions
+    # outrun new sessions or a fallback price goes missing.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD?Missing REDIS_PASSWORD}", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "96mb", "--maxmemory-policy", "volatile-lru"]
     volumes: [redis-data:/data]
     networks: [amigotcg-internal]
     # Checked every 30 s, every second while starting: as postgres above.
@@ -276,18 +287,14 @@ services:
         # Every dependent container blocks on redis's healthcheck, so a
         # crash-looping redis takes Horizon's queue down with it.
         #
-        # 128M still wasn't enough: Horizon's own bookkeeping (job tags,
-        # metrics, its 7-day failed-job retention in config/horizon.php)
-        # dominates this dataset — 25,831 of 27,708 keys, `used_memory`
-        # over 160M — independent of the actual queue backlog. A single
-        # bad day's worth of job-failure storm is enough to blow past
-        # 128M on Horizon's telemetry alone, before any real queue data.
+        # 128M was once too small too, when Horizon's job telemetry passed
+        # 160M; its trim settings in config/horizon.php keep that small now.
         #
         # 384M with AOF on: BGREWRITEAOF forks and copy-on-writes pages
         # dirtied during the rewrite, so a rewrite during a write-heavy
         # moment (the nightly catalog:refresh-prices fan-out) can need up
-        # to ~2x used_memory in the worst case. 256M left no headroom for
-        # that on top of the >160M telemetry floor above.
+        # to ~2x used_memory in the worst case: 2 x the 96 MB cap plus
+        # Redis's own overhead and the AOF buffers fit with room to spare.
         # 1.0 CPU: at 0.5 the 00:00 UTC hour stalled for 31-352 s on the
         # shared host's slow vCPU; at 1.0 about 1 % of that hour's periods
         # are throttled.

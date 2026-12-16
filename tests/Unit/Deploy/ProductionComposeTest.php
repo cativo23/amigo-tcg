@@ -152,6 +152,23 @@ test('postgres preloads pg_stat_statements, times I/O and logs temp files', func
     }
 });
 
+test('redis is capped and evicts only keys that have a TTL', function () {
+    // Guest sessions live a year and arrive by the thousand each day; a cap
+    // turns that growth into evicting the oldest idle ones instead of an
+    // out-of-memory crash loop. volatile-lru never touches the queue and
+    // Horizon structures, which have no TTL. AOF must stay on: queued jobs
+    // would not survive a restart without it.
+    $compose = Yaml::parseFile(dirname(__DIR__, 3).'/docker/prod/compose.prod.yml');
+    $command = array_values($compose['services']['redis']['command']);
+
+    foreach (['--maxmemory' => '96mb', '--maxmemory-policy' => 'volatile-lru', '--appendonly' => 'yes'] as $flag => $value) {
+        $at = array_search($flag, $command, true);
+        expect($at)->toBeInt("redis command lacks {$flag}");
+
+        expect($command[(int) $at + 1] ?? null)->toBe($value, "{$flag} is not {$value}");
+    }
+});
+
 test('app recycles each FPM worker after a bounded number of requests', function () {
     // The image's pool reads PHP_FPM_PM_MAX_REQUESTS (0, never, by default).
     // A worker that slowly grows is replaced instead of carrying its memory
