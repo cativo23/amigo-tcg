@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.5] - 2026-12-16
+
 ### Security
 
 - Livewire updated to 4.4.13, which fixes the advisory that a changed `Host`
