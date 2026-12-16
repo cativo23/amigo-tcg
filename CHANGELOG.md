@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Dependencies updated within their version ranges: Laravel 13.48, Horizon
+  5.52, laravel-permission 8.6, Sentry 4.31, Vite 8.4 and Tailwind 4.3.5
+  among them. `composer audit` now finds no advisory at any severity.
+
+### Deploy notes
+
+- No migration and not host-changing.
+
 ## [2.1.5] - 2026-12-16
 
 ### Security
