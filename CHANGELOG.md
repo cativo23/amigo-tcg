@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- Livewire updated to 4.4.13, which fixes the advisory that a changed `Host`
+  header could bypass Livewire's persistent middleware (GHSA-vw9g-2c4c-g767)
+  and the security fixes in its later patch releases.
+
+### Deploy notes
+
+- No migration and not host-changing. Livewire's script changes: a page left
+  open across the deploy needs a refresh before its next action.
+
 ## [2.1.4] - 2026-12-16
 
 ### Security
