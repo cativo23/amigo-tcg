@@ -510,21 +510,10 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
             return null;
         }
 
-        $specialEntries = array_column(CardVariants::specialPrints($json), 'entry');
-        $detailed = is_array($json['variants_detailed'] ?? null) ? $json['variants_detailed'] : [];
-        $carriers = array_filter($detailed, fn (mixed $e) => is_array($e)
-            && ($e['size'] ?? 'standard') === 'standard'
-            && ($e['thirdParty']['tcgplayer'] ?? null) === $productId
-            && ! in_array($e, $specialEntries, true));
-
-        if (count($carriers) !== 1) {
-            return null;
-        }
-
-        $print = CardVariants::baseKey((string) (array_values($carriers)[0]['type'] ?? ''));
+        $print = CardVariants::printOfProduct(is_array($json['variants'] ?? null) ? $json['variants'] : [], $json, $productId);
 
         // Never onto a print this block already prices under its own label.
-        return $print !== null && in_array($print, $offered, true) && ! isset($tp[$print]) ? $print : null;
+        return $print !== null && ! isset($tp[$print]) ? $print : null;
     }
 
     /**

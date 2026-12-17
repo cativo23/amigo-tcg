@@ -320,6 +320,33 @@ final class CardVariants
         return collect(self::STAMPS)->mapWithKeys(fn (string $s) => [$s => self::stampLabel($s)])->sort()->all();
     }
 
+    /**
+     * The base print a TCGplayer product prices: the one whose standard,
+     * non-special `variants_detailed` entry carries the product's id, when
+     * exactly one entry does and the card offers that print. Null when none
+     * or several do, so a product that cannot be told apart is never guessed.
+     *
+     * @param  array<string, mixed>  $tcgdexVariants  a Card's `variants` column
+     * @param  array<string, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
+     */
+    public static function printOfProduct(array $tcgdexVariants, array $raw, int $productId): ?string
+    {
+        $specialEntries = array_column(self::specialPrints($raw), 'entry');
+        $detailed = is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [];
+        $carriers = array_values(array_filter($detailed, fn (mixed $e) => is_array($e)
+            && ($e['size'] ?? 'standard') === 'standard'
+            && ($e['thirdParty']['tcgplayer'] ?? null) === $productId
+            && ! in_array($e, $specialEntries, true)));
+
+        if (count($carriers) !== 1) {
+            return null;
+        }
+
+        $print = self::baseKey((string) ($carriers[0]['type'] ?? ''));
+
+        return $print !== null && in_array($print, self::available($tcgdexVariants, $raw), true) ? $print : null;
+    }
+
     /** This app's base key for a tcgdex print type (`holo` → `holofoil`), or null for one it doesn't offer. */
     public static function baseKey(string $tcgdexType): ?string
     {
