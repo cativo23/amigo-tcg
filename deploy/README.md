@@ -327,8 +327,12 @@ Prices and links stored before that fix sit under the label.
 `php artisan catalog:rekey-off-catalog-prices` lists what moves (a dry run;
 `--apply` writes) and its migration ran it once. It moves a row only when the
 product says which print it prices, deletes it where the print already has a
-row that day, and leaves the rest. After `--apply`, run `prices:bump-version`
-and then `prices:refresh-week-baselines`.
+row that day only when it is the same product, keeps the better-confirmed of
+two links, and leaves the rest (hand-built keys such as `holofoil:cosmos+...`
+are never touched). After `--apply`, run `prices:bump-version` and then
+`prices:refresh-week-baselines`. Once the new image is serving, run the dry run
+again: a nightly sync of the old image between the migration and the deploy can
+have written a few rows under the label.
 
 In `shadow` mode the comparison sets a print tcgdex sent no TCGplayer price for
 today, or whose price was last updated over 3 days ago, among

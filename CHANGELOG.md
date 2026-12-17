@@ -31,7 +31,10 @@ All notable changes to this project are documented here. Format follows
   `catalog:rekey-off-catalog-prices` (dry run) to see the counts. The deploy
   job refuses a release with a pending migration, so run it by hand (see
   `deploy/README.md`), then `prices:bump-version` and
-  `prices:refresh-week-baselines`.
+  `prices:refresh-week-baselines`. Once the new image is serving, run
+  `catalog:rekey-off-catalog-prices` once more as a dry run: a nightly sync of
+  the old image between the migration and the deploy can have written a few
+  label-keyed rows, and it should report nothing left to move.
 
 ## [2.1.6] - 2026-12-16
 
