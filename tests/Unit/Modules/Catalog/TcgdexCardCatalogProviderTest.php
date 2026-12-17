@@ -839,3 +839,15 @@ test('a product shared by two labels, or by two entries, is not re-keyed', funct
         ['reverse-holofoil' => ['productId' => 701, 'marketPrice' => 2.0], 'unknown' => ['productId' => 701, 'marketPrice' => 2.5]],
     ],
 ]);
+
+test('a label is not re-keyed onto a print the same block already prices under its own label', function () {
+    fakeStampedCard('xx02-001',
+        ['normal' => true, 'holo' => false, 'reverse' => false],
+        [['type' => 'normal', 'size' => 'standard', 'stamp' => ['staff'], 'thirdParty' => ['tcgplayer' => 716435]]],
+        ['normal' => ['productId' => 111111, 'marketPrice' => 0.5], 'holofoil' => ['productId' => 716435, 'marketPrice' => 0.16]],
+    );
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('xx02-001');
+
+    expect($card->prices->toCollection()->map(fn ($p) => $p->variant)->all())->toBe(['normal', 'holofoil']);
+});

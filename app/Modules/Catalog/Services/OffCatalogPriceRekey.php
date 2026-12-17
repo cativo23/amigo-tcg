@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Models\Card;
+use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Catalog\Tcgcsv\TcgcsvPriceParser;
 use Illuminate\Support\Facades\DB;
@@ -60,9 +61,11 @@ final class OffCatalogPriceRekey
         };
         $emptied = [];
 
+        /** @var array<string, int> $claimed product id held by a row ("target|day") or link ("link|target") already moved */
         $claimed = [];
         $rows = DB::table('card_price_snapshots')->where('card_id', $card->id)->where('source', 'tcgplayer')
-            ->whereNotIn('variant', $offered)->orderBy('captured_on')->orderBy('id')->get();
+            ->whereNotIn('variant', $offered)->where('variant', 'not like', '%:%')->where('variant', 'not like', '%+%')
+            ->orderBy('captured_on')->orderBy('id')->get();
 
         foreach ($rows as $row) {
             $raw = is_string($row->raw) ? (json_decode($row->raw, true) ?: []) : [];
@@ -75,12 +78,25 @@ final class OffCatalogPriceRekey
                 continue;
             }
 
-            $emptied[$row->variant] = true;
             $key = $target.'|'.$row->captured_on;
-            $taken = isset($claimed[$key]) || DB::table('card_price_snapshots')
-                ->where('card_id', $card->id)->where('source', 'tcgplayer')->where('variant', $target)->where('captured_on', $row->captured_on)->exists();
+            $held = $claimed[$key] ?? null;
+            if ($held === null) {
+                $existing = DB::table('card_price_snapshots')
+                    ->where('card_id', $card->id)->where('source', 'tcgplayer')->where('variant', $target)->where('captured_on', $row->captured_on)->first(['raw']);
+                $held = $existing === null ? null : (is_string($existing->raw) ? (json_decode($existing->raw, true)['productId'] ?? 0) : 0);
+            }
 
-            if ($taken) {
+            if ($held !== null && $held !== $productId) {
+                // The print's own row that day is another product: this is a
+                // series of its own, not a copy of it.
+                $report['rows_unresolved']++;
+
+                continue;
+            }
+
+            $emptied[$row->variant] = true;
+
+            if ($held !== null) {
                 $report['rows_deleted']++;
                 if ($apply) {
                     DB::table('card_price_snapshots')->where('id', $row->id)->delete();
@@ -89,7 +105,7 @@ final class OffCatalogPriceRekey
                 continue;
             }
 
-            $claimed[$key] = true;
+            $claimed[$key] = $productId;
             $report['rows_rekeyed']++;
             if ($apply) {
                 $raw['subType'] ??= TcgcsvPriceParser::subTypeFor($row->variant) ?? $row->variant;
@@ -97,7 +113,8 @@ final class OffCatalogPriceRekey
             }
         }
 
-        $links = DB::table('card_tcgplayer_links')->where('card_id', $card->id)->whereNotIn('variant', $offered)->orderBy('id')->get();
+        $links = DB::table('card_tcgplayer_links')->where('card_id', $card->id)->whereNotIn('variant', $offered)
+            ->where('variant', 'not like', '%:%')->where('variant', 'not like', '%+%')->orderBy('id')->get();
         foreach ($links as $link) {
             $target = $resolve((int) $link->product_id);
 
@@ -107,23 +124,43 @@ final class OffCatalogPriceRekey
                 continue;
             }
 
-            $emptied[$link->variant] = true;
-            $taken = isset($claimed['link|'.$target])
-                || DB::table('card_tcgplayer_links')->where('card_id', $card->id)->where('variant', $target)->exists();
+            $held = DB::table('card_tcgplayer_links')->where('card_id', $card->id)->where('variant', $target)->first();
+            $heldProduct = $held === null ? ($claimed['link|'.$target] ?? null) : (int) $held->product_id;
 
-            if ($taken) {
-                $report['links_deleted']++;
+            if ($heldProduct !== null && $heldProduct !== (int) $link->product_id) {
+                // Two products claim the print: for a person to look at.
+                $report['links_unresolved']++;
+
+                continue;
+            }
+
+            $emptied[$link->variant] = true;
+
+            if ($heldProduct === null) {
+                $claimed['link|'.$target] = (int) $link->product_id;
+                $report['links_rekeyed']++;
                 if ($apply) {
-                    DB::table('card_tcgplayer_links')->where('id', $link->id)->delete();
+                    DB::table('card_tcgplayer_links')->where('id', $link->id)->update(['variant' => $target, 'updated_at' => now()]);
                 }
 
                 continue;
             }
 
-            $claimed['link|'.$target] = true;
-            $report['links_rekeyed']++;
+            if ($held !== null && (CardTcgplayerLink::TRUST[$link->method] ?? 0) > (CardTcgplayerLink::TRUST[$held->method] ?? 0)) {
+                // The stray is the better-confirmed link: it takes the print's place.
+                $report['links_deleted']++;
+                $report['links_rekeyed']++;
+                if ($apply) {
+                    DB::table('card_tcgplayer_links')->where('id', $held->id)->delete();
+                    DB::table('card_tcgplayer_links')->where('id', $link->id)->update(['variant' => $target, 'updated_at' => now()]);
+                }
+
+                continue;
+            }
+
+            $report['links_deleted']++;
             if ($apply) {
-                DB::table('card_tcgplayer_links')->where('id', $link->id)->update(['variant' => $target, 'updated_at' => now()]);
+                DB::table('card_tcgplayer_links')->where('id', $link->id)->delete();
             }
         }
 

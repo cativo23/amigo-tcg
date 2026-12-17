@@ -147,3 +147,54 @@ test('every card is visited when there are more of them than one chunk', functio
     expect($report['rows_rekeyed'])->toBe(5)
         ->and(CardPriceSnapshot::where('variant', 'normal')->count())->toBe(5);
 });
+
+test('a stray row is deleted only when the print\'s row that day is the same product', function () {
+    // The block prices two different products under two labels: the stray is a real series, not a copy.
+    $card = rekeyCard('xx02-001', 'normal', 716435, ['normal' => true, 'holo' => false, 'reverse' => false]);
+    rekeyRow($card, 'normal', '2026-12-16', 'tcgcsv', raw: ['productId' => 111111]);
+    rekeyRow($card, 'holofoil', '2026-12-16', raw: ['productId' => 716435]);
+
+    $report = app(OffCatalogPriceRekey::class)->run(apply: true);
+
+    expect(rekeyVariants($card))->toBe(['holofoil|tcgdex|2026-12-16', 'normal|tcgcsv|2026-12-16'])
+        ->and($report['rows_deleted'])->toBe(0)
+        ->and($report['rows_unresolved'])->toBe(1);
+});
+
+test('rows and links on a variant built by hand are never moved', function () {
+    $card = rekeyCard('xx03-001', 'normal', 716436, ['normal' => true, 'holo' => false, 'reverse' => false]);
+    foreach (['2026-12-15', '2026-12-16'] as $day) {
+        rekeyRow($card, 'normal', $day, 'tcgcsv', raw: ['productId' => 716436]);
+        rekeyRow($card, 'holofoil:cosmos+player-rewards-program', $day, 'tcgcsv', raw: ['productId' => 716436]);
+    }
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil:cosmos+player-rewards-program', 'product_id' => 716436, 'sub_type' => 'Holofoil', 'group_id' => 22880, 'method' => 'admin']);
+
+    $report = app(OffCatalogPriceRekey::class)->run(apply: true);
+
+    expect(CardPriceSnapshot::where('variant', 'holofoil:cosmos+player-rewards-program')->count())->toBe(2)
+        ->and(CardTcgplayerLink::where('card_id', $card->id)->pluck('variant')->all())->toBe(['holofoil:cosmos+player-rewards-program'])
+        ->and(array_sum($report))->toBe(0);
+});
+
+test('when two links meet on one print the more trusted one is kept', function () {
+    $card = rekeyCard('mep-005', 'holo', 650005, ['normal' => false, 'holo' => true, 'reverse' => false]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 650005, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'admin']);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 650005, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'tcgdex-thirdparty']);
+
+    app(OffCatalogPriceRekey::class)->run(apply: true);
+
+    expect(CardTcgplayerLink::where('card_id', $card->id)->get(['variant', 'method'])->map->only(['variant', 'method'])->all())
+        ->toBe([['variant' => 'holofoil', 'method' => 'admin']]);
+});
+
+test('two links to different products are left for a person to look at', function () {
+    $card = rekeyCard('mep-006', 'holo', 650006, ['normal' => false, 'holo' => true, 'reverse' => false]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 650006, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'tcgdex-price']);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 999999, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgdex-price']);
+
+    $report = app(OffCatalogPriceRekey::class)->run(apply: true);
+
+    expect(CardTcgplayerLink::where('card_id', $card->id)->count())->toBe(2)
+        ->and($report['links_unresolved'])->toBe(1)
+        ->and($report['links_deleted'])->toBe(0);
+});
