@@ -113,17 +113,8 @@ compose file on the host.
    `origin`, `UNIQUE(product_id, sub_type)`, `group_id NOT NULL`, and
    `UNIQUE(set_id, local_id)` on `cards` (a number imported twice would
    count twice in the strip and the missing total; count duplicates in
-   production first, read-only). ✋ First: a backup and
-   the `30th-c-007` cleanup (irreversible). Look at the other links on a
-   variant the card's `variants` marks false (`mep-002`, `mep-004`,
-   `mep-092`, `mep-093`, all `normal`) in the same pass. 🚀 **Patch**
+   production first, read-only). ✋ First: a backup. 🚀 **Patch**
    (migration). A rollback goes to part 3's tag, never older.
-
-The 86 `30th` cards linked `normal` on a Holofoil-only product are the
-known limit in `deploy/README.md` ("Stamped prints"), not a wrong price:
-tcgdex's row of a day equals tcgcsv's row of the evening before on all 86.
-They are 86 of the 87 nightly `link_conflicts` (the other is `mep-028`).
-Nothing to fix unless a part here changes how a link's variant is keyed.
 
 ## Phase E — Code cleanup and tooling
 

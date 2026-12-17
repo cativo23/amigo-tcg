@@ -6,6 +6,27 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A stamped print that TCGplayer sells under another subtype than the print
+  (the 30th Celebration's stamped normals as Holofoil, some `mep` stamped holo
+  promos as Normal) was priced by tcgdex under a variant the card does not
+  have, beside its real series. The price is now filed under the print the
+  product belongs to, the subtype is kept in the row, and the nightly link
+  conflicts those cards produced (87 every night) are gone. Rows and links
+  already stored are moved by a migration; `catalog:rekey-off-catalog-prices`
+  shows what it does first.
+
+### Deploy notes
+
+- **Migration** (`rekey_off_catalog_tcgplayer_prices`): moves about 125 price
+  rows and a few links, and deletes about 3,900 duplicate rows. The deletes
+  cannot be undone: take a backup first and run
+  `catalog:rekey-off-catalog-prices` (dry run) to see the counts. The deploy
+  job refuses a release with a pending migration, so run it by hand (see
+  `deploy/README.md`), then `prices:bump-version` and
+  `prices:refresh-week-baselines`.
+
 ## [2.1.6] - 2026-12-16
 
 ### Changed
