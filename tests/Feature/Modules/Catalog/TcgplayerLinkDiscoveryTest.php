@@ -560,3 +560,38 @@ test('re-confirming a print\'s own link is not a conflict', function () {
 
     expect($discovery->conflicts())->toBe([]);
 });
+
+test('a tcgdex price filed under a print other than its subtype links to the subtype it names', function () {
+    $card = stampedCard();
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 16, 'raw' => ['productId' => 716451, 'subType' => 'Holofoil']]);
+
+    $discovery = app(TcgplayerLinkDiscovery::class);
+    $skipped = $discovery->discover($card, priceIndex(24722, [716451 => ['Holofoil']]));
+
+    expect(linksOf($card))->toBe([['normal', 716451, 'Holofoil', 'tcgdex-price', 24722]])
+        ->and($skipped)->toBe(0)
+        ->and($discovery->conflicts())->toBe([]);
+});
+
+test('a named subtype the product does not have links nothing and is counted as skipped', function () {
+    $card = stampedCard();
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 16, 'raw' => ['productId' => 716451, 'subType' => 'Reverse Holofoil']]);
+
+    $skipped = app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24722, [716451 => ['Holofoil']]));
+
+    expect(linksOf($card))->toBe([])
+        ->and($skipped)->toBe(1);
+});
+
+test('a re-keyed stamped print beside its own link raises no conflict and no skip', function () {
+    $card = stampedCard();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 716451, 'sub_type' => 'Holofoil', 'group_id' => 24722, 'method' => 'tcgdex-thirdparty']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'normal', 'captured_on' => today(), 'market_minor' => 16, 'raw' => ['productId' => 716451, 'subType' => 'Holofoil']]);
+
+    $discovery = app(TcgplayerLinkDiscovery::class);
+    $skipped = $discovery->discover($card, priceIndex(24722, [716451 => ['Holofoil']]));
+
+    expect(linksOf($card))->toBe([['normal', 716451, 'Holofoil', 'tcgdex-price', 24722]])
+        ->and($skipped)->toBe(0)
+        ->and($discovery->conflicts())->toBe([]);
+});

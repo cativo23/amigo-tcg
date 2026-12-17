@@ -39,7 +39,7 @@ final class TcgplayerLinkDiscovery
         $products = $this->productsInGroupsOf($card, $prices);
         $skipped = 0;
 
-        foreach ($this->candidates($card) as $variant => [$productId, $method, $ownProduct, $loneStamped]) {
+        foreach ($this->candidates($card) as $variant => [$productId, $method, $ownProduct, $loneStamped, $namedSubType]) {
             // Checked on every run, not only when the link is made: once it
             // points at an extra group the product also turns up among the
             // card's own groups' products, and must not lose its verification.
@@ -51,7 +51,11 @@ final class TcgplayerLinkDiscovery
                 continue;
             }
 
-            $subType = $this->subTypeFor($variant, $subTypes, $loneStamped);
+            // A price tcgdex filed under the print its product really prices
+            // names the subtype it came from; that subtype or none.
+            $subType = $namedSubType !== null
+                ? (isset($subTypes[$namedSubType]) ? $namedSubType : null)
+                : $this->subTypeFor($variant, $subTypes, $loneStamped);
 
             if ($subType === null) {
                 $skipped++;
@@ -167,7 +171,11 @@ final class TcgplayerLinkDiscovery
      * `holofoil` print on the card's own cardmarket product, which may take
      * the only subtype its product has.
      *
-     * @return array<string, array{int, string, bool, bool}>
+     * The fifth element is the subtype a tcgdex price names in its `raw`
+     * (`subType`, set when the price was filed under another print than its
+     * subtype's), or null.
+     *
+     * @return array<string, array{int, string, bool, bool, ?string}>
      */
     private function candidates(Card $card): array
     {
@@ -211,7 +219,7 @@ final class TcgplayerLinkDiscovery
                 if ($ownProduct) {
                     $ownProducts[$productId] = true;
                 }
-                $candidates[$key] ??= [$productId, 'tcgdex-thirdparty', $ownProduct, $loneStamped];
+                $candidates[$key] ??= [$productId, 'tcgdex-thirdparty', $ownProduct, $loneStamped, null];
             }
         }
 
@@ -220,13 +228,13 @@ final class TcgplayerLinkDiscovery
         $priced = $card->priceSnapshots()
             ->where('source', 'tcgplayer')->where('origin', 'tcgdex')
             ->whereNotNull('raw->productId')
-            ->selectRaw("DISTINCT ON (variant) variant, raw->>'productId' AS product_id")
+            ->selectRaw("DISTINCT ON (variant) variant, raw->>'productId' AS product_id, raw->>'subType' AS sub_type")
             ->orderBy('variant')->orderByDesc('captured_on')
             ->toBase()->get();
 
         foreach ($priced as $row) {
             if (is_numeric($row->product_id) && (int) $row->product_id > 0) {
-                $candidates[(string) $row->variant] = [(int) $row->product_id, 'tcgdex-price', $row->variant === 'normal' && isset($ownProducts[(int) $row->product_id]), false];
+                $candidates[(string) $row->variant] = [(int) $row->product_id, 'tcgdex-price', $row->variant === 'normal' && isset($ownProducts[(int) $row->product_id]), false, is_string($row->sub_type) && $row->sub_type !== '' ? $row->sub_type : null];
             }
         }
 

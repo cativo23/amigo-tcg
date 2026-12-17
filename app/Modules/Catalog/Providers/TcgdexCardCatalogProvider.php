@@ -15,6 +15,7 @@ use App\Modules\Catalog\Exceptions\InvalidTcgdexIdException;
 use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Exceptions\SetNotFoundException;
 use App\Modules\Catalog\Support\CardVariants;
+use App\Modules\Catalog\Tcgcsv\TcgcsvPriceParser;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\HttpClientException;
@@ -123,7 +124,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
             variants: $json['variants'] ?? [],
             officialImageUrl: isset($json['image']) ? "{$json['image']}/high.webp" : null,
             prices: new DataCollection(PriceEntryData::class, [
-                ...$this->extractPrices($tcgdexId, $json['pricing'] ?? []),
+                ...$this->extractPrices($tcgdexId, $json),
                 ...$this->extractSpecialPrintPrices($tcgdexId, $json),
             ]),
             raw: $json,
@@ -437,12 +438,13 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
     }
 
     /**
-     * @param  array<string, mixed>  $pricing
+     * @param  array<string, mixed>  $json  the card's full tcgdex payload
      * @return array<int, PriceEntryData>
      */
-    private function extractPrices(string $tcgdexId, array $pricing): array
+    private function extractPrices(string $tcgdexId, array $json): array
     {
         $entries = [];
+        $pricing = is_array($json['pricing'] ?? null) ? $json['pricing'] : [];
 
         if (isset($pricing['tcgplayer'])) {
             $tp = $pricing['tcgplayer'];
@@ -456,18 +458,62 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
                     continue; // skip 'unit' / 'updated' scalar keys
                 }
 
+                $key = (string) $variantKey;
+                $raw = $variantData;
+                $print = $this->printOfLabel($key, $variantData, $tp, $json);
+                if ($print !== null) {
+                    // The label is TCGplayer's subtype, not this app's print:
+                    // the price is filed under the print and the subtype kept.
+                    $raw['subType'] = TcgcsvPriceParser::subTypeFor($key) ?? $key;
+                    $key = $print;
+                }
+
                 $entries[] = new PriceEntryData(
                     source: 'tcgplayer',
-                    variant: $variantKey,
+                    variant: $key,
                     marketMinor: $this->toMinorUnits($variantData['marketPrice']),
                     lowMinor: $this->toMinorUnits($variantData['lowPrice'] ?? null),
                     sourceUpdatedAt: $updated,
-                    raw: $variantData,
+                    raw: $raw,
                 );
             }
         }
 
         return $entries;
+    }
+
+    /**
+     * The print a price label really prices, when it is not one the card
+     * offers. TCGplayer sells some prints under the one subtype its product
+     * has — a stamped normal as Holofoil, a stamped holo promo as Normal —
+     * and tcgdex passes that subtype on as the price's key. The label is
+     * read as the print only when the card has no print of that key and
+     * exactly one standard, non-special entry of `variants_detailed` carries
+     * the priced product, as the only label of the pricing block with it.
+     * Anything less certain keeps the label as tcgdex sent it.
+     *
+     * @param  array<string, mixed>  $data  the priced label's block
+     * @param  array<string, mixed>  $tp  the card's whole tcgplayer pricing block
+     * @param  array<string, mixed>  $json  the card's full tcgdex payload
+     */
+    private function printOfLabel(string $label, array $data, array $tp, array $json): ?string
+    {
+        $offered = CardVariants::available(is_array($json['variants'] ?? null) ? $json['variants'] : [], $json);
+        $productId = $data['productId'] ?? null;
+
+        if (in_array($label, $offered, true) || ! is_int($productId)) {
+            return null;
+        }
+
+        $labelsOnProduct = array_filter($tp, fn (mixed $v) => is_array($v) && ($v['productId'] ?? null) === $productId);
+        if (count($labelsOnProduct) !== 1) {
+            return null;
+        }
+
+        $print = CardVariants::printOfProduct(is_array($json['variants'] ?? null) ? $json['variants'] : [], $json, $productId);
+
+        // Never onto a print this block already prices under its own label.
+        return $print !== null && ! isset($tp[$print]) ? $print : null;
     }
 
     /**

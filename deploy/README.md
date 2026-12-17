@@ -312,13 +312,27 @@ a Holofoil-only product. Two rules let such a card price from tcgcsv:
   (counted in `gaps_unverified`) until it has a tcgcsv or tcgdex price of the
   print to check against; confirming it as an admin link fills it.
 
-Known limits: once tcgdex prices these sets itself, it files the price under
-TCGplayer's subtype label, which can differ from the link's variant key (a
-`normal` link on a Holofoil product). A card never holds the same product and
-subtype on two prints: discovery refuses the second link, logs it, and names it
-in the run summary's `link_conflicts_prints` (count in `link_conflicts`). When
-tcgdex flips a card between its `normal` and stamped-`holo` shapes, the old link
-stays. Neither gives a wrong price.
+tcgdex keys a TCGplayer price by the product's subtype, which for these prints
+is not the print (a stamped `normal` sold as Holofoil, a stamped `holo` sold as
+Normal). The provider files the price under the print when the card offers no
+print of that label and exactly one standard `variants_detailed` entry carries
+the priced product, and keeps the label in the row's `raw.subType`; discovery
+links to that subtype. A card never holds the same product and subtype on two
+prints: discovery refuses a second link, logs it, and names it in the run
+summary's `link_conflicts_prints` (count in `link_conflicts`), so a conflict
+there is a real one. When tcgdex flips a card between its `normal` and
+stamped-`holo` shapes, the old link stays.
+
+Prices and links stored before that fix sit under the label.
+`php artisan catalog:rekey-off-catalog-prices` lists what moves (a dry run;
+`--apply` writes) and its migration ran it once. It moves a row only when the
+product says which print it prices, deletes it where the print already has a
+row that day only when it is the same product, keeps the better-confirmed of
+two links, and leaves the rest (hand-built keys such as `holofoil:cosmos+...`
+are never touched). After `--apply`, run `prices:bump-version` and then
+`prices:refresh-week-baselines`. Once the new image is serving, run the dry run
+again: a nightly sync of the old image between the migration and the deploy can
+have written a few rows under the label.
 
 In `shadow` mode the comparison sets a print tcgdex sent no TCGplayer price for
 today, or whose price was last updated over 3 days ago, among
