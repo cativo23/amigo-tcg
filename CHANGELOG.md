@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- Guzzle updated to 8.8.1, which fixes the advisory that a proxy request
+  header could be used as the HTTP proxy on CLI application servers
+  (GHSA-jxpx-53gf-mvvw). `composer audit` finds no advisory at any severity.
+
+### Deploy notes
+
+- No migration and not host-changing.
+
 ## [2.1.6] - 2026-12-16
 
 ### Changed
