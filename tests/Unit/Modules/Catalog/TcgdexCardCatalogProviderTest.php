@@ -758,3 +758,84 @@ test('a placeholder card is priced from tcgplayer alone, under the labels tcgpla
     expect($card->prices->toCollection()->map(fn ($p) => $p->source.'|'.$p->variant)->all())
         ->toBe(['tcgplayer|normal', 'tcgplayer|reverse-holofoil']);
 });
+
+function fakeStampedCard(string $id, array $variants, array $detailed, array $tcgplayer): void
+{
+    Http::fake(["api.tcgdex.net/v2/en/cards/{$id}" => Http::response([
+        'id' => $id, 'localId' => substr($id, strrpos($id, '-') + 1), 'name' => 'Stamped card',
+        'set' => ['id' => explode('-', $id)[0], 'name' => 'Set'],
+        'variants' => $variants,
+        'variants_detailed' => $detailed,
+        'pricing' => ['tcgplayer' => ['unit' => 'USD', 'updated' => '2026-12-16T10:14:05.838Z', ...$tcgplayer]],
+    ], 200)]);
+}
+
+test('a lone stamped normal print that tcgplayer sells as Holofoil is priced under normal, with its subtype kept', function () {
+    // 30th-001 Exeggcute: tcgdex catalogs a stamped normal; TCGplayer has one product, labelled Holofoil.
+    fakeStampedCard('30th-001',
+        ['normal' => true, 'holo' => false, 'reverse' => false],
+        [['type' => 'normal', 'size' => 'standard', 'stamp' => ['30th-anniversary'], 'thirdParty' => ['tcgplayer' => 716435]]],
+        ['holofoil' => ['productId' => 716435, 'marketPrice' => 0.16, 'lowPrice' => 0.01]],
+    );
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('30th-001');
+
+    $prices = $card->prices->toCollection();
+    expect($prices->map(fn ($p) => $p->source.'|'.$p->variant)->all())->toBe(['tcgplayer|normal'])
+        ->and($prices->first()->raw['subType'])->toBe('Holofoil')
+        ->and($prices->first()->raw['productId'])->toBe(716435)
+        ->and($prices->first()->marketMinor)->toBe(16);
+});
+
+test('a stamped holo promo that tcgplayer sells as Normal is priced under holofoil', function () {
+    // mep-004: holo is the only print the catalog offers; TCGplayer files the product under Normal.
+    fakeStampedCard('mep-004',
+        ['normal' => false, 'holo' => true, 'reverse' => false],
+        [['type' => 'holo', 'size' => 'standard', 'stamp' => ['staff'], 'thirdParty' => ['tcgplayer' => 650001]]],
+        ['normal' => ['productId' => 650001, 'marketPrice' => 4.5]],
+    );
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('mep-004');
+
+    $prices = $card->prices->toCollection();
+    expect($prices->map(fn ($p) => $p->variant)->all())->toBe(['holofoil'])
+        ->and($prices->first()->raw['subType'])->toBe('Normal');
+});
+
+test('a price label the card offers keeps its key and gains no subtype', function () {
+    fakeStampedCard('mep-002',
+        ['normal' => false, 'holo' => true, 'reverse' => false],
+        [['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 650002]]],
+        ['holofoil' => ['productId' => 650002, 'marketPrice' => 1.0]],
+    );
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('mep-002');
+
+    $prices = $card->prices->toCollection();
+    expect($prices->map(fn ($p) => $p->variant)->all())->toBe(['holofoil'])
+        ->and($prices->first()->raw)->not->toHaveKey('subType');
+});
+
+test('a product shared by two labels, or by two entries, is not re-keyed', function (array $detailed, array $tcgplayer) {
+    fakeStampedCard('xx01-001',
+        ['normal' => true, 'holo' => true, 'reverse' => false],
+        $detailed,
+        $tcgplayer,
+    );
+
+    $card = (new TcgdexCardCatalogProvider(config('tcgdex.base_url')))->findCard('xx01-001');
+
+    expect($card->prices->toCollection()->map(fn ($p) => $p->variant)->all())->toBe(array_keys($tcgplayer));
+})->with([
+    'two entries carry the product' => [
+        [
+            ['type' => 'normal', 'size' => 'standard', 'stamp' => ['staff'], 'thirdParty' => ['tcgplayer' => 700]],
+            ['type' => 'holo', 'size' => 'standard', 'stamp' => ['staff'], 'thirdParty' => ['tcgplayer' => 700]],
+        ],
+        ['reverse-holofoil' => ['productId' => 700, 'marketPrice' => 2.0]],
+    ],
+    'two labels carry the product' => [
+        [['type' => 'normal', 'size' => 'standard', 'stamp' => ['staff'], 'thirdParty' => ['tcgplayer' => 701]]],
+        ['reverse-holofoil' => ['productId' => 701, 'marketPrice' => 2.0], 'unknown' => ['productId' => 701, 'marketPrice' => 2.5]],
+    ],
+]);
