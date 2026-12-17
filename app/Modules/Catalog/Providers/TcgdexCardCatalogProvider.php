@@ -438,7 +438,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
     }
 
     /**
-     * @param  array<string, mixed>  $pricing
+     * @param  array<string, mixed>  $json  the card's full tcgdex payload
      * @return array<int, PriceEntryData>
      */
     private function extractPrices(string $tcgdexId, array $json): array
