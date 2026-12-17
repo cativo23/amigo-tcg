@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.7] - 2026-12-17
+
 ### Security
 
 - Guzzle updated to 8.8.1, which fixes the advisory that a proxy request
