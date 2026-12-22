@@ -9,11 +9,13 @@ on:
 permissions:
   contents: read
 
-# A second push to the same PR/branch supersedes the first's result, so
-# cancel the stale run instead of letting both finish.
+# A second push to the same PR supersedes the first's result, so cancel the
+# stale run instead of letting both finish. Never on master: that run's
+# `test` check is what auto-release.yml waits on, and a second merge landing
+# a few minutes later must not cancel it.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Reads only the lock files, so it needs no install and no database and

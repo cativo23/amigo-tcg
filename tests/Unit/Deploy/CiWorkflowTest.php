@@ -102,3 +102,9 @@ test('the image job retries the build once and the retry is the one that can fai
         ->and($builds[1])->not->toHaveKey('continue-on-error')
         ->and($builds[1]['with'])->toBe($builds[0]['with']);
 });
+
+test('master push runs are never cancelled in progress', function () {
+    $cancel = ciWorkflow()['concurrency']['cancel-in-progress'];
+
+    expect($cancel)->toBe('${{ github.event_name == \'pull_request\' }}');
+});

@@ -41,6 +41,10 @@ gh pr create --base master --title "release: vX.Y.Z" --body "See CHANGELOG.md"
 #   2. deploy.yml builds and pushes cativo23/amigo-tcg:vX.Y.Z (and :latest),
 #      then deploys that tag on polaris2 — see "Deploying a release" below
 ```
+The release PR itself skips CI's `test` and `image` jobs (only `audit` runs):
+it changes just `CHANGELOG.md`. The run on `master` after the merge tests the
+release commit, and `auto-release.yml` refuses to create the Release unless
+that run's `test` passed, so a release is never cut untested.
 
 ## Required GitHub Actions secrets/variables (repo settings → Secrets and variables)
 | Name | Type | Purpose |

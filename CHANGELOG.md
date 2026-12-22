@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- CI: a release pull request no longer runs the full suite and the image
+  build before it merges (it changes only `CHANGELOG.md`, and the run on
+  `master` after the merge still tests the release and gates it). The image
+  build retries once on a transient failure. A run on `master` is no longer
+  cancelled by the next merge, so it can always finish and gate a release.
+
 ## [2.1.7] - 2026-12-17
 
 ### Security
