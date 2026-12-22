@@ -108,7 +108,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
-| 1 | Housekeeping and a faster CI | S | med | light | none  L |
 | 2 | Sessions only where they are needed (B4) | S | med | light | Patch  L |
 | 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | Minor  E |
 | 4 | Integrity constraints (C4) | S–M | high | medium | Patch  F |
@@ -144,22 +143,6 @@ Session 11 writes F4's spec and nothing else of it; session 12 then builds it
 at level F.
 
 ---
-
-## Session 1 — Housekeeping and a faster CI
-
-`S · med`, no release. Four small blocks that share no code; do them as four
-PRs. Specs: `phase-12-slimmer-ci-cd.md` (E4), `phase-04-…` (E1).
-
-1. ✋ **Dry run after v2.1.7.** Once the new image serves, run
-   `catalog:rekey-off-catalog-prices` as a dry run on polaris2: it should
-   report nothing left to move (the v2.1.7 deploy notes). Only after that,
-   say whether `prices:bump-version` and `prices:refresh-week-baselines`
-   have run.
-2. **Issue #226: the public collection page is slower warm after the
-   cover.** `S` — the page was accepted at +14 % when v1.14.1 trimmed it, but
-   the issue is still open. Re-time `/cativo23` on production, then either
-   close the issue with the figures or take the trims it lists (one red test
-   each). ✋ Closing it is the owner's yes.
 
 ## Session 2 — Sessions only where they are needed (B4)
 
