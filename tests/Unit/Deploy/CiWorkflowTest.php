@@ -87,3 +87,18 @@ test('the release prefix is the one auto-release acts on', function () {
     expect($autoRelease)->toContain("startsWith(github.event.pull_request.head.ref, 'release/')")
         ->and($ci)->toContain("startsWith(github.head_ref, 'release/')");
 });
+
+test('the image job retries the build once and the retry is the one that can fail the job', function () {
+    $steps = ciSteps('image');
+    $builds = array_values(array_filter(
+        $steps,
+        fn (array $step) => str_starts_with($step['uses'] ?? '', 'docker/build-push-action@'),
+    ));
+
+    expect($builds)->toHaveCount(2)
+        ->and($builds[0])->toHaveKey('id')
+        ->and($builds[0]['continue-on-error'])->toBeTrue()
+        ->and($builds[1]['if'])->toContain('steps.'.$builds[0]['id'].".outcome == 'failure'")
+        ->and($builds[1])->not->toHaveKey('continue-on-error')
+        ->and($builds[1]['with'])->toBe($builds[0]['with']);
+});
