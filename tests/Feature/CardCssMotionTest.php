@@ -38,3 +38,9 @@ test('the hang-tag segment class keeps its single nowrap rule: nothing else in t
 
     expect(array_map('trim', $rules[1]))->toBe(['white-space: nowrap;']);
 });
+
+test('a strip of fewer than three related cards takes the wider tile', function () {
+    $css = (string) file_get_contents(resource_path('css/card.css'));
+
+    expect($css)->toMatch('/\.crd-related \.crd-strip--one \{[^}]*grid-auto-columns: clamp\(150px, 14vw, 200px\)/');
+});

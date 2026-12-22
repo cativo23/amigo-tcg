@@ -1004,6 +1004,22 @@ test('the related strip comes out in number order', function () {
     expect(cardPageOf()->viewData('related')->map(fn (array $entry) => $entry['card']->local_id)->all())->toBe(['005', '007', '009']);
 });
 
+test('a strip of fewer than three cards takes the wider tile and three or more keep the plain strip', function () {
+    $seed = seedRelatedStrip();
+
+    expect($this->get('/carlos/me05/116')->getContent())->toContain('<ol class="col-grid crd-strip crd-strip--one">');
+
+    foreach (['009', '005'] as $number) {
+        $card = Card::create(['tcgdex_id' => "me05-{$number}", 'set_id' => $seed['set']->id, 'local_id' => $number, 'name' => "Card {$number}"]);
+        CollectionItem::create(['collection_id' => $seed['collection']->id, 'card_id' => $card->id, 'card_tcgdex_id' => "me05-{$number}", 'condition' => 'NM', 'quantity' => 1]);
+    }
+
+    $html = $this->get('/carlos/me05/116')->getContent();
+
+    expect($html)->toContain('<ol class="col-grid crd-strip">')
+        ->and($html)->not->toContain('crd-strip--one');
+});
+
 // The result above is already in number order on a small table, because the planner walks the (set_id, local_id)
 // index; only the issued SQL shows that the order is asked for rather than left to the planner.
 test('the related strip asks the database for number order', function () {
@@ -1365,7 +1381,7 @@ test('the related strip is the collection tile: own-print price, 7-day move, a p
     expect($html)->toContain('<section class="crd-related col-page" aria-labelledby="crd-rl-h">')
         ->and($html)->toContain('<h2 id="crd-rl-h" class="crd-rel-tab">More from Pitch Black</h2>')
         ->and($html)->toContain('<a class="crd-setlink" href="'.route('gallery.show', ['username' => 'carlos', 'setTcgdexId' => 'me05']).'">View the set</a>')
-        ->and($html)->toContain('<ol class="col-grid crd-strip">')
+        ->and($html)->toContain('<ol class="col-grid crd-strip crd-strip--one">')
         ->and($html)->toContain('href="'.route('gallery.card', ['username' => 'carlos', 'setTcgdexId' => 'me05', 'localId' => '003']).'"')
         ->and($html)->toContain('aria-label="Fomantis, Pitch Black 003, $9.00, down $1.00 in 7 days"')
         ->and($html)->toContain('<span class="col-price">$9.00</span>')

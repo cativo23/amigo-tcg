@@ -220,12 +220,6 @@ body::before {
   line-height: 0.85;
   letter-spacing: 0.002em;
 }
-.nw-condensed {
-  font-variation-settings: 'wdth' 66, 'wght' 800;
-  text-transform: uppercase;
-  line-height: 1;
-  letter-spacing: 0.008em;
-}
 .nw-label {
   font-size: 10px;
   font-weight: 700;
@@ -640,8 +634,7 @@ body::before {
   letter-spacing: -.03em;
   color: rgba(242, 239, 230, .72);
 }
-.nw-tile .rar,
-.nw-tag {
+.nw-tile .rar {
   padding: 1px 5px;
   border: 1px solid rgba(242, 239, 230, .32);
   border-radius: 3px;
@@ -769,20 +762,6 @@ body::before {
 .nw-tile.ghost:hover .ticker { background: var(--bone-3); }
 .nw-tile.ghost .imgwrap::after { display: none; }
 
-/* ─── Pokémon-type dot — next to the card name, not on the artwork ───
-   Trainer/Energy cards carry no `types` in tcgdex's payload, so
-   card-tile only renders this at all when one exists. Inline with the
-   name (not absolutely positioned) so it never covers the art. */
-.nw-type-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--nw-type-color);
-  box-shadow: 0 0 0 1px var(--hair);
-  margin-left: 5px;
-  vertical-align: middle;
-}
 @media (max-width: 430px) {
   .nw-tile .cname { font-size: 13.5px; }
   .nw-tile .ticker { font-size: 11.5px; padding: 6px 8px; }
@@ -948,52 +927,6 @@ body::before {
   transition: opacity 400ms var(--ease);
 }
 .autosave-tag::before { content: ''; width: 5px; height: 5px; border-radius: 999px; background: var(--signal-deep); }
-
-/* ─── panel + feed (Activity, detail sidebars) ─── */
-.nw-panel {
-  background: var(--paper);
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px var(--ink);
-  overflow: hidden;
-  transition: background-color 220ms var(--ease), box-shadow 220ms var(--ease);
-}
-.nw-panel .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 18px 20px 4px; flex-wrap: wrap; }
-.nw-panel .head .k { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
-.nw-panel .head .v { font-family: 'Martian Mono', ui-monospace, monospace; font-variation-settings: 'wdth' 87.5, 'wght' 700; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; }
-.nw-panel .head .v small { font-size: .45em; font-weight: 700; margin-left: 8px; letter-spacing: 0; color: var(--muted); }
-.nw-panel .head .v small.up { color: var(--signal-deep); }
-
-.nw-section-head {
-  padding: 22px 0 8px;
-  font-size: 9.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .14em;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.nw-section-head a { color: var(--ink); text-decoration: none; border-bottom: 1.5px solid var(--signal); }
-.nw-feed { list-style: none; padding: 0; margin: 0; }
-.nw-feed li { display: flex; gap: 14px; align-items: flex-start; padding: 13px 0; border-bottom: 1px solid var(--hair); }
-.nw-feed li:last-child { border-bottom: 0; }
-.nw-feed .ico { width: 34px; height: 34px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--bone-2); font-size: 13px; overflow: hidden; transition: background-color 220ms var(--ease); }
-.nw-feed .ico.up { background: rgba(55, 209, 127, .14); color: var(--signal-deep); }
-.nw-feed .ico.down { color: var(--muted); }
-.nw-feed .ico img { width: 100%; height: 100%; object-fit: cover; }
-.nw-feed .ico:has(img) .fallback { display: none; }
-.nw-feed .fbody { flex: 1; min-width: 0; }
-.nw-feed .title { font-weight: 700; font-size: 13px; }
-.nw-feed .title a { color: inherit; text-decoration: none; }
-.nw-feed .title a:hover { text-decoration: underline; text-decoration-color: var(--signal); text-underline-offset: 3px; }
-.nw-feed .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.nw-feed .fright { text-align: right; flex: none; }
-.nw-feed .famt { font-family: 'Martian Mono', ui-monospace, monospace; font-variation-settings: 'wdth' 87.5, 'wght' 700; font-size: 12.5px; white-space: nowrap; letter-spacing: -.04em; }
-.nw-feed .famt.up { color: var(--signal-deep); }
-.nw-feed .famt.down { color: var(--flat); }
-.nw-feed .fwhen { font-family: 'Martian Mono', ui-monospace, monospace; font-variation-settings: 'wdth' 87.5, 'wght' 500; font-size: 10px; color: var(--muted); white-space: nowrap; margin-top: 2px; }
 
 /* ─── footer ─── */
 .nw-footer {

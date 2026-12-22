@@ -773,8 +773,7 @@ test('slab and stamp survive on the new tile, which shows the official art over 
     expect($html)->toContain('<span class="col-slab">PSA 10</span>')
         ->and($html)->toContain('Player Rewards Program')
         ->and($html)->toContain('src="https://assets.tcgdex.net/en/me/me05/116/low.webp"')
-        ->and($html)->not->toContain('/storage/collection-photos/u/7/darkrai.jpg')
-        ->and($html)->not->toContain('nw-type-dot');
+        ->and($html)->not->toContain('/storage/collection-photos/u/7/darkrai.jpg');
 });
 
 test('the page sits on the revamp shell: collector nav, its own stylesheet only, no old chrome, no client-side navigation, indexable', function () {
