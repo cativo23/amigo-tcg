@@ -108,7 +108,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
-| 2 | Sessions only where they are needed (B4) | S | med | light | Patch  L |
 | 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | Minor  E |
 | 4 | Integrity constraints (C4) | S–M | high | medium | Patch  F |
 | 5 | Filter by card type (F1) | M | med | medium | Minor  F |
@@ -143,13 +142,6 @@ Session 11 writes F4's spec and nothing else of it; session 12 then builds it
 at level F.
 
 ---
-
-## Session 2 — Sessions only where they are needed (B4)
-
-`S · med` · spec `phase-11-host-redis-postgres-backups.md`. About 1,700 guest
-sessions a day; today only `/decks/index.json` starts none. Start a session
-only on login, forms and Livewire routes. Starts with a dated copy of the
-compose file on the host. 🚀 **Patch**, its own day, not with a migration.
 
 ## Session 3 — TCGplayer links and the CSV source (C1–C2)
 

@@ -101,6 +101,8 @@ it('marks only the page right after a logout, so an expired session never clears
     // The end of the (Livewire) request that logged out, which moves the flash to the next request.
     session()->ageFlashData();
 
+    // The logout response set a fresh session cookie, so the browser sends it next.
+    $this->withCookie(config('session.cookie'), session()->getId());
     $html = (string) $this->get('/decks')->assertOk()->getContent();
     expect($html)->toContain('data-signed-out')
         ->and($html)->not->toContain('data-account=');

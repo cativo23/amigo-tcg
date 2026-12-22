@@ -8,6 +8,12 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
+- An anonymous visit to a public page (home, a collection, a set, the
+  activity page, the deck pages, the legal pages) no longer stores a session
+  or sets a cookie: about 1,700 a day did, and most of Redis was those
+  sessions. A visitor who already holds the session cookie, such as a signed-in
+  member, keeps the full session there. Login, sign-up, password recovery,
+  every form and every Livewire request still start one as before (B4).
 - CI: a release pull request no longer runs the full suite and the image
   build before it merges (it changes only `CHANGELOG.md`, and the run on
   `master` after the merge still tests the release and gates it). The image
