@@ -10,7 +10,7 @@
             <a class="crd-setlink" href="{{ $setUrl }}">View the set</a>
         </div>
         <div class="crd-sheet crd-rel-sheet">
-            <ol class="col-grid crd-strip">
+            <ol @class(['col-grid', 'crd-strip', 'crd-strip--one' => $related->count() < 3])>
                 @foreach ($related as $entry)
                     <x-revamp.card-tile
                         :card="$entry['card']"
