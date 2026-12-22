@@ -64,6 +64,39 @@ fails its deploy on purpose until the migration is run by hand
 
 ---
 
+## How a session runs and closes
+
+**Start.** Read `AGENTS.md` and this file, then do the first session left in
+the table. Re-verify its items against the code before acting. There is no
+separate handoff file: this roadmap and the `CHANGELOG` are the state.
+
+**Done means on `master`.** A session is finished only when every branch it
+opened is merged into `master` with CI green and `gh pr list --state open`
+shows nothing left from it. The PR that finishes an item removes it from this
+file (and the session row when its last item goes) and adds its
+`[Unreleased]` entry.
+
+**Sessions marked 🚀 close with a release.** Before closing, the session asks
+Carlos once, with the exact version number and the exact steps (release
+branch, `chore(release)` commit, release PR, and the migration run when
+there is one). With his yes it cuts the release, follows the deploy, verifies
+it read-only on polaris2 and only then closes. The Releases rules above still
+decide when it is allowed (nightly windows, host-changing releases, a
+migration alone). Sessions with no 🚀 never ask about a release. Any ✋ step
+still asks with its own command.
+
+**End.** The last message gives the prompt for the next session, filled in
+from the table, in this shape:
+
+> Seguimos con el roadmap, sesión N: <title>. Lee `AGENTS.md` y `ROADMAP.md`,
+> verifica sus ítems contra el código y sigue Investigate → Plan → Act con
+> TDD. Specs: <the ones named in the session>. Cierra cuando todo esté en
+> `master`; si la sesión tiene 🚀, pídeme el sí para el release (número y
+> pasos exactos) antes de cerrar. Al terminar, dame el prompt de la sesión
+> N+1 con esta misma forma.
+
+---
+
 ## How to read the sessions
 
 `S`/`M`/`L`/`XL` are the effort sizes above. **Context** says how much a
