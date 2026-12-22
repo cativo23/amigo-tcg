@@ -165,10 +165,6 @@ PRs. Specs: `phase-12-slimmer-ci-cd.md` (E4), `phase-04-…` (E1).
    route stays); dead CSS and tokens from `design.md`; the card-page strip with
    fewer than 3 tiles; check the card page at 390 px on a phone (the plate may
    overflow, "320 HP" outside the frame).
-4. **E4 · Slimmer CI.** `S` — skip `test` and `image` on same-repo `release/*`
-   PRs (a job-level skip, not a trigger filter), retry the image build,
-   cancel stale runs only on PRs (today `cancel-in-progress` is on for all),
-   a guard test for the workflow contract.
 
 ## Session 2 — Sessions only where they are needed (B4)
 

@@ -26,7 +26,12 @@ this file is what an agent needs before making changes.
 - **CI** (`.github/workflows/ci.yml`), on every push and PR to `master`:
   Composer and npm audit (fail on high/critical), Pint, Larastan level 8,
   `npm run build`, the JS tests, Pest against a Postgres service, and a
-  production image build.
+  production image build (retried once). A same-repo `release/*` PR skips
+  `test` and `image` (a job-level `if`, so the required checks report
+  skipped); the push run after its merge still tests the release and is what
+  `auto-release.yml` waits on, so it is never skipped or cancelled.
+  `tests/Unit/Deploy/CiWorkflowTest.php` pins that contract: keep the job ids
+  `audit`, `test`, `image` and add no workflow-level path filter.
 - **npm audit exceptions** live in `scripts/npm-audit.mjs`, one GHSA id each
   with its reason. An exception holds only while GitHub lists no patched
   version for that advisory; once one exists the audit fails again until the
