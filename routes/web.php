@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CollectionExportController;
 use App\Http\Controllers\DeckSyncController;
+use App\Http\Middleware\StartSessionForMembers;
 use App\Livewire\Admin\AddCollectionItem;
 use App\Livewire\Admin\CollectionItems;
 use App\Livewire\Admin\Import;
@@ -28,7 +29,14 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/', Home::class)->name('home');
+// The public pages a stranger only reads start a session just for a visitor who
+// already holds the cookie (a member, or someone mid-form); an anonymous visit
+// stores nothing and sets no cookie. These pages need no CSRF cookie either: the
+// forms on them post to the Livewire endpoint, which starts its own session.
+$publicRead = fn () => Route::withoutMiddleware([StartSession::class, PreventRequestForgery::class])
+    ->middleware(StartSessionForMembers::class);
+
+$publicRead()->get('/', Home::class)->name('home');
 
 // Breeze's installer wired 'dashboard' as the post-login landing route
 // name (see resources/views/livewire/pages/auth/login.blade.php's
@@ -100,8 +108,10 @@ require __DIR__.'/auth.php';
 // Static legal pages. Registered before the /{username} wildcard below,
 // and both words are in User::reservedUsernames() so no account can
 // shadow them.
-Route::view('/privacy', 'legal.privacy')->name('privacy');
-Route::view('/terms', 'legal.terms')->name('terms');
+$publicRead()->group(function () {
+    Route::view('/privacy', 'legal.privacy')->name('privacy');
+    Route::view('/terms', 'legal.terms')->name('terms');
+});
 
 // The Standard card index the deck builder and the server share: a static,
 // cacheable file, so it starts no session and sets no cookie. Registered
@@ -129,48 +139,52 @@ Route::middleware(['auth', 'verified', 'throttle:deck-sync'])->group(function ()
 // /{username}/{setTcgdexId} would otherwise read /decks/{id} as a collector
 // "decks" with a set. The id pattern is the one the database enforces on a
 // deck's client_id.
-Route::get('/decks', DecksIndex::class)->name('decks.index');
-Route::get('/decks/{id}', DecksShow::class)
-    ->where('id', '[A-Za-z0-9_-]{1,64}')
-    ->name('decks.show');
-// The printable sheet. Three segments, so it must also come before the
-// collector card page /{username}/{setTcgdexId}/{localId}.
-Route::get('/decks/{id}/print', DecksPrintSheet::class)
-    ->where('id', '[A-Za-z0-9_-]{1,64}')
-    ->name('decks.print');
+$publicRead()->group(function () {
+    Route::get('/decks', DecksIndex::class)->name('decks.index');
+    Route::get('/decks/{id}', DecksShow::class)
+        ->where('id', '[A-Za-z0-9_-]{1,64}')
+        ->name('decks.show');
+    // The printable sheet. Three segments, so it must also come before the
+    // collector card page /{username}/{setTcgdexId}/{localId}.
+    Route::get('/decks/{id}/print', DecksPrintSheet::class)
+        ->where('id', '[A-Za-z0-9_-]{1,64}')
+        ->name('decks.print');
+});
 
 // Public gallery. The literal segments (sets, activity, movimientos) MUST
 // be registered before the `{setTcgdexId}` wildcard or the wildcard eats
 // them. tcgdex set ids are short alphanumerics ("me05", "swsh12pt5") so
 // none of these words can collide with a real set.
-Route::get('/{username}/sets', Sets::class)
-    ->name('gallery.sets');
+$publicRead()->group(function () {
+    Route::get('/{username}/sets', Sets::class)
+        ->name('gallery.sets');
 
-Route::get('/{username}/activity', Activity::class)
-    ->name('gallery.activity');
+    Route::get('/{username}/activity', Activity::class)
+        ->name('gallery.activity');
 
-// The screen shipped under its Spanish working title; the URL follows the
-// English UI now, and the old path keeps working for anyone who linked it.
-Route::get('/{username}/movimientos', fn (string $username) => redirect()->route('gallery.activity', ['username' => $username], 301))
-    ->name('gallery.movimientos');
+    // The screen shipped under its Spanish working title; the URL follows the
+    // English UI now, and the old path keeps working for anyone who linked it.
+    Route::get('/{username}/movimientos', fn (string $username) => redirect()->route('gallery.activity', ['username' => $username], 301))
+        ->name('gallery.movimientos');
 
-// Old URL, before the gallery moved from /{username}/gallery to
-// /{username} — keeps working for anyone who linked it. Must also be
-// registered here, before the {setTcgdexId} wildcard below, or the
-// wildcard would eat "gallery" as a fake set id instead of ever
-// reaching this redirect.
-Route::get('/{username}/gallery', fn (string $username) => redirect()->route('gallery.index', ['username' => $username], 301));
+    // Old URL, before the gallery moved from /{username}/gallery to
+    // /{username} — keeps working for anyone who linked it. Must also be
+    // registered here, before the {setTcgdexId} wildcard below, or the
+    // wildcard would eat "gallery" as a fake set id instead of ever
+    // reaching this redirect.
+    Route::get('/{username}/gallery', fn (string $username) => redirect()->route('gallery.index', ['username' => $username], 301));
 
-Route::get('/{username}/{setTcgdexId}', Show::class)
-    ->name('gallery.show');
+    Route::get('/{username}/{setTcgdexId}', Show::class)
+        ->name('gallery.show');
 
-Route::get('/{username}/{setTcgdexId}/{localId}', CardShow::class)
-    ->name('gallery.card');
+    Route::get('/{username}/{setTcgdexId}/{localId}', CardShow::class)
+        ->name('gallery.card');
 
-// The collector's whole collection, at the shortest possible URL — the
-// one meant to actually get shared. Kept as the LAST route in the file,
-// after every literal top-level path above (admin, profile, dashboard,
-// and everything auth.php just registered), for the same single-segment
-// collision reason.
-Route::get('/{username}', Index::class)
-    ->name('gallery.index');
+    // The collector's whole collection, at the shortest possible URL — the
+    // one meant to actually get shared. Kept as the LAST route in the file,
+    // after every literal top-level path above (admin, profile, dashboard,
+    // and everything auth.php just registered), for the same single-segment
+    // collision reason.
+    Route::get('/{username}', Index::class)
+        ->name('gallery.index');
+});
