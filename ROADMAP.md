@@ -160,11 +160,6 @@ PRs. Specs: `phase-12-slimmer-ci-cd.md` (E4), `phase-04-…` (E1).
    the issue is still open. Re-time `/cativo23` on production, then either
    close the issue with the figures or take the trims it lists (one red test
    each). ✋ Closing it is the owner's yes.
-3. **E1 · Small hygiene.** `S` — `composer.json` to `php ^8.4` (it says
-   `^8.3`); delete the orphaned Breeze views and components (the `dashboard`
-   route stays); dead CSS and tokens from `design.md`; the card-page strip with
-   fewer than 3 tiles; check the card page at 390 px on a phone (the plate may
-   overflow, "320 HP" outside the frame).
 
 ## Session 2 — Sessions only where they are needed (B4)
 

@@ -13,6 +13,18 @@ All notable changes to this project are documented here. Format follows
   `master` after the merge still tests the release and gates it). The image
   build retries once on a transient failure. A run on `master` is no longer
   cancelled by the next merge, so it can always finish and gate a release.
+- `composer.json` requires PHP `^8.4`, the version production and CI already
+  run and the locked packages need.
+
+### Fixed
+
+- A "More from this set" strip of one or two cards on the card page uses the
+  wider tile of the design instead of the three-card size.
+
+### Removed
+
+- The unused Breeze confirm-password page, dashboard view and logo
+  component, and the styles no page uses.
 
 ## [2.1.7] - 2026-12-17
 
