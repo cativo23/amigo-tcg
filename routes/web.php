@@ -30,9 +30,10 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // The public pages a stranger only reads start a session just for a visitor who
-// already holds the cookie (a member, or someone mid-form); an anonymous visit
-// stores nothing and sets no cookie. These pages need no CSRF cookie either: the
-// forms on them post to the Livewire endpoint, which starts its own session.
+// already holds a session or remember-me cookie (a member, or someone mid-form);
+// an anonymous visit stores nothing and sets no cookie. These pages need no CSRF
+// cookie either. A stranger's Livewire action from such a page carries no token
+// and passes on the browser's Sec-Fetch-Site: same-origin header.
 $publicRead = fn () => Route::withoutMiddleware([StartSession::class, PreventRequestForgery::class])
     ->middleware(StartSessionForMembers::class);
 

@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\SessionManager;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -36,12 +37,22 @@ final class StartSessionForMembers
     {
         $config = $this->manager->getSessionConfig();
 
-        if (empty($config['driver']) || $request->cookies->has($config['cookie'])) {
+        if (empty($config['driver']) || $this->isReturningMember($request, $config['cookie'])) {
             return $this->starter->handle($request, $next);
         }
 
         $request->setLaravelSession($this->starter->getSession($request));
 
         return $next($request);
+    }
+
+    /**
+     * A session cookie, or the remember-me cookie of a member whose session
+     * expired: they get a fresh session whose token the page can then use.
+     */
+    private function isReturningMember(Request $request, string $sessionCookie): bool
+    {
+        return $request->cookies->has($sessionCookie)
+            || $request->cookies->has(Auth::guard('web')->getRecallerName());
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Livewire\Mechanisms\HandleRequests\EndpointResolver;
 
@@ -82,6 +83,14 @@ test('a visitor who already holds the session cookie keeps a working session on 
 
 test('a write from an anonymous visitor still starts a session', function () {
     $response = $this->post(EndpointResolver::updatePath());
+
+    expect(sessionCookies($response))->toContain($this->cookieName);
+});
+
+test('a member whose session expired but who holds the remember-me cookie still gets a session', function () {
+    $recaller = Auth::guard('web')->getRecallerName();
+
+    $response = $this->withCookie($recaller, '1|token|hash')->get('/privacy');
 
     expect(sessionCookies($response))->toContain($this->cookieName);
 });
