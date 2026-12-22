@@ -521,8 +521,11 @@ inside its transaction.
 ## Redis memory
 One Redis holds the queues, Horizon, the cache and the sessions. It runs with
 `--maxmemory 96mb --maxmemory-policy volatile-lru` (the `redis` command in
-`compose.prod.yml`). Guest sessions are most of the data: about 1,700 new a
-day, about 313 B each, each kept a year. At the cap Redis evicts the least
+`compose.prod.yml`). Guest sessions were most of the data: about 1,700 new a
+day, about 313 B each, each kept a year. Since the release that stopped
+public pages from starting a session for a stranger, a session is created
+only on login, sign-up, a form or a Livewire request, so the figure is far
+lower; sessions already stored still age out or are evicted. At the cap Redis evicts the least
 recently used key that has a TTL, in practice a long-idle guest session. The
 queues and the `Cache::forever` keys have no TTL and are never evicted. The
 nightly price refresh adds about 20 MB for its hour, so the cap is first
