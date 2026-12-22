@@ -47,7 +47,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  # A release pull request changes only CHANGELOG.md, and the push run that
+  # follows its merge tests the merge commit and gates the Release
+  # (auto-release.yml), so the pre-merge run is skipped. The job-level `if`
+  # reports "skipped", which satisfies the required check; a workflow-level
+  # filter would leave it pending. The repository clause keeps a fork PR that
+  # merely names its branch release/x from skipping CI. A push never skips.
   test:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      !startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
 
     services:
@@ -159,6 +169,11 @@ jobs:
   # Docker Hub build cache so it needs no registry credentials — pull
   # request code never gets the prod environment's secrets.
   image:
+    # Same skip as `test`, for the same reason.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      !startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
 
     steps:
