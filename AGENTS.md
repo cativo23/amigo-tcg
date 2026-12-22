@@ -5,7 +5,7 @@ Postgres 17, Redis and Horizon; Sail locally. `README.md` has the overview;
 this file is what an agent needs before making changes.
 
 ## Where things live
-- `ROADMAP.md` — the pending work, in phases split into parts, and the
+- `ROADMAP.md` — the pending work ordered into sessions by return on effort, and the
   release rules: when to release (only at its 🚀 marks) and which version
   number. Remove a part in the same PR that finishes it.
 - `CHANGELOG.md` — add an `[Unreleased]` entry in the same PR as any
