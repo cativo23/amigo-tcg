@@ -71,13 +71,11 @@
   --color-accent-deep: oklch(50% 0.13 155); /* green as text on bone/stock */
   --color-focus:   oklch(50% 0.13 155);
 
-  /* Plastic: sleeves, top-loaders and binder pockets are clear; only edges and a sheen show. */
+  /* Plastic: sleeves and binder pockets are clear; only edges and a sheen show. */
   --color-sleeve-fill:  oklch(99% 0.004 220 / 0.10);
   --color-sleeve-edge:  oklch(99% 0.004 220 / 0.75);
   --color-sleeve-seam:  oklch(30% 0.01 220 / 0.18);
   --color-sheen:        oklch(100% 0.004 90 / 0.38);
-  --color-loader-edge:  oklch(97% 0.006 220 / 0.9);
-  --color-loader-fill:  oklch(99% 0.004 220 / 0.32);
   --color-string:       oklch(46% 0.03 70);
   --color-highlight:    oklch(100% 0.004 90 / 0.6);
   --color-highlight-hi: oklch(100% 0.004 90 / 0.88);
