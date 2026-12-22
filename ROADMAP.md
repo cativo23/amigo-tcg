@@ -90,7 +90,8 @@ from the table, in this shape:
 
 > Seguimos con el roadmap, sesión N: <title>. Lee `AGENTS.md` y `ROADMAP.md`,
 > verifica sus ítems contra el código y sigue Investigate → Plan → Act con
-> TDD. Specs: <the ones named in the session>. Cierra cuando todo esté en
+> TDD. Specs: <the ones named in the session>. Nivel SDD de la sesión: <F, E o
+> L de la tabla>, como lo define el roadmap. Cierra cuando todo esté en
 > `master`; si la sesión tiene 🚀, pídeme el sí para el release (número y
 > pasos exactos) antes de cerrar. Al terminar, dame el prompt de la sesión
 > N+1 con esta misma forma.
@@ -105,24 +106,42 @@ module), *heavy* (a spec, a mockup round and several modules: split it if it
 grows). A session ends with its branches merged and `master` clean.
 A release is cut only where a 🚀 appears, as the Releases section says.
 
-| # | Session | Effort | Value | Context | 🚀 |
-|---|---|---|---|---|---|
-| 1 | Housekeeping and a faster CI | S | med | light | none |
-| 2 | Sessions only where they are needed (B4) | S | med | light | Patch |
-| 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | Minor |
-| 4 | Integrity constraints (C4) | S–M | high | medium | Patch |
-| 5 | Filter by card type (F1) | M | med | medium | Minor |
-| 6 | Chart and page limits (E2–E3) | M | med | medium | Minor |
-| 7 | The identity matcher writes links (C3) | M | med | medium | Minor |
-| 8 | Wishlist, the core (F2) | M | med | heavy | Minor |
-| 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor |
-| 10 | Larastan level 9 (E5) | M | low | medium | none |
-| 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor |
-| 12 | Master set mode, the build (F5) | L | med | heavy | Minor |
-| 13 | Sales and trades log (H5) | L | low | heavy | Minor |
-| 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor |
-| 15 | Page-view counters (H7) | L | low | heavy | Minor |
-| 16–22 | Owner and staff pages on the design system (G) | XL | med | heavy | Minor ×2 |
+| # | Session | Effort | Value | Context | 🚀 | SDD |
+|---|---|---|---|---|---|---|
+| 1 | Housekeeping and a faster CI | S | med | light | none  L |
+| 2 | Sessions only where they are needed (B4) | S | med | light | Patch  L |
+| 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | Minor  E |
+| 4 | Integrity constraints (C4) | S–M | high | medium | Patch  F |
+| 5 | Filter by card type (F1) | M | med | medium | Minor  F |
+| 6 | Chart and page limits (E2–E3) | M | med | medium | Minor  E |
+| 7 | The identity matcher writes links (C3) | M | med | medium | Minor  F |
+| 8 | Wishlist, the core (F2) | M | med | heavy | Minor  F |
+| 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor  F |
+| 10 | Larastan level 9 (E5) | M | low | medium | none  L |
+| 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor  L |
+| 12 | Master set mode, the build (F5) | L | med | heavy | Minor  F |
+| 13 | Sales and trades log (H5) | L | low | heavy | Minor  F |
+| 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor  F |
+| 15 | Page-view counters (H7) | L | low | heavy | Minor  F |
+| 16–22 | Owner and staff pages on the design system (G) | XL | med | heavy | Minor ×2  E |
+
+**SDD (spec-driven development) level**, sized to risk and open decisions, so
+small changes do not pay for paperwork nobody reads:
+
+- **F, full.** New behavior, a migration, production data or open decisions.
+  Re-seed the old `phase-NN` spec (written against older code) as a Speckit
+  feature in `specs/NNN-name/` after checking it against the code, then
+  `speckit-plan`, `speckit-tasks`, `speckit-analyze`, TDD implementation and
+  `speckit-converge`. Open decisions are settled one question at a time, never
+  with `speckit-clarify`'s batch of five (the one-question rule).
+- **E, existing spec.** Re-verify the named spec against the code (every
+  file:line it cites), amend it where it drifted, implement test-first, and run
+  `speckit-converge` at the end.
+- **L, light.** A small, bounded change: the named spec or the issue, plus
+  TDD. No Speckit feature.
+
+Session 11 writes F4's spec and nothing else of it; session 12 then builds it
+at level F.
 
 ---
 
