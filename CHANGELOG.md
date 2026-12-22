@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.1.8] - 2026-12-22
+
 ### Changed
 
 - An anonymous visit to a public page (home, a collection, a set, the
