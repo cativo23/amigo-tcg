@@ -324,6 +324,7 @@ html:not(.js) .crd-chart-cover, .still .crd-chart-cover, .crd-settled .crd-chart
 /* the collection's grid turned into one scrolling row; room above and below for the tile's lift and shadow */
 .crd-related .crd-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(132px, 12vw, 190px); column-gap: clamp(14px, 2vw, 30px);
   padding: 18px 12px; scroll-padding-inline: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.crd-related .crd-strip--one { grid-auto-columns: clamp(150px, 14vw, 200px); }
 .crd-related .col-slot { scroll-snap-align: start; }
 /* the strip sits below the fold: the tile's staggered rise would only run past the motion cap */
 .js:not(.still) .crd-related .col-slot.col-enter { animation: none; opacity: 1; transform: none; }
