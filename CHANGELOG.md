@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-28
+
 ### Security
 
 - `egulias/email-validator` updated to 4.0.7, which fixes two high-severity
