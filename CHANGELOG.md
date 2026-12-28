@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- On a collection of more than 600 different cards, the collection, Sets and
+  Activity pages say how many of them their values cover.
+
 ### Changed
 
 - A price you typed in is drawn on the card's chart up to today, not only up

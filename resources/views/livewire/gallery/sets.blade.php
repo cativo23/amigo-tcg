@@ -14,6 +14,7 @@
             </nav>
             @if (collect($setValues)->contains(fn (int $value) => $value > 0))
                 <p class="sts-note">Approx. TCGplayer market prices.</p>
+                <x-revamp.cap-note class="sts-note" :total="(int) $sets->sum('owned_card_count')" />
             @endif
             @if ($callout !== null)
                 <p class="sts-callout">{{ $callout }}</p>

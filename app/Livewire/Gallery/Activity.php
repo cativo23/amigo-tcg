@@ -223,6 +223,8 @@ final class Activity extends Component
             'days' => $days,
             'updatedAt' => $updatedAt,
             'total' => $total,
+            // Distinct cards: the headline's stop at the cap, so a collection that fills it is counted.
+            'cardCount' => $cards->count() < PublicCollection::MAX_CARDS ? $cards->count() : $public->cardsQuery()->count(),
             'series' => $series,
             'chartRange' => $chartRange,
             'historySince' => $historySince,
