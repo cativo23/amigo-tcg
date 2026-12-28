@@ -9,6 +9,7 @@ use App\Modules\Catalog\Tcgcsv\TcgcsvGroupLookup;
 use App\Modules\Catalog\Tcgcsv\TcgcsvPriceRow;
 use App\Modules\Catalog\Tcgcsv\TcgplayerLinkDiscovery;
 use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -467,3 +468,20 @@ test('a refusal carries no control character', function () {
         ->expectsOutputToContain('Unknown card mep- 999.')
         ->assertFailed();
 });
+
+test('prints no control characters from a product or card name', function (array $options) {
+    $card = mepCard();
+    $card->update(['name' => "Tree\ecko"]);
+    app(TcgcsvGroupLookup::class)->put(24451, '2026-01-01T00:00:00+00:00', [
+        709969 => ['name' => "Evil\e[2K\rName", 'number' => '055'],
+    ], [new TcgcsvPriceRow(24451, 709969, 'Holofoil', 100, 50)]);
+
+    Artisan::call('catalog:link-tcgplayer', $options);
+
+    $output = Artisan::output();
+
+    expect($output)->toContain('Evil')->and(preg_match('/[^\P{Cc}\n]/u', $output))->toBe(0);
+})->with([
+    'dry run' => [fn () => linkOptions()],
+    'listing' => [fn () => listingOptions()],
+]);

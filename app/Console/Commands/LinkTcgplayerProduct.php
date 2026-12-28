@@ -171,7 +171,7 @@ final class LinkTcgplayerProduct extends Command
         ]);
 
         foreach ($this->mismatches($card, $product) as $field) {
-            $this->warn(OutputFormatter::escape($field === 'name'
+            $this->warn($this->safe($field === 'name'
                 ? "Warning: the product name {$product['name']} does not match the card's {$card->name}."
                 : "Warning: the printed total in {$product['number']} is not the set's {$this->officialCount($card)}."));
         }
@@ -244,18 +244,18 @@ final class LinkTcgplayerProduct extends Command
                 $subTypes = array_keys($group['subTypes'][$productId] ?? []);
                 $rows[] = [
                     (string) $productId,
-                    OutputFormatter::escape($product['name']),
-                    OutputFormatter::escape((string) $product['number']),
-                    OutputFormatter::escape($subTypes === [] ? 'none' : implode(', ', $subTypes)),
+                    $this->safe($product['name']),
+                    $this->safe((string) $product['number']),
+                    $this->safe($subTypes === [] ? 'none' : implode(', ', $subTypes)),
                     implode(', ', array_map(fn (string $field) => "{$field} differs", $this->mismatches($card, $product))),
                 ];
             }
         }
 
-        $this->line(OutputFormatter::escape("Group {$groupId}, pulled build {$group['build']}."));
+        $this->line($this->safe("Group {$groupId}, pulled build {$group['build']}."));
 
         if ($rows === []) {
-            $this->line(OutputFormatter::escape("No product in group {$groupId} is numbered {$card->local_id}."));
+            $this->line($this->safe("No product in group {$groupId} is numbered {$card->local_id}."));
         } else {
             $this->table(['product', 'name', 'number', 'subtypes', 'warning'], $rows);
         }
@@ -329,20 +329,27 @@ final class LinkTcgplayerProduct extends Command
     /** @param  array<string, string>  $fields */
     private function show(array $fields): void
     {
-        // Names come from tcgcsv: escaped so console style tags in them render as text.
         $this->table(['field', 'value'], array_map(
-            fn (string $field, string $value) => [$field, OutputFormatter::escape($value)],
+            fn (string $field, string $value) => [$field, $this->safe($value)],
             array_keys($fields),
             array_values($fields),
         ));
     }
 
-    /** One line on stderr. It can quote tcgcsv and the operator, so it is escaped. */
+    /** One line on stderr. It can quote tcgcsv and the operator. */
     private function refuse(string $message): int
     {
-        $line = (string) preg_replace('/\p{Cc}+/u', ' ', $message);
-        $this->getOutput()->getErrorStyle()->writeln('<error>'.OutputFormatter::escape($line).'</error>');
+        $this->getOutput()->getErrorStyle()->writeln('<error>'.$this->safe($message).'</error>');
 
         return self::FAILURE;
+    }
+
+    /**
+     * Text from outside the app as the terminal may print it: no control
+     * characters, and console style tags render as text.
+     */
+    private function safe(string $text): string
+    {
+        return OutputFormatter::escape((string) preg_replace('/\p{Cc}+/u', ' ', $text));
     }
 }
