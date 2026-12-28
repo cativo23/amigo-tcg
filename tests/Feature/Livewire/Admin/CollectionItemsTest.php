@@ -811,3 +811,72 @@ test('after a price write the list shows the new price, not the cached one', fun
         [$card->id, today()->toDateString()],
     )],
 ]);
+
+/** Signs in an owner of one Supporter (LP) and one Basic Pokémon (NM). */
+function seedTypedItems(): Collection
+{
+    $user = User::factory()->create();
+    test()->actingAs($user);
+    $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
+
+    foreach ([
+        ['1', 'Iono', 'LP', ['category' => 'Trainer', 'trainerType' => 'Supporter']],
+        ['2', 'Fomantis', 'NM', ['category' => 'Pokemon', 'stage' => 'Basic']],
+    ] as [$number, $name, $condition, $raw]) {
+        $card = Card::create(['tcgdex_id' => "me05-{$number}", 'set_id' => $set->id, 'local_id' => $number, 'name' => $name, 'raw' => $raw]);
+        CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'condition' => $condition, 'quantity' => 1]);
+    }
+
+    return $collection;
+}
+
+test('the type filter narrows the list and combines with condition and search', function () {
+    seedTypedItems();
+
+    $page = Livewire::test(CollectionItems::class)
+        ->assertSeeHtml('aria-label="Filter by card type"')
+        ->set('typeFilter', 'trainer')
+        ->assertSee('Iono')->assertDontSee('Fomantis');
+
+    $page->set('conditionFilter', 'NM')->assertDontSee('Iono')->assertDontSee('Fomantis');
+    $page->set('conditionFilter', '')->set('search', 'fomantis')->assertDontSee('Iono')->assertDontSee('Fomantis');
+});
+
+test('the type filter is read from the address', function () {
+    seedTypedItems();
+
+    Livewire::withQueryParams(['type' => 'pokemon-basic'])->test(CollectionItems::class)
+        ->assertSee('Fomantis')->assertDontSee('Iono');
+});
+
+test('changing the type filter returns to the first page', function () {
+    seedTypedItems();
+
+    Livewire::test(CollectionItems::class)
+        ->call('setPage', 2)
+        ->set('typeFilter', 'trainer')
+        ->assertSet('paginators.page', 1);
+});
+
+test('another owners cards add no type option and an unowned type is ignored', function () {
+    $collection = seedTypedItems();
+    $other = Collection::factory()->for(User::factory()->create())->create(['name' => 'Not mine', 'slug' => 'not-mine']);
+    $energy = Card::create(['tcgdex_id' => 'me05-3', 'set_id' => Set::firstOrFail()->id, 'local_id' => '3', 'name' => 'Grass Energy', 'raw' => ['category' => 'Energy', 'energyType' => 'Normal']]);
+    CollectionItem::create(['collection_id' => $other->id, 'card_id' => $energy->id, 'card_tcgdex_id' => 'me05-3', 'condition' => 'NM', 'quantity' => 1]);
+
+    Livewire::withQueryParams(['type' => 'energy'])->test(CollectionItems::class)
+        ->assertDontSeeHtml('value="energy"')
+        ->assertSee('Iono')->assertSee('Fomantis');
+});
+
+test('the type filter resets when the last card of that type leaves', function () {
+    seedTypedItems();
+
+    $page = Livewire::test(CollectionItems::class)->set('typeFilter', 'trainer');
+    CollectionItem::whereHas('card', fn ($q) => $q->where('name', 'Iono'))->firstOrFail()->delete();
+
+    $page->dispatch('card-copies-changed')
+        ->assertSet('typeFilter', '')
+        ->assertSee('Fomantis');
+});

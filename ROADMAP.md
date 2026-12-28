@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | | E |
-| 5 | Filter by card type (F1) | M | med | medium | Minor | F |
 | 6 | Chart and page limits (E2–E3) | M | med | medium | Minor | E |
 | 7 | The identity matcher writes links (C3) | M | med | medium | Minor | F |
 | 8 | Wishlist, the core (F2) | M | med | heavy | Minor | F |
@@ -153,13 +152,6 @@ at level F.
 `swsh12-131`, plus the stamped `me02.5-155` and `me03-086`) one link at a time;
 link the 11 `mep` cards with no link (`mep-055`..`mep-063`, `mep-120`,
 `mep-Museum`), then `catalog:backfill-images` for their images.
-
-## Session 5 — Filter by card type (F1)
-
-`M · med` · spec `phase-05-collection-card-type-filter.md`. Pokémon (Basic,
-Stage 1, Stage 2), Trainer (Supporter, Item, Tool, Stadium), Energy (Basic,
-Special), on the public page and in `/admin`; kinds not owned are hidden. UI
-round: copy first, then a local mockup, demo data only. 🚀 **Minor**.
 
 ## Session 6 — Chart and page limits (E2–E3)
 

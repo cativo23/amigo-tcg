@@ -1018,3 +1018,79 @@ test('a collection past the cap keeps its true total and the same first cards wi
     expect($queries['counts'])->toHaveCount(1)
         ->and($queries['ids'])->toBe([]);
 });
+
+/** The seeded collection with its two owned cards typed: a Supporter and a Basic Pokémon. */
+function seedTypedCollection(): array
+{
+    $seed = seedCollection();
+    $seed['darkrai']->update(['raw' => ['category' => 'Pokemon', 'stage' => 'Basic']]);
+    $seed['pikachu']->update(['raw' => ['category' => 'Trainer', 'trainerType' => 'Supporter']]);
+
+    return $seed;
+}
+
+test('the type filter narrows the grid, under the default sort too', function () {
+    seedTypedCollection();
+
+    $page = Livewire::test(Index::class, ['username' => 'carlos'])->assertSeeHtml('aria-label="Filter by card type"');
+    $grid = fn () => gridOf($page->html());
+
+    $page->set('typeFilter', 'trainer');
+    expect($grid())->toContain('Pikachu on the Ball')->not->toContain('Mega Darkrai ex');
+    expect($page->viewData('totalEntries'))->toBe(1);
+
+    $page->set('typeFilter', 'pokemon-basic');
+    expect($grid())->toContain('Mega Darkrai ex')->not->toContain('Pikachu on the Ball');
+
+    $page->call('clearFilters')->assertSet('typeFilter', '');
+    expect($grid())->toContain('Mega Darkrai ex')->toContain('Pikachu on the Ball');
+});
+
+test('the type filter combines with the set and rarity filters', function () {
+    seedTypedCollection();
+
+    $page = Livewire::test(Index::class, ['username' => 'carlos'])->set('typeFilter', 'trainer');
+
+    $page->set('setFilter', 'me05');
+    expect($page->viewData('totalEntries'))->toBe(0);
+
+    $page->set('setFilter', 'fut2020')->set('rarityFilter', 'Promo');
+    expect($page->viewData('totalEntries'))->toBe(1);
+});
+
+test('the type filter is read from the address', function () {
+    seedTypedCollection();
+
+    $page = Livewire::withQueryParams(['type' => 'trainer'])->test(Index::class, ['username' => 'carlos']);
+
+    expect(gridOf($page->html()))->toContain('Pikachu on the Ball')->not->toContain('Mega Darkrai ex');
+});
+
+test('a type the collection does not offer is ignored', function (string $type) {
+    seedTypedCollection();
+
+    $page = Livewire::withQueryParams(['type' => $type])->test(Index::class, ['username' => 'carlos']);
+
+    expect($page->viewData('totalEntries'))->toBe(2)
+        ->and($page->viewData('isFiltered'))->toBeFalse();
+})->with(['bogus', 'energy']);
+
+test('the type filter leaves the set tabs and the collection total alone', function () {
+    seedTypedCollection();
+
+    $page = Livewire::test(Index::class, ['username' => 'carlos'])->set('typeFilter', 'trainer');
+
+    expect($page->viewData('collectionTotal'))->toBe(2)
+        ->and($page->viewData('sets'))->toHaveCount(2);
+});
+
+test('a collection of one kind has no type select and ignores the address', function () {
+    ['darkrai' => $darkrai, 'pikachu' => $pikachu] = seedCollection();
+    $darkrai->update(['raw' => ['category' => 'Pokemon', 'stage' => 'Basic']]);
+    $pikachu->update(['raw' => ['category' => 'Pokemon', 'stage' => 'Basic']]);
+
+    $page = Livewire::withQueryParams(['type' => 'pokemon-basic'])->test(Index::class, ['username' => 'carlos']);
+
+    $page->assertDontSeeHtml('Filter by card type');
+    expect($page->viewData('isFiltered'))->toBeFalse();
+});

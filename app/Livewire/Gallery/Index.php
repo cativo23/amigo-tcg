@@ -8,6 +8,7 @@ use App\Livewire\Gallery\Concerns\ResolvesPublicCollection;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\DecidingPriceRows;
+use App\Modules\Catalog\Support\CardKind;
 use App\Modules\Catalog\Support\ChartRange;
 use App\Modules\Catalog\Support\Rarity;
 use App\Modules\Collection\Services\CollectionCover;
@@ -52,6 +53,9 @@ final class Index extends Component
     #[Url(as: 'rarity', except: '')]
     public string $rarityFilter = '';
 
+    #[Url(as: 'type', except: '')]
+    public string $typeFilter = '';
+
     /** How many of the filtered/sorted cards are currently loaded. */
     public int $take = self::PER_PAGE;
 
@@ -82,7 +86,7 @@ final class Index extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'setFilter', 'rarityFilter');
+        $this->reset('search', 'setFilter', 'rarityFilter', 'typeFilter');
         $this->take = self::PER_PAGE;
     }
 
@@ -97,6 +101,11 @@ final class Index extends Component
     }
 
     public function updatedRarityFilter(): void
+    {
+        $this->take = self::PER_PAGE;
+    }
+
+    public function updatedTypeFilter(): void
     {
         $this->take = self::PER_PAGE;
     }
@@ -153,6 +162,11 @@ final class Index extends Component
             ->filter(fn (?string $rarity) => Rarity::label($rarity) !== '')
             ->sort(fn (string $a, string $b) => Rarity::rank($a) <=> Rarity::rank($b) ?: strcmp($a, $b))->values();
 
+        // Only a kind the collection offers narrows the grid: any other
+        // value from the address would leave a filter with no control.
+        $kinds = CardKind::options($allCards->map(fn (Card $card) => $card->raw));
+        $type = CardKind::offers($kinds, $this->typeFilter) ? $this->typeFilter : '';
+
         // The grid itself: filters and (for name/newest/number) the sort
         // order are pushed into SQL, which only picks card ids — the
         // cards come from $allCards above, so their deciding price rows are
@@ -172,9 +186,12 @@ final class Index extends Component
         if ($this->rarityFilter !== '') {
             $gridQuery->where('cards.rarity', $this->rarityFilter);
         }
+        if ($type !== '') {
+            CardKind::apply($gridQuery, $type);
+        }
 
         // Unfiltered, the grid holds the whole collection: the cover's cards (or its count past the cap) already say how many.
-        $isFiltered = $this->search !== '' || $this->setFilter !== '' || $this->rarityFilter !== '';
+        $isFiltered = $this->search !== '' || $this->setFilter !== '' || $this->rarityFilter !== '' || $type !== '';
         $totalEntries = $isFiltered ? (clone $gridQuery)->count() : $collectionTotal;
         match ($this->sort) {
             'newest' => $gridQuery
@@ -243,9 +260,10 @@ final class Index extends Component
             'shelf' => $shelf,
             'topEntry' => $topEntry,
             'rarities' => $rarities,
+            'kinds' => $kinds,
             'isFiltered' => $isFiltered,
             // Deliberately NOT $totalEntries === 0 — that reflects the
-            // current search/set/rarity filter, so a search matching
+            // current search/set/rarity/type filter, so a search matching
             // nothing collapsed into the exact same "this collection has
             // no public cards at all" empty state as a genuinely empty
             // collection, dropping the whole toolbar (search box, Clear

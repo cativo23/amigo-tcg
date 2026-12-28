@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Filter a collection by card type on the collection page and in Manage
+  collection: Pokémon by stage, Trainer cards by kind, and Basic or Special
+  Energy.
+
 ## [2.2.2] - 2026-12-28
 
 ### Changed

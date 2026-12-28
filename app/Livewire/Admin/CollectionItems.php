@@ -7,6 +7,7 @@ namespace App\Livewire\Admin;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\DecidingPriceRows;
+use App\Modules\Catalog\Support\CardKind;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
@@ -35,6 +36,9 @@ final class CollectionItems extends Component
 
     #[Url(as: 'variant', except: '')]
     public string $variantFilter = '';
+
+    #[Url(as: 'type', except: '')]
+    public string $typeFilter = '';
 
     #[Url(as: 'review', except: false)]
     public bool $needsReviewOnly = false;
@@ -127,6 +131,11 @@ final class CollectionItems extends Component
         $this->resetPage();
     }
 
+    public function updatedTypeFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedNeedsReviewOnly(): void
     {
         $this->resetPage();
@@ -164,6 +173,16 @@ final class CollectionItems extends Component
             $itemsQuery->whereNull('variant');
         } elseif ($this->variantFilter !== '') {
             $itemsQuery->where('variant', $this->variantFilter);
+        }
+
+        // Offered from every card the owner holds, not from the filtered list,
+        // and only an offered kind narrows it.
+        $kinds = $this->ownedKinds($collectionIds);
+        if (! CardKind::offers($kinds, $this->typeFilter)) {
+            $this->typeFilter = '';
+        }
+        if ($this->typeFilter !== '') {
+            $itemsQuery->whereHas('card', fn ($q) => CardKind::apply($q, $this->typeFilter));
         }
 
         if ($this->needsReviewOnly) {
@@ -245,6 +264,7 @@ final class CollectionItems extends Component
 
         return view('livewire.admin.collection-items', [
             'cardGroups' => $cardGroups,
+            'kinds' => $kinds,
             // The base prints are always offered; a special print only
             // once this user's own collections hold one.
             'specialVariantOptions' => CollectionItem::query()
@@ -260,6 +280,27 @@ final class CollectionItems extends Component
             'totalCopies' => (int) $groups->sum('totalQuantity'),
             'possiblyTruncated' => $possiblyTruncated,
         ]);
+    }
+
+    /**
+     * The card kinds these collections hold, read as the few distinct
+     * combinations of payload fields rather than every card's payload.
+     *
+     * @param  SupportCollection<int, mixed>  $collectionIds
+     * @return array<string, array<string, string>>
+     */
+    private function ownedKinds(SupportCollection $collectionIds): array
+    {
+        $rows = Card::query()
+            ->whereIn('id', CollectionItem::query()->whereIn('collection_id', $collectionIds)->select('card_id'))
+            ->toBase()
+            ->selectRaw(<<<'SQL'
+                distinct raw->>'category' as "category", raw->>'stage' as "stage",
+                raw->>'trainerType' as "trainerType", raw->>'energyType' as "energyType"
+                SQL)
+            ->get();
+
+        return CardKind::options($rows->map(fn (object $row) => (array) $row));
     }
 
     /**

@@ -86,6 +86,12 @@
                 <option value="__none__">Not specified</option>
             </select>
 
+            @if ($kinds !== [])
+                <select wire:model.live="typeFilter" class="nw-pill-select" aria-label="Filter by card type">
+                    @include('partials.card-kind-options')
+                </select>
+            @endif
+
             <div class="nw-seg" role="group" aria-label="Needs review">
                 <button type="button" wire:click="$set('needsReviewOnly', {{ $needsReviewOnly ? 'false' : 'true' }})" aria-pressed="{{ $needsReviewOnly ? 'true' : 'false' }}">Needs review</button>
             </div>
