@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- `egulias/email-validator` updated to 4.0.7, which fixes two high-severity
+  advisories: SMTP command injection through an unfolded CRLF
+  (GHSA-gqww-hx7q-rvqm) and quadratic CPU use on long Unicode domain labels
+  (GHSA-8fc8-4g95-gg3h). `predis/predis` updated to 3.8.2 (GHSA-694h-p8j6-pw4j,
+  medium).
+
 ## [2.2.0] - 2026-12-28
 
 ### Added
