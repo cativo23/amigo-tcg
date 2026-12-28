@@ -792,6 +792,14 @@ is a much older file.
 A rollback does not undo a migration: if the older code cannot run on the
 newer schema, restore the pre-release dump instead (see Backups).
 
+Rolling back past the integrity constraints (the release with
+`card_tcgplayer_links_product_id_sub_type_unique`) needs their three
+migrations undone first, from the newer image, because older link discovery
+can fail the nightly price fill against them:
+```bash
+IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml run --rm --no-deps app php artisan migrate:rollback --step=3 --force
+```
+
 Rolling back past the release that added the `refresh` queue (the nightly
 price refresh's own queue) leaves its jobs there: the older horizon never reads
 it, and when a newer image returns they all fail on their deadline. After the

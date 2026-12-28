@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The database now holds the price-link rules: a known link method, one print
+  per TCGplayer product and subtype, a group on every link, a known price
+  origin, and one card per number in a set.
+- A link that another card already holds is refused, counted as
+  `link_conflicts_cross_card` in the tcgcsv run summary and posted to Discord;
+  a link write that collides no longer stops the night's price fill.
+- A card whose number another card of the set holds is not imported; a stored
+  card keeps its number and its prices are still saved.
+
+### Deploy notes
+
+- Three migrations, run by hand after a fresh backup. To roll back to an older
+  image, run `migrate:rollback --step=3` first.
+
 ## [2.2.1] - 2026-12-28
 
 ### Security

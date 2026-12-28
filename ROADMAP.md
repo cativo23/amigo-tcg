@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | | E |
-| 4 | Integrity constraints (C4) | S–M | high | medium | Patch | F |
 | 5 | Filter by card type (F1) | M | med | medium | Minor | F |
 | 6 | Chart and page limits (E2–E3) | M | med | medium | Minor | E |
 | 7 | The identity matcher writes links (C3) | M | med | medium | Minor | F |
@@ -156,16 +155,6 @@ link the 11 `mep` cards with no link (`mep-055`..`mep-063`, `mep-120`,
 `mep-Museum`), then `catalog:backfill-images` for their images. Also
 the owner's 35 Delta Reign copies saved as `normal`: his list and his yes, then
 correct them.
-
-## Session 4 — Integrity constraints (C4)
-
-`S–M · high` · same specs as session 3. CHECKs on link `method` and snapshot
-`origin` (the `price_source` CHECK from the USD-only release is already
-there), `UNIQUE(product_id, sub_type)`, `group_id NOT NULL` (it is nullable
-now), and `UNIQUE(set_id, local_id)` on `cards` (only `tcgdex_id` is unique
-now; a number imported twice would count twice in the strip and the missing
-total). Count duplicates in production first, read-only. ✋ First: a backup.
-🚀 **Patch** (migration); a rollback goes to v2.2.0, never older.
 
 ## Session 5 — Filter by card type (F1)
 
