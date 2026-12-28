@@ -13,8 +13,9 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
-- A price you typed in is drawn on the card's chart up to today, not only up
-  to the day you entered it.
+- On a card's chart, the line of prices you typed in runs up to today, not only
+  up to the day you entered the last one. A card with a single typed price still
+  has no chart.
 - Card tiles are sharper on high-density screens: they load the large art
   there, which uses more data.
 - Nine Mega Evolution promos (`mep-055` to `mep-063`) are linked to their
