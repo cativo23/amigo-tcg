@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Nine Mega Evolution promos (`mep-055` to `mep-063`) are linked to their
+  TCGplayer products and have images; their prices start with the next nightly
+  pull. Thirteen prints linked only through tcgdex's third-party ids are
+  confirmed by hand, so the nightly pull can price them.
+
 ## [2.3.0] - 2026-12-28
 
 ### Added
