@@ -98,7 +98,7 @@ test('a link is replaced only by a method at least as trusted', function () {
     $card = linkCard('me05-116', ['variants_detailed' => [
         ['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 111]],
     ]]);
-    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'method' => 'admin']);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'admin']);
 
     app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24688, [111 => ['Holofoil']]));
     expect(linksOf($card)[0][1])->toBe(704873);

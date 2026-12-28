@@ -56,10 +56,10 @@ test('originLabel names where a price came from', function (string $origin, stri
 
 test('a print links to at most one TCGplayer product, and the link goes with its card', function () {
     $card = originCard();
-    DB::table('card_tcgplayer_links')->insert(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'method' => 'tcgdex-price', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('card_tcgplayer_links')->insert(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'tcgdex-price', 'created_at' => now(), 'updated_at' => now()]);
 
     // A savepoint, so the rejected insert doesn't abort the test's transaction.
-    expect(fn () => DB::transaction(fn () => DB::table('card_tcgplayer_links')->insert(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 1, 'sub_type' => 'Holofoil', 'method' => 'admin', 'created_at' => now(), 'updated_at' => now()])))
+    expect(fn () => DB::transaction(fn () => DB::table('card_tcgplayer_links')->insert(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 1, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'admin', 'created_at' => now(), 'updated_at' => now()])))
         ->toThrow(QueryException::class);
 
     $card->delete();

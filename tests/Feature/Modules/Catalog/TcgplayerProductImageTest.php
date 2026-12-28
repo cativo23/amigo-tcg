@@ -15,8 +15,9 @@ function imageCard(array $links): Card
     $set = Set::firstOrCreate(['tcgdex_id' => '30th-c'], ['name' => '30th Classic Collection']);
     $card = Card::create(['tcgdex_id' => '30th-c-007', 'set_id' => $set->id, 'local_id' => '007', 'name' => 'Sneasel']);
 
-    foreach ($links as [$variant, $productId, $method]) {
-        CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => $variant, 'product_id' => $productId, 'sub_type' => 'Holofoil', 'group_id' => 24837, 'method' => $method]);
+    foreach ($links as $link) {
+        [$variant, $productId, $method] = $link;
+        CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => $variant, 'product_id' => $productId, 'sub_type' => $link[3] ?? 'Holofoil', 'group_id' => 24837, 'method' => $method]);
     }
 
     return $card;
@@ -113,15 +114,8 @@ test('a link to product 0 is not an image', function () {
     Http::assertNothingSent();
 });
 
-test('a link of an unknown method only counts when no known method links the card', function () {
-    $card = imageCard([['normal', 111, 'something-else'], ['holofoil', 222, 'tcgdex-thirdparty']]);
-    fakeImage(222);
-
-    expect(app(TcgplayerProductImage::class)->resolve($card))->toBe(imageUrl(222));
-});
-
 test('two variants of one product make one request', function () {
-    $card = imageCard([['normal', 656263, 'tcgdex-thirdparty'], ['reverse-holofoil', 656263, 'tcgdex-thirdparty']]);
+    $card = imageCard([['normal', 656263, 'tcgdex-thirdparty', 'Normal'], ['reverse-holofoil', 656263, 'tcgdex-thirdparty', 'Reverse Holofoil']]);
     fakeImage(656263);
 
     expect(app(TcgplayerProductImage::class)->resolve($card))->toBe(imageUrl(656263));

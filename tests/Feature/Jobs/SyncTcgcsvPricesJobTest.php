@@ -1500,10 +1500,13 @@ test('every link left unverified is named', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     $other = Card::create(['tcgdex_id' => 'sv10-097', 'set_id' => $card->set_id, 'local_id' => '097', 'name' => 'Other']);
-    foreach ([$card, $other] as $c) {
-        CardTcgplayerLink::updateOrCreate(['card_id' => $c->id, 'variant' => 'holofoil:cosmos'], ['product_id' => 659941, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
+    foreach ([659941 => $card, 659942 => $other] as $productId => $c) {
+        CardTcgplayerLink::updateOrCreate(['card_id' => $c->id, 'variant' => 'holofoil:cosmos'], ['product_id' => $productId, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
     }
-    gapFake();
+    gapFake([
+        ['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+        ['productId' => 659942, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+    ]);
 
     runTcgcsvSync();
 
@@ -1550,10 +1553,13 @@ test('a tcgcsv price older than 90 days is no reference: a third-party link is u
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     $other = Card::create(['tcgdex_id' => 'sv10-097', 'set_id' => $card->set_id, 'local_id' => '097', 'name' => 'Other']);
-    CardTcgplayerLink::create(['card_id' => $other->id, 'variant' => 'holofoil:cosmos', 'product_id' => 659941, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
+    CardTcgplayerLink::create(['card_id' => $other->id, 'variant' => 'holofoil:cosmos', 'product_id' => 659942, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
     earlierTcgcsvRow($card, 129, 91);
     CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(91), 'market_minor' => 129]);
-    gapFake();
+    gapFake([
+        ['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+        ['productId' => 659942, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+    ]);
 
     runTcgcsvSync();
 

@@ -70,8 +70,8 @@ test('a card priced only under the label gets its rows and link on the print it 
 
 test('an off-catalog link is deleted when the print it belongs to already has one', function () {
     $card = rekeyCard('mep-002', 'holo', 650002, ['normal' => false, 'holo' => true, 'reverse' => false]);
-    foreach (['normal', 'holofoil'] as $variant) {
-        CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => $variant, 'product_id' => 650002, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgdex-price']);
+    foreach (['normal' => 'Normal', 'holofoil' => 'Holofoil'] as $variant => $subType) {
+        CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => $variant, 'product_id' => 650002, 'sub_type' => $subType, 'group_id' => 24451, 'method' => 'tcgdex-price']);
     }
     rekeyRow($card, 'normal', '2026-12-16', raw: ['productId' => 650002]);
 
@@ -179,7 +179,7 @@ test('rows and links on a variant built by hand are never moved', function () {
 test('when two links meet on one print the more trusted one is kept', function () {
     $card = rekeyCard('mep-005', 'holo', 650005, ['normal' => false, 'holo' => true, 'reverse' => false]);
     CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 650005, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'admin']);
-    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 650005, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'tcgdex-thirdparty']);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 650005, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgdex-thirdparty']);
 
     app(OffCatalogPriceRekey::class)->run(apply: true);
 

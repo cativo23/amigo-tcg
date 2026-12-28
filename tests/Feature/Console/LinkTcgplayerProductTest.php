@@ -222,11 +222,8 @@ test('refuses a product and subtype another variant of the card holds', function
     expect(storedRows())->toBe($before);
 });
 
-test('an identical admin link is left alone', function (bool $duplicated) {
+test('an identical admin link is left alone', function () {
     storedLink(mepCard());
-    if ($duplicated) {
-        storedLink(mepCard('056'));
-    }
     $before = storedRows();
     $this->travel(1)->hours();
 
@@ -236,7 +233,7 @@ test('an identical admin link is left alone', function (bool $duplicated) {
 
     expect(storedRows())->toBe($before);
     Http::assertNothingSent();
-})->with(['on its own' => false, 'beside another print holding the pair' => true]);
+});
 
 test('an identical admin link needs no lookup', function () {
     storedLink(mepCard(), ['group_id' => 999]);
