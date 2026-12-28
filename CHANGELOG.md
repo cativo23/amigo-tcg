@@ -12,6 +12,9 @@ All notable changes to this project are documented here. Format follows
   TCGplayer products and have images; their prices start with the next nightly
   pull. Thirteen prints linked only through tcgdex's third-party ids are
   confirmed by hand, so the nightly pull can price them.
+- The value charts on the collection and Activity pages are drawn by the same
+  code as a card's price chart, with a little less room above and below the
+  line.
 
 ## [2.3.0] - 2026-12-28
 

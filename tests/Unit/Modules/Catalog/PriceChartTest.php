@@ -3,11 +3,24 @@
 declare(strict_types=1);
 
 use App\Modules\Catalog\Support\PriceChart;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+
+// Readings drop the year only for the current one, so the clock stays where the fixed 2026 dates are this year's.
+beforeEach(function () {
+    Carbon::setTestNow('2026-11-05 12:00:00');
+    CarbonImmutable::setTestNow('2026-11-05 12:00:00');
+});
+
+afterEach(function () {
+    Carbon::setTestNow();
+    CarbonImmutable::setTestNow();
+});
 
 /** @param  array<string, int>  $days  'Y-m-d' => minor units, oldest first */
-function chartOf(array $days, bool $step = false): ?PriceChart
+function chartOf(array $days, bool $step = false, int $maxStep = 1): ?PriceChart
 {
-    return PriceChart::plot(array_map(fn (string $day, int $minor) => ['day' => $day, 'minor' => $minor], array_keys($days), array_values($days)), $step);
+    return PriceChart::plot(array_map(fn (string $day, int $minor) => ['day' => $day, 'minor' => $minor], array_keys($days), array_values($days)), $step, $maxStep);
 }
 
 test('fewer than two priced days give nothing to draw', function () {
@@ -73,4 +86,30 @@ test('a step series that never changes is one flat line through the middle', fun
 
     expect($chart->lines)->toBe(['M0.0 100.0H120.0H600.0'])
         ->and($chart->gaps)->toBe([]);
+});
+
+test('days no further apart than maxStep are one run: no gap, no dot', function () {
+    $chart = chartOf(['2026-10-01' => 1000, '2026-10-03' => 1100, '2026-10-10' => 1200], maxStep: 7);
+
+    expect($chart->lines)->toHaveCount(1)
+        ->and($chart->gaps)->toBe([])
+        ->and($chart->dots)->toBe([]);
+});
+
+test('a day further apart than maxStep still breaks the line', function () {
+    expect(chartOf(['2026-10-01' => 1000, '2026-10-09' => 1100], maxStep: 7)->gaps)->toHaveCount(1);
+});
+
+test('readings place each point as a percentage of the box, with its day and price', function () {
+    $chart = chartOf(['2025-12-30' => 100, '2026-01-02' => 300]);
+
+    expect($chart->readings())->toBe([
+        ['x' => 0.0, 'y' => 90.3, 'read' => '30 Dec 2025 · $1.00'],
+        ['x' => 100.0, 'y' => 9.7, 'read' => '2 Jan · $3.00'],
+    ]);
+});
+
+test('the move is the last price less the first', function () {
+    expect(chartOf(['2026-10-01' => 100, '2026-10-02' => 300, '2026-10-03' => 200])->move())->toBe(100)
+        ->and(chartOf(['2026-10-01' => 300, '2026-10-02' => 200])->move())->toBe(-100);
 });

@@ -2,7 +2,6 @@
 @use('App\Modules\Catalog\Support\PriceChart')
 @use('App\Support\DayLabel')
 @use('App\Support\Money')
-@use('Carbon\CarbonImmutable')
 
 {{-- Price history: a stock sheet behind range divider tabs. The tabs are a
      real tablist with manual activation, as the collection's set tabs: card.js
@@ -17,11 +16,7 @@
         $last = $history->last();
         $rangeMove = $chart !== null ? $last->market_minor - $first->market_minor : 0;
         $pct = fn (float $value, int $of): string => round($value / $of * 100, 2).'%';
-        $readings = $chart !== null ? array_map(fn (array $p): array => [
-            'x' => round($p['x'] / PriceChart::WIDTH * 100, 2),
-            'y' => round($p['y'] / PriceChart::HEIGHT * 100, 2),
-            'read' => DayLabel::of(CarbonImmutable::parse($p['day'])).' · '.Money::format($p['minor']),
-        ], $chart->points) : [];
+        $readings = $chart?->readings() ?? [];
     @endphp
     <section class="crd-history" aria-labelledby="crd-ph-h">
         <div class="crd-tabs" role="tablist" aria-label="Price history range" data-crd-tabs>

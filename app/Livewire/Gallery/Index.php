@@ -10,13 +10,13 @@ use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Support\CardKind;
 use App\Modules\Catalog\Support\ChartRange;
+use App\Modules\Catalog\Support\PriceChart;
 use App\Modules\Catalog\Support\Rarity;
 use App\Modules\Collection\Services\CollectionCover;
 use App\Modules\Collection\Services\CollectionMovers;
 use App\Modules\Collection\Services\CollectionValueSeries;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
-use App\Modules\Collection\Support\ValueChart;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -135,7 +135,7 @@ final class Index extends Component
         $sets = $public->setsQuery()->orderByDesc('released_on')->get()->sortByDesc('owned_card_count')->values();
 
         $movers = (new CollectionMovers($valuation, $resolver))->rank($cover->cards, $headlines);
-        $chart = $cover->totalMinor === null ? null : ValueChart::of($cover->series);
+        $chart = $cover->totalMinor === null ? null : PriceChart::plot($cover->points(), maxStep: ChartRange::OneMonth->stride());
 
         // The priciest cards, at their single-copy price: the price each tile shows.
         $shelf = $cover->totalMinor === null ? collect() : $allCards

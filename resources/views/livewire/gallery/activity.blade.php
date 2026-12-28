@@ -1,6 +1,6 @@
 @use('App\Modules\Catalog\Support\ChartRange')
 @use('App\Modules\Collection\Services\CollectionCover')
-@use('App\Modules\Collection\Support\ValueChart')
+@use('App\Modules\Catalog\Support\PriceChart')
 @use('App\Support\DayLabel')
 @use('App\Support\Money')
 
@@ -16,7 +16,7 @@
     <section class="act-head" aria-labelledby="act-h">
         <h1 id="act-h" class="act-who">Activity</h1>
         @if ($total !== null)
-            <p class="act-v act-figure">{{ Money::format($total) }} @if ($chart)<small class="act-move price-move price-move--{{ $chart->up ? 'up' : ($chart->down ? 'down' : 'flat') }}">{{ trim(Money::glyph($last - $first).' '.Money::move($last - $first)) }} · {{ CollectionCover::MOVE_LABEL }} · {{ $chartRange->label() }}</small>@endif</p>
+            <p class="act-v act-figure">{{ Money::format($total) }} @if ($chart)<small class="act-move price-move price-move--{{ $chart->move() > 0 ? 'up' : ($chart->move() < 0 ? 'down' : 'flat') }}">{{ trim(Money::glyph($last - $first).' '.Money::move($last - $first)) }} · {{ CollectionCover::MOVE_LABEL }} · {{ $chartRange->label() }}</small>@endif</p>
             @if ($updatedAt)
                 <p class="act-summary">Prices as of <span class="act-mono">{{ DayLabel::of($updatedAt) }}</span></p>
             @endif
@@ -50,25 +50,31 @@
                 @if ($chart)
                     @php
                         // The slider rests on the newest day; its value text is the same words the script writes for a reading.
-                        $lastIndex = count($chart->points) - 1;
-                        $restText = $chart->points[$lastIndex]['d'].' · '.$chart->points[$lastIndex]['v'];
-                        $highLineY = round($chart->highY * ValueChart::HEIGHT / 100, 1);
-                        $lowLineY = round($chart->lowY * ValueChart::HEIGHT / 100, 1);
+                        $readings = $chart->readings();
+                        $lastIndex = count($readings) - 1;
+                        $restText = $readings[$lastIndex]['read'];
+                        $pct = fn (float $y): string => round($y / PriceChart::HEIGHT * 100, 2).'%';
+                        $isUp = $chart->move() > 0;
+                        $isDown = $chart->move() < 0;
                     @endphp
                     {{-- A slider's children are presentational, so the drawing is described here and the slider points at it. --}}
                     <p class="sr-only" id="act-chart-sum">Collection value over {{ $chartRange->label() }}, from {{ Money::format($first) }} to {{ Money::format($last) }}</p>
-                    <div class="act-chart" tabindex="0" role="slider" aria-label="Value by day" aria-valuemin="0" aria-valuemax="{{ $lastIndex }}" aria-valuenow="{{ $lastIndex }}" aria-valuetext="{{ $restText }}" aria-describedby="act-chart-sum" data-act-chart data-points='@json($chart->points)'>
-                        <svg class="act-svg" viewBox="0 0 {{ ValueChart::WIDTH }} {{ ValueChart::HEIGHT }}" preserveAspectRatio="none" aria-hidden="true">
-                            <line class="act-grid" x1="0" x2="{{ ValueChart::WIDTH }}" y1="{{ $highLineY }}" y2="{{ $highLineY }}"/>
-                            <line class="act-grid" x1="0" x2="{{ ValueChart::WIDTH }}" y1="{{ $lowLineY }}" y2="{{ $lowLineY }}"/>
-                            <path class="act-area{{ $chart->down ? ' chart--down' : '' }}" d="{{ $chart->area }}"/>
-                            <path class="act-line{{ $chart->down ? ' chart--down' : '' }}" d="{{ $chart->line }}"/>
+                    <div class="act-chart" tabindex="0" role="slider" aria-label="Value by day" aria-valuemin="0" aria-valuemax="{{ $lastIndex }}" aria-valuenow="{{ $lastIndex }}" aria-valuetext="{{ $restText }}" aria-describedby="act-chart-sum" data-act-chart data-points='@json($readings)'>
+                        <svg class="act-svg" viewBox="0 0 {{ PriceChart::WIDTH }} {{ PriceChart::HEIGHT }}" preserveAspectRatio="none" aria-hidden="true">
+                            <line class="act-grid" x1="0" x2="{{ PriceChart::WIDTH }}" y1="{{ $chart->highY }}" y2="{{ $chart->highY }}"/>
+                            <line class="act-grid" x1="0" x2="{{ PriceChart::WIDTH }}" y1="{{ $chart->lowY }}" y2="{{ $chart->lowY }}"/>
+                            @foreach ($chart->areas as $d)
+                                <path class="act-area{{ $isDown ? ' chart--down' : '' }}" d="{{ $d }}"/>
+                            @endforeach
+                            @foreach ($chart->lines as $d)
+                                <path class="act-line{{ $isDown ? ' chart--down' : '' }}" d="{{ $d }}"/>
+                            @endforeach
                         </svg>
-                        <span class="act-ylab act-mono" style="top: {{ $chart->highY }}%" aria-hidden="true">{{ $chart->high }}</span>
-                        <span class="act-ylab act-mono" style="top: {{ $chart->lowY }}%" aria-hidden="true">{{ $chart->low }}</span>
+                        <span class="act-ylab act-mono" style="top: {{ $pct($chart->highY) }}" aria-hidden="true">{{ Money::format($chart->high) }}</span>
+                        <span class="act-ylab act-mono" style="top: {{ $pct($chart->lowY) }}" aria-hidden="true">{{ Money::format($chart->low) }}</span>
                         <span class="act-cross" aria-hidden="true"></span>
                         <span class="act-dot" aria-hidden="true"></span>
-                        <span class="act-end{{ $chart->up ? ' act-end--up' : '' }}{{ $chart->down ? ' chart--down' : '' }}" style="left: 100%; top: {{ $chart->endY }}%" aria-hidden="true"></span>
+                        <span class="act-end{{ $isUp ? ' act-end--up' : '' }}{{ $isDown ? ' chart--down' : '' }}" style="left: 100%; top: {{ $pct($chart->points[$lastIndex]['y']) }}" aria-hidden="true"></span>
                         <span class="act-cover" aria-hidden="true"></span>
                     </div>
                     <p class="act-xlabs act-mono" aria-hidden="true"><span>{{ DayLabel::of($series->first()['date']) }}</span><span>{{ DayLabel::of($series->last()['date']) }}</span></p>

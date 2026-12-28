@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nearestIndex, readingStep, readingText, setValue, stopsReadingOnLeave, degradeThumb } from './activity-helpers.js';
+import { nearestIndex, readingStep, setValue, stopsReadingOnLeave, degradeThumb } from './activity-helpers.js';
 
 test('the point nearest the pointer is read; a tie keeps the earlier point', () => {
     assert.equal(nearestIndex([0, 50, 100], 20), 0);
@@ -40,10 +40,6 @@ test('other keys and an empty chart do nothing', () => {
     assert.equal(readingStep('Enter', 2, 5), null);
     assert.equal(readingStep('ArrowLeft', -1, 0), null);
     assert.equal(readingStep('ArrowUp', -1, 0), null);
-});
-
-test('the readout is the day and the value', () => {
-    assert.equal(readingText({ d: '4 Nov', v: '$10,814.05' }), '4 Nov · $10,814.05');
 });
 
 test('a pointer leaving a chart that keeps keyboard focus does not end the reading; losing focus always does', () => {
