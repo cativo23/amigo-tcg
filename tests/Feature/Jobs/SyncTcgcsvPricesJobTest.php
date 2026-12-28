@@ -16,7 +16,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1587,9 +1586,12 @@ test('a link write that violates uniqueness is counted and the night\'s fill sti
     DB::table('set_tcgplayer_groups')->insert(['set_id' => $set->id, 'group_id' => 24451]);
     $other = Card::create(['tcgdex_id' => 'mep-055', 'set_id' => $set->id, 'local_id' => '055', 'name' => 'Treecko']);
     CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
-    CardTcgplayerLink::creating(fn (CardTcgplayerLink $link) => $link->card_id === $other->id
-        ? throw new UniqueConstraintViolationException('pgsql', 'insert', [], new Exception)
-        : null);
+    // A competing writer takes the pair between the holder lookup and the write.
+    CardTcgplayerLink::creating(function (CardTcgplayerLink $link) use ($card, $other): void {
+        if ($link->card_id === $other->id) {
+            DB::table('card_tcgplayer_links')->insert(['card_id' => $card->id, 'variant' => 'reverse', 'product_id' => $link->product_id, 'sub_type' => $link->sub_type, 'group_id' => 24451, 'method' => 'admin']);
+        }
+    });
     Http::fake([
         'tcgcsv.com/last-updated.txt' => Http::response('2026-10-08T20:05:57+0000', 200),
         'tcgcsv.com/tcgplayer/3/2374/prices' => Http::response(tcgcsvPricesResponse([['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil']]), 200),

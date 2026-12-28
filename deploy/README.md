@@ -431,6 +431,17 @@ with `groups_failed` at 0) before writing a link.
    build; writing a price row by hand instead needs `prices:bump-version`
    afterwards (see "Commands a release may call for").
 
+**A cross-card conflict that repeats** (`link_conflicts_cross_card`, a Discord
+line every night). Links are never moved between cards automatically, and
+`--replace` does not take a product another card holds, so two cards whose
+products tcgdex swapped stay refused. Check on tcgplayer.com which card the
+product is, then delete the stale link; the next nightly run links from
+tcgdex's data again, or link it by hand as above:
+```bash
+docker compose -f compose.prod.yml exec -T postgres psql -U tcg_vault -d tcg_vault -c \
+  "DELETE FROM card_tcgplayer_links l USING cards c WHERE c.id = l.card_id AND c.tcgdex_id = '<card>' AND l.variant = '<variant>'"
+```
+
 **"group not in a recent nightly pull".** The nightly run keeps each group's
 products for 2 days (Redis may evict them sooner). It pulls the groups a set
 maps, the groups a link names and `extra_groups`; it reads products for
@@ -794,10 +805,13 @@ newer schema, restore the pre-release dump instead (see Backups).
 
 Rolling back past the integrity constraints (the release with
 `card_tcgplayer_links_product_id_sub_type_unique`) needs their three
-migrations undone first, from the newer image, because older link discovery
-can fail the nightly price fill against them:
+migrations undone first, because older link discovery can fail the nightly
+price fill against them. Run it from the image being rolled back **from**
+(`<newer-tag>`, which has the migration files), after checking with
+`php artisan migrate:status` that those three are the last ones; a later
+migration raises the step count:
 ```bash
-IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml run --rm --no-deps app php artisan migrate:rollback --step=3 --force
+IMAGE_TAG=<newer-tag> docker compose -f compose.prod.yml run --rm --no-deps app php artisan migrate:rollback --step=3 --force
 ```
 
 Rolling back past the release that added the `refresh` queue (the nightly
