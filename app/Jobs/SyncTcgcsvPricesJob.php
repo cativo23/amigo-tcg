@@ -386,7 +386,12 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
                 }
                 if (! empty($identities[$groupId])) {
                     $rows = array_merge([], ...array_map(array_values(...), array_values($prices[$groupId] ?? [])));
-                    app(TcgcsvGroupLookup::class)->put($groupId, $build, $identities[$groupId], $rows);
+                    try {
+                        app(TcgcsvGroupLookup::class)->put($groupId, $build, $identities[$groupId], $rows);
+                    } catch (Throwable $e) {
+                        // Only the hand-link command reads it: it must not cost the price fill.
+                        Log::channel('tcgcsv')->warning('tcgcsv link lookup not stored', ['group' => $groupId, 'error' => class_basename($e)]);
+                    }
                 }
                 // Last, so a failure above leaves the group to be pulled again.
                 Cache::put("tcgcsv:group:{$groupId}", $build, now()->addDays(2));
