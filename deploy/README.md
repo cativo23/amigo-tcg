@@ -449,7 +449,7 @@ Three refusals have a flag, for when the difference is intended:
 - `--allow-unlisted-variant`: the card does not list the variant and the app
   would not build its key. A stamped or foil key made of names the app knows,
   stamps in alphabetical order, needs no flag even when the card does not list
-  it. `catalog:rekey-off-catalog-prices` may later move such a link.
+  it. `catalog:rekey-off-catalog-prices` may later move or delete such a link.
 - `--replace`: the print is linked to another product, subtype or group. The
   old product's price rows stay under the variant, so a new price more than 3x
   off a recent one is still held back. A hold recorded for the old product can
