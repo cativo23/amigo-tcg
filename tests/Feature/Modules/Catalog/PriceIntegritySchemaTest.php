@@ -87,3 +87,43 @@ test('the links migration names the rows it cannot constrain', function () {
     expect(fn () => $migration->up())->toThrow(RuntimeException::class, '704873 Holofoil')
         ->and(fn () => $migration->up())->toThrow(RuntimeException::class, 'me05-116 reverse-holofoil');
 });
+
+function integrityOriginMigration(): object
+{
+    return require database_path('migrations/2026_12_28_000002_add_origin_check_to_card_price_snapshots_table.php');
+}
+
+function integritySnapshot(Card $card, string $origin, string $variant): void
+{
+    DB::transaction(fn () => DB::table('card_price_snapshots')->insert([
+        'card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => $origin, 'variant' => $variant,
+        'captured_on' => today(), 'created_at' => now(), 'updated_at' => now(),
+    ]));
+}
+
+test('the database rejects a price origin outside tcgdex, tcgcsv and hand', function () {
+    $card = integrityCard();
+
+    foreach (['tcgdex', 'tcgcsv', 'hand'] as $origin) {
+        integritySnapshot($card, $origin, $origin);
+    }
+
+    expect(fn () => integritySnapshot($card, 'x', 'x'))->toThrow(QueryException::class, 'card_price_snapshots_origin_check');
+});
+
+test('the origin check is validated and its migration can run again', function () {
+    $migration = integrityOriginMigration();
+    $migration->up();
+    $migration->up();
+
+    expect(integrityConstraint('card_price_snapshots_origin_check')?->convalidated)->toBeTrue()
+        ->and($migration->withinTransaction)->toBeFalse();
+});
+
+test('the origin migration names the rows it cannot constrain', function () {
+    $migration = integrityOriginMigration();
+    $migration->down();
+    integritySnapshot(integrityCard(), 'x', 'holofoil');
+
+    expect(fn () => $migration->up())->toThrow(RuntimeException::class, 'me05-116 holofoil');
+});
