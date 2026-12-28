@@ -56,3 +56,10 @@ export function tabKeyTarget(event, current, count) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
     return nextTabIndex(event.key, current, count);
 }
+
+/** What a Copy link button shows and announces once the copy has run. */
+export function copyOutcome(ok) {
+    return ok
+        ? { label: 'Link copied', message: 'Link copied', state: 'is-done' }
+        : { label: 'Copy from the address bar', message: 'Could not copy the link', state: 'is-failed' };
+}

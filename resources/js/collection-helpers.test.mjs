@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tabKeyTarget, nextTabIndex, revealScrollLeft, overflowsRight, overflowsLeft, copyText, fallbackSrc } from './collection-helpers.js';
+import { tabKeyTarget, nextTabIndex, revealScrollLeft, overflowsRight, overflowsLeft, copyText, fallbackSrc, copyOutcome } from './collection-helpers.js';
 
 test('arrow keys move to the neighbouring tab and wrap around the ends', () => {
     assert.equal(nextTabIndex('ArrowRight', 0, 4), 1);
@@ -80,4 +80,9 @@ test('arrows held with Alt, Ctrl, Meta or Shift are left to the browser (Alt+Lef
         assert.equal(tabKeyTarget({ key: 'ArrowLeft', [mod]: true }, 2, 4), null, mod);
         assert.equal(tabKeyTarget({ key: 'Home', [mod]: true }, 2, 4), null, mod);
     }
+});
+
+test('a copy that worked reads Link copied and one that failed says to copy from the address bar', () => {
+    assert.deepEqual(copyOutcome(true), { label: 'Link copied', message: 'Link copied', state: 'is-done' });
+    assert.deepEqual(copyOutcome(false), { label: 'Copy from the address bar', message: 'Could not copy the link', state: 'is-failed' });
 });
