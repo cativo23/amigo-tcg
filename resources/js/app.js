@@ -11,12 +11,19 @@ const EMPTY_STATE_MARKUP =
 
 const degradeImage = (img) => {
     if (img.dataset.degraded) return;
-    img.dataset.degraded = '1';
 
     if ('optional' in img.dataset) {
+        // While a srcset is there it overrides src: drop it and let the plain src have its turn.
+        if (img.hasAttribute('srcset')) {
+            img.removeAttribute('srcset');
+            img.removeAttribute('sizes');
+            return;
+        }
+        img.dataset.degraded = '1';
         img.remove();
         return;
     }
+    img.dataset.degraded = '1';
 
     const wrap = img.closest('.imgwrap');
     if (!wrap || wrap.classList.contains('empty')) return;

@@ -10,6 +10,7 @@
 
 @php
     $imageUrl = CardImage::tile($card->official_image_url);
+    $srcset = CardImage::srcset($card->official_image_url);
     $price = $snapshot !== null && $snapshot->market_minor !== null ? Money::format($snapshot->market_minor) : null;
     $label = implode(', ', array_filter([$card->name, '#'.$card->local_id, 'missing', $price]));
 @endphp
@@ -19,7 +20,7 @@
         <span class="set-pocket-face">
             @if ($imageUrl)
                 {{-- The card behind the plastic is decoration: a failed load simply disappears (app.js, data-optional). --}}
-                <img src="{{ $imageUrl }}" alt="" width="245" height="342" decoding="async" loading="lazy" data-optional>
+                <img src="{{ $imageUrl }}"@if ($srcset) srcset="{{ $srcset }}" sizes="{{ CardImage::TILE_SIZES }}"@endif alt="" width="245" height="342" decoding="async" loading="lazy" data-optional>
             @endif
             <span class="set-pencil" aria-hidden="true">{{ $card->local_id }}</span>
             @if ($price)

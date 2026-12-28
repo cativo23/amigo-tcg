@@ -28,6 +28,7 @@
     $photo = $card->official_image_url ? null : $items->first(fn ($i) => $i->photo_path !== null);
     $imageUrl = $photo ? Storage::disk('collection-photos')->url($photo->photo_path) : CardImage::tile($card->official_image_url);
     // A graded slab replaces the rarity chip entirely, so a slab gets no tier accent.
+    $srcset = $photo ? null : CardImage::srcset($card->official_image_url);
     $tier = $graded ? 'standard' : Rarity::tier($card->rarity);
     $abbreviation = Rarity::abbreviate($card->rarity);
     $priced = $snapshot !== null && $snapshot->market_minor !== null;
@@ -68,7 +69,7 @@
             @endif
             <span class="col-pic{{ $imageUrl ? '' : ' col-pic--empty' }}">
                 @if ($imageUrl)
-                    <img src="{{ $imageUrl }}" alt="" width="245" height="342" decoding="async" data-name="{{ $card->name }}" {!! $loading !!}>
+                    <img src="{{ $imageUrl }}"@if ($srcset) srcset="{{ $srcset }}" sizes="{{ CardImage::TILE_SIZES }}"@endif alt="" width="245" height="342" decoding="async" data-name="{{ $card->name }}" {!! $loading !!}>
                 @else
                     <b>{{ $card->name }}</b><span>No image</span>
                 @endif

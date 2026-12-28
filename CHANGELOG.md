@@ -15,6 +15,9 @@ All notable changes to this project are documented here. Format follows
 
 - A price you typed in is drawn on the card's chart up to today, not only up
   to the day you entered it.
+- Card tiles are sharper on high-density screens: they load the large art
+  there, which uses more data.
+
 - Nine Mega Evolution promos (`mep-055` to `mep-063`) are linked to their
   TCGplayer products and have images; their prices start with the next nightly
   pull. Thirteen prints linked only through tcgdex's third-party ids are

@@ -1500,3 +1500,13 @@ test('a manual price with no entry in the range draws no chart: nothing is carri
 
     expect(cardPageOf()->viewData('chart'))->toBeNull();
 });
+
+test('a grid tile of tcgdex art carries both sizes and says how wide it shows', function () {
+    ['collection' => $collection, 'set' => $set] = seedCardPage();
+    $card = Card::create(['tcgdex_id' => 'me05-004', 'set_id' => $set->id, 'local_id' => '004', 'name' => 'Lurantis', 'official_image_url' => 'https://assets.tcgdex.net/en/me/me05/004/high.webp']);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-004', 'condition' => 'NM', 'quantity' => 1]);
+
+    $html = $this->get('/carlos')->assertOk()->getContent();
+
+    expect($html)->toContain('src="https://assets.tcgdex.net/en/me/me05/004/low.webp" srcset="https://assets.tcgdex.net/en/me/me05/004/low.webp 245w, https://assets.tcgdex.net/en/me/me05/004/high.webp 600w" sizes="');
+});
