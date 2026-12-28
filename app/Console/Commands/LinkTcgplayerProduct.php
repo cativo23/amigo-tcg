@@ -18,7 +18,8 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 /**
  * Links one print to a TCGplayer product and price subtype by hand, as an
  * `admin` link, after checking both against the group's data from the nightly
- * pull. A dry run unless `--apply` is given. It asks tcgcsv for nothing.
+ * pull. A dry run unless `--apply` is given. Without `--product` it lists the
+ * group's products printed with the card's number. It asks tcgcsv for nothing.
  *
  * The nightly job accepts an admin link's first price without an older one to
  * compare against, so the checks here are what stands between a mistyped
@@ -29,7 +30,7 @@ final class LinkTcgplayerProduct extends Command
     protected $signature = 'catalog:link-tcgplayer
         {--card= : The card\'s tcgdex id}
         {--variant= : The print\'s variant key}
-        {--product= : The TCGplayer product id}
+        {--product= : The TCGplayer product id (left out, the group\'s products with the card\'s number are listed)}
         {--subtype= : The price subtype, such as Holofoil}
         {--group= : The TCGplayer group id}
         {--apply : Write the link (without it nothing is written)}
@@ -45,22 +46,35 @@ final class LinkTcgplayerProduct extends Command
 
     public function handle(TcgcsvGroupLookup $lookup): int
     {
-        foreach (['card', 'variant', 'product', 'subtype', 'group'] as $name) {
+        $listing = $this->text('product') === null;
+
+        if ($listing) {
+            $linkOnly = array_filter(
+                ['subtype', 'apply', 'replace', 'allow-mismatch', 'allow-unlisted-variant'],
+                fn (string $name) => (bool) $this->option($name),
+            );
+
+            if ($linkOnly !== []) {
+                return $this->refuse('--'.reset($linkOnly).' needs --product.');
+            }
+        }
+
+        foreach ($listing ? ['card', 'variant', 'group'] : ['card', 'variant', 'subtype', 'group'] as $name) {
             if ($this->text($name) === null) {
                 return $this->refuse("Missing option --{$name}.");
             }
         }
 
-        $productId = $this->id('product');
+        $productId = $listing ? null : $this->id('product');
         $groupId = $this->id('group');
         $subType = (string) $this->text('subtype');
         $variant = (string) $this->text('variant');
 
-        if ($productId === null || $groupId === null) {
-            return $this->refuse('--'.($productId === null ? 'product' : 'group').' must be a positive integer.');
+        if ((! $listing && $productId === null) || $groupId === null) {
+            return $this->refuse('--'.($groupId === null ? 'group' : 'product').' must be a positive integer.');
         }
 
-        if (preg_match('/^[\p{L}\p{N} ._()\/-]{1,32}$/Du', $subType) !== 1) {
+        if (! $listing && preg_match('/^[\p{L}\p{N} ._()\/-]{1,32}$/Du', $subType) !== 1) {
             return $this->refuse('--subtype must be 1 to 32 letters, digits, spaces or . _ ( ) / -');
         }
 
@@ -72,6 +86,10 @@ final class LinkTcgplayerProduct extends Command
 
         if ($card === null) {
             return $this->refuse("Unknown card {$this->text('card')}.");
+        }
+
+        if ($productId === null) {
+            return $this->listProducts($lookup, $card, $groupId);
         }
 
         $existing = CardTcgplayerLink::where('card_id', $card->id)->where('variant', $variant)->first();
@@ -103,7 +121,7 @@ final class LinkTcgplayerProduct extends Command
         $group = $lookup->get($groupId);
 
         if ($group === null) {
-            return $this->refuse("Group {$groupId}: group not in a recent nightly pull.");
+            return $this->refuse($this->notPulled($groupId));
         }
 
         $product = $group['products'][$productId] ?? null;
@@ -198,6 +216,44 @@ final class LinkTcgplayerProduct extends Command
         $this->info('Linked.');
 
         return self::SUCCESS;
+    }
+
+    /** The group's products printed with the card's number, to pick `--product` from. Writes nothing. */
+    private function listProducts(TcgcsvGroupLookup $lookup, Card $card, int $groupId): int
+    {
+        $group = $lookup->get($groupId);
+
+        if ($group === null) {
+            return $this->refuse($this->notPulled($groupId));
+        }
+
+        $rows = [];
+        foreach ($group['products'] as $productId => $product) {
+            if (PrintedNumber::parse($product['number'])?->isNumber($card->local_id)) {
+                $subTypes = array_keys($group['subTypes'][$productId] ?? []);
+                $rows[] = [
+                    (string) $productId,
+                    OutputFormatter::escape($product['name']),
+                    OutputFormatter::escape((string) $product['number']),
+                    OutputFormatter::escape($subTypes === [] ? 'none' : implode(', ', $subTypes)),
+                ];
+            }
+        }
+
+        $this->line(OutputFormatter::escape("Group {$groupId}, pulled build {$group['build']}."));
+
+        if ($rows === []) {
+            $this->line(OutputFormatter::escape("No product in group {$groupId} is numbered {$card->local_id}."));
+        } else {
+            $this->table(['product', 'name', 'number', 'subtypes'], $rows);
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function notPulled(int $groupId): string
+    {
+        return "Group {$groupId}: group not in a recent nightly pull.";
     }
 
     /** An option's value, or null when it was left out or empty. */

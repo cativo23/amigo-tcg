@@ -113,7 +113,7 @@ test('refuses and writes nothing', function (array $overrides, string $message) 
 })->with([
     'missing card' => [['--card' => null], 'Missing option --card'],
     'missing variant' => [['--variant' => null], 'Missing option --variant'],
-    'missing product' => [['--product' => null], 'Missing option --product'],
+    'apply without a product' => [['--product' => null, '--subtype' => null], '--apply needs --product'],
     'missing subtype' => [['--subtype' => null], 'Missing option --subtype'],
     'missing group' => [['--group' => null], 'Missing option --group'],
     'product zero' => [['--product' => '0'], '--product must be a positive integer'],
@@ -331,3 +331,65 @@ test('discovery does not replace a link the command made', function () {
     expect($link->product_id)->toBe(709969)
         ->and(CardTcgplayerLink::TRUST[$link->method])->toBe(CardTcgplayerLink::TRUST['admin']);
 });
+
+/** The listing form: card, variant and group, no product. */
+function listingOptions(array $overrides = []): array
+{
+    return array_merge(['--card' => 'mep-055', '--variant' => 'holofoil', '--group' => '24451'], $overrides);
+}
+
+test('without a product it lists the group\'s products printed with the card\'s number', function () {
+    mepCard();
+
+    $this->artisan('catalog:link-tcgplayer', listingOptions())
+        ->expectsOutputToContain('2026-12-27T20:00:00+0000')
+        ->expectsOutputToContain('Treecko - 055')
+        ->doesntExpectOutputToContain('Torchic')
+        ->doesntExpectOutputToContain('Code Card')
+        ->assertSuccessful();
+
+    expect(CardTcgplayerLink::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+test('the listing shows the subtypes each product offers', function () {
+    mepCard();
+
+    $this->artisan('catalog:link-tcgplayer', listingOptions())
+        ->expectsOutputToContain('Holofoil, Reverse Holofoil')
+        ->assertSuccessful();
+});
+
+test('the listing says when no product has the card\'s number', function () {
+    mepCard('057');
+
+    $this->artisan('catalog:link-tcgplayer', listingOptions(['--card' => 'mep-057']))
+        ->expectsOutputToContain('No product in group 24451 is numbered 057.')
+        ->doesntExpectOutputToContain('Treecko -')
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+});
+
+test('the listing refuses what only links', function (array $options, string $message) {
+    mepCard();
+
+    $this->artisan('catalog:link-tcgplayer', listingOptions($options))
+        ->expectsOutputToContain($message)
+        ->assertFailed();
+
+    expect(CardTcgplayerLink::count())->toBe(0);
+})->with([
+    'subtype' => [['--subtype' => 'Holofoil'], '--subtype needs --product'],
+    'apply' => [['--apply' => true], '--apply needs --product'],
+    'replace' => [['--replace' => true], '--replace needs --product'],
+    'allow mismatch' => [['--allow-mismatch' => true], '--allow-mismatch needs --product'],
+    'allow unlisted variant' => [['--allow-unlisted-variant' => true], '--allow-unlisted-variant needs --product'],
+    'no card' => [['--card' => null], 'Missing option --card'],
+    'no variant' => [['--variant' => null], 'Missing option --variant'],
+    'no group' => [['--group' => null], 'Missing option --group'],
+    'bad variant' => [['--variant' => 'Holo Foil'], '--variant is not a variant key'],
+    'bad group' => [['--group' => 'x'], '--group must be a positive integer'],
+    'unknown card' => [['--card' => 'mep-999'], 'Unknown card'],
+    'group not pulled' => [['--group' => '999'], 'group not in a recent nightly pull'],
+]);
