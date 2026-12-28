@@ -175,6 +175,7 @@ its CHANGELOG "Deploy notes" or the situation calls for it:
 | `php artisan gallery:warm-value-series --sync` | After a release that changes the Activity chart's cache key (the key prefix starts cold); the hourly schedule would get there on its own. |
 | `php artisan demo:seed-gallery` | When the demo collection's card list (`config/amigotcg.php`, `demo`) changes. Calls tcgdex for any card not yet in the catalog. |
 | `php artisan catalog:backfill-images` | After new cards of sets tcgdex has no images for (MEP, MEE, 30th Classic Collection) are synced and linked: takes the image of the card's TCGplayer product. `--dry-run` lists first. |
+| `php artisan catalog:link-tcgplayer` | To link a print the nightly run does not link on its own; a dry run without `--apply` (see "Linking a print to a TCGplayer product by hand"). |
 | `php artisan photos:strip-metadata` | Only for photos stored before uploads were stripped on the way in (already run in production). |
 
 ```bash
@@ -401,24 +402,52 @@ promo stamps), a deck-exclusive print with no TCGplayer id from tcgdex, or a
 card whose set has no product ids is never linked on its own; until it is, a
 copy is valued at the plain print's price, or shows no price.
 
-1. Find the product in its TCGplayer group: the group's `products` file lists
-   name and number, and its `prices` file the subtypes (`subTypeName`). Prize
-   Pack prints are in group 22880, Pokéween 2026 in 2374. tcgcsv refuses
-   Python's default User-Agent, so use curl with your own:
+`catalog:link-tcgplayer` stores the link, after checking the product, its
+subtype and its printed number against the group's data from the nightly pull.
+It asks tcgcsv for nothing. Run it in `app`, outside 20:30-21:00 UTC, when the
+nightly run writes links too.
+
+1. Find the product. Without `--product` the command lists the group's
+   products with the card's number, and their subtypes. `--variant` is the
+   copy's variant key. Prize Pack prints are in group 22880, Pokéween 2026 in
+   2374:
    ```bash
-   curl -s -A "amigo-tcg-admin" https://tcgcsv.com/tcgplayer/3/22880/products > products.json
-   curl -s -A "amigo-tcg-admin" https://tcgcsv.com/tcgplayer/3/22880/prices > prices.json
+   docker compose -f compose.prod.yml exec app php artisan catalog:link-tcgplayer --card=sv06.5-061 --variant=normal+player-rewards-program --group=22880
    ```
-2. Store an `admin` link for the print's variant key (the copy's `variant`),
-   with that product, subtype and group:
+2. Dry run: add the product and subtype. It prints the product's name, number
+   and prices beside the existing link and the planned action, and writes
+   nothing. Check them: an admin link's first price is accepted with no older
+   one to compare against.
    ```bash
-   # Night Stretcher's Prize Pack print (sv06.5-061), as it was linked:
-   docker compose -f compose.prod.yml exec app php artisan tinker --execute="dump(App\Modules\Catalog\Models\CardTcgplayerLink::updateOrCreate(['card_id' => App\Modules\Catalog\Models\Card::where('tcgdex_id', 'sv06.5-061')->value('id'), 'variant' => 'normal+player-rewards-program'], ['product_id' => 619147, 'sub_type' => 'Normal', 'group_id' => 22880, 'method' => 'admin', 'verified_at' => now()])->wasRecentlyCreated);"
+   # Night Stretcher's Prize Pack print (sv06.5-061):
+   docker compose -f compose.prod.yml exec app php artisan catalog:link-tcgplayer --card=sv06.5-061 --variant=normal+player-rewards-program --product=619147 --subtype=Normal --group=22880
    ```
-3. The price arrives with the next 20:30 UTC run. tcgcsv asks for no re-pull
+3. Run the same command with `--apply` to write the `admin` link.
+4. The price arrives with the next 20:30 UTC run. tcgcsv asks for no re-pull
    of the same file within 24 h, so wait for it rather than forcing a fresh
    build; writing a price row by hand instead needs `prices:bump-version`
    afterwards (see "Commands a release may call for").
+
+**"group not in a recent nightly pull".** The nightly run keeps each group's
+products for 2 days (Redis may evict them sooner). It pulls the groups a set
+maps, the groups a link names and `extra_groups`; it reads products for
+`extra_groups` always and for the others only with
+`TCGCSV_IDENTITY_LINKS=log`. After the release that adds the command there is
+nothing to read until the next nightly run. A group outside those three is
+never pulled, so the command cannot link into it.
+
+Three refusals have a flag, for when the difference is intended:
+
+- `--allow-mismatch`: the product's printed number is not the card's.
+- `--allow-unlisted-variant`: the card does not list the base variant (stamped
+  and foil keys need no flag). `catalog:rekey-off-catalog-prices` may later
+  move such a link.
+- `--replace`: the print is linked to another product, subtype or group. The
+  old product's price rows stay under the variant, so a new price more than 3x
+  off a recent one is still held back. A hold recorded for the old product can
+  also get the new first price named in `gaps_accepted_after_hold`.
+
+A product and subtype another print holds is refused, with no flag to override.
 
 ### Identity matcher (log only)
 
