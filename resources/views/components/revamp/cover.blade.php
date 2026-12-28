@@ -4,7 +4,7 @@
 
 @props([
     'cover',  // App\Modules\Collection\Services\CoverData with a total
-    'chart',  // ?App\Modules\Collection\Support\ValueChart of the cover's series
+    'chart',  // ?App\Modules\Catalog\Support\PriceChart of the cover's series
 ])
 
 @php
@@ -28,9 +28,13 @@
     </div>
     @if ($chart)
         <div class="col-line-box">
-            <svg class="col-spark" viewBox="0 0 {{ App\Modules\Collection\Support\ValueChart::WIDTH }} {{ App\Modules\Collection\Support\ValueChart::HEIGHT }}" preserveAspectRatio="none" role="img" aria-label="Collection value over {{ $range }}, from {{ Money::format($cover->series->first()['minor']) }} to {{ Money::format($cover->series->last()['minor']) }}">
-                <path class="col-area{{ $chart->down ? ' chart--down' : '' }}" d="{{ $chart->area }}"/>
-                <path class="col-line{{ $chart->down ? ' chart--down' : '' }}" d="{{ $chart->line }}"/>
+            <svg class="col-spark" viewBox="0 0 {{ App\Modules\Catalog\Support\PriceChart::WIDTH }} {{ App\Modules\Catalog\Support\PriceChart::HEIGHT }}" preserveAspectRatio="none" role="img" aria-label="Collection value over {{ $range }}, from {{ Money::format($cover->series->first()['minor']) }} to {{ Money::format($cover->series->last()['minor']) }}">
+                @foreach ($chart->areas as $d)
+                    <path class="col-area{{ $chart->move() < 0 ? ' chart--down' : '' }}" d="{{ $d }}"/>
+                @endforeach
+                @foreach ($chart->lines as $d)
+                    <path class="col-line{{ $chart->move() < 0 ? ' chart--down' : '' }}" d="{{ $d }}"/>
+                @endforeach
             </svg>
         </div>
     @endif

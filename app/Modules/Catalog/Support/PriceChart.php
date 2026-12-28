@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Support;
 
+use App\Support\DayLabel;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 
 /**
- * The geometry of a card's price chart, in a fixed WIDTH x HEIGHT box the
+ * The geometry of a price or value chart, in a fixed WIDTH x HEIGHT box the
  * page stretches to its container. Points sit by date, not by position.
  *
- * A market series has one row per day, so a day without a price (no row, or a
- * row with no market price: historyIn() returns priced rows only) leaves a
- * hole: the line breaks there and the two neighbours are joined by a gap
- * segment the page draws dotted; a day with a gap on both sides is a dot.
+ * A card's market series has one row per day, so a day without a price (no
+ * row, or a row with no market price: historyIn() returns priced rows only)
+ * leaves a hole: the line breaks there and the two neighbours are joined by a
+ * gap segment the page draws dotted; a day with a gap on both sides is a dot.
+ * A sampled series (the collection's value, see ChartRange::sampleDays())
+ * passes its stride as maxStep, so days that far apart are still one run.
  *
  * A manual series ($step) is a price typed in once that stands until it is
  * changed, so its rows are days apart by nature: it is one step line (each
@@ -53,7 +57,7 @@ final readonly class PriceChart
     /**
      * @param  array<int, array{day: string, minor: int}>  $series  oldest first, one entry per day
      */
-    public static function plot(array $series, bool $step = false): ?self
+    public static function plot(array $series, bool $step = false, int $maxStep = 1): ?self
     {
         $series = array_values($series);
 
@@ -90,7 +94,7 @@ final readonly class PriceChart
         $runs = [[$points[0]]];
         $gaps = [];
         for ($i = 1, $n = count($points); $i < $n; $i++) {
-            if (self::dayNumber($points[$i]['day']) - self::dayNumber($points[$i - 1]['day']) > 1) {
+            if (self::dayNumber($points[$i]['day']) - self::dayNumber($points[$i - 1]['day']) > $maxStep) {
                 $gaps[] = ['x1' => $points[$i - 1]['x'], 'y1' => $points[$i - 1]['y'], 'x2' => $points[$i]['x'], 'y2' => $points[$i]['y']];
                 $runs[] = [$points[$i]];
             } else {
@@ -117,6 +121,27 @@ final readonly class PriceChart
         }
 
         return new self($lines, $areas, $gaps, $dots, $points, $high, $y($high), $low, $y($low), false);
+    }
+
+    /**
+     * The points as the chart's script and slider read them: each one's place
+     * as a percentage of the box, and what the readout says there.
+     *
+     * @return list<array{x: float, y: float, read: string}>
+     */
+    public function readings(): array
+    {
+        return array_map(fn (array $p): array => [
+            'x' => round($p['x'] / self::WIDTH * 100, 2),
+            'y' => round($p['y'] / self::HEIGHT * 100, 2),
+            'read' => DayLabel::of(CarbonImmutable::parse($p['day'])).' · '.Money::format($p['minor']),
+        ], $this->points);
+    }
+
+    /** The last price less the first, in minor units. */
+    public function move(): int
+    {
+        return $this->points[count($this->points) - 1]['minor'] - $this->points[0]['minor'];
     }
 
     /**

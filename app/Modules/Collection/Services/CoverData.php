@@ -30,4 +30,14 @@ final readonly class CoverData
         public ?CarbonImmutable $linePricedSince,
         public ?CarbonImmutable $asOf,
     ) {}
+
+    /**
+     * The series as PriceChart plots it.
+     *
+     * @return array<int, array{day: string, minor: int}>
+     */
+    public function points(): array
+    {
+        return $this->series->map(fn (array $p): array => ['day' => $p['date']->toDateString(), 'minor' => $p['minor']])->all();
+    }
 }

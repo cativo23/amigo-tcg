@@ -11,13 +11,13 @@ use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Services\PriceDelta;
 use App\Modules\Catalog\Support\ChartRange;
 use App\Modules\Catalog\Support\MarketplaceSync;
+use App\Modules\Catalog\Support\PriceChart;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\ActivityFeedGrouper;
 use App\Modules\Collection\Services\CollectionCover;
 use App\Modules\Collection\Services\CollectionValueSeries;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
-use App\Modules\Collection\Support\ValueChart;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -227,7 +227,7 @@ final class Activity extends Component
             'chartRange' => $chartRange,
             'historySince' => $historySince,
             'linePricedSince' => $cover->linePricedSince,
-            'chart' => $total === null ? null : ValueChart::of($series),
+            'chart' => $total === null ? null : PriceChart::plot($cover->points(), maxStep: $chartRange->stride()),
         ])->layoutData([
             'title' => "Activity · {$name}'s collection",
             'description' => "Price movements and recent additions in {$name}'s Pokémon TCG collection.",

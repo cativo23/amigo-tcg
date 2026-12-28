@@ -929,7 +929,7 @@ test('the chart is drawn on the server, and a rise over the range is green', fun
         ->and($html)->not->toContain('data-act-announce')
         ->and($html)->not->toContain('class="nw-')
         ->and($points)->toHaveCount(3)
-        ->and(end($points)['v'])->toBe('$3.00');
+        ->and(end($points)['read'])->toEndWith(' · $3.00');
 });
 
 test('a range that ended lower draws the line, area, end dot and move in the drop colour', function () {
@@ -981,7 +981,7 @@ test('the chart carries the hooks its script reads', function () {
         ->and($html)->toContain('class="act-cross"')
         ->and($html)->toContain('class="act-dot"')
         ->and($html)->toContain('class="act-cover"')
-        ->and(array_keys($points[0] ?? []))->toEqualCanonicalizing(['x', 'y', 'd', 'v']);
+        ->and(array_keys($points[0] ?? []))->toEqualCanonicalizing(['x', 'y', 'read']);
 });
 
 test('the feed draws no green dot and colours a fall in the drop token, not the neutral grey', function () {

@@ -1,6 +1,6 @@
 // Client-only behaviour of the activity page. The range itself, the chart and the feed are Livewire (server-side).
 import { tabKeyTarget } from './collection-helpers.js';
-import { nearestIndex, readingStep, readingText, setValue, stopsReadingOnLeave, degradeThumb } from './activity-helpers.js';
+import { nearestIndex, readingStep, setValue, stopsReadingOnLeave, degradeThumb } from './activity-helpers.js';
 
 /* ---------- range tabs: keyboard with manual activation ---------- */
 document.addEventListener('keydown', (event) => {
@@ -36,8 +36,8 @@ const readAt = (chart, index, announce = false) => {
     chart.style.setProperty('--act-ry', `${point.y}%`);
     chart.classList.add('is-reading');
     const slot = slotOf(chart);
-    if (slot) slot.textContent = readingText(point);
-    if (announce) setValue(chart, index, readingText(point));
+    if (slot) slot.textContent = point.read;
+    if (announce) setValue(chart, index, point.read);
 };
 
 // Leaving the chart puts the slider back on its resting value, the newest day.
@@ -48,7 +48,7 @@ const stopReading = (chart) => {
     if (slot) slot.textContent = '';
     const points = pointsOf(chart);
     const last = points.length - 1;
-    if (last >= 0) setValue(chart, last, readingText(points[last]));
+    if (last >= 0) setValue(chart, last, points[last].read);
 };
 
 document.addEventListener('pointermove', (event) => {
