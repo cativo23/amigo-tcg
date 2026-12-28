@@ -25,6 +25,7 @@
         @endif
         @if ($total !== null)
             <p class="act-note">Approx. TCGplayer market prices.</p>
+            <x-revamp.cap-note class="act-note" :total="$cardCount" />
         @endif
     </section>
 

@@ -24,6 +24,13 @@ export function degradeImage(img, { pic = '.col-pic', empty = 'col-pic--empty' }
     const frame = img.closest(pic);
     if (!frame || frame.classList.contains(empty)) return;
 
+    // While a srcset is there it overrides src: drop it first, which loads the plain src.
+    if (img.hasAttribute('srcset')) {
+        img.removeAttribute('srcset');
+        img.removeAttribute('sizes');
+        return;
+    }
+
     const retry = img.dataset.retried ? null : fallbackSrc(img.getAttribute('src'));
     if (retry) {
         img.dataset.retried = '1';

@@ -11,6 +11,7 @@ use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Support\ChartRange;
 use App\Modules\Collection\Models\Collection;
+use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionValueSeries;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
@@ -103,3 +104,16 @@ test('the warm job fills the cache keys the page reads, so both use one populati
     expect($warmed['computed'])->toBeGreaterThan(0)
         ->and($result['cached'])->toBeTrue();
 });
+
+test('every page that cuts a collection at the cap says what its figures cover', function (string $path) {
+    collectionOverTheCap();
+
+    $this->get($path)->assertOk()->assertSee('Values cover the first 600 of 601 cards.');
+})->with(['/carlos', '/carlos/sets', '/carlos/activity']);
+
+test('a collection that fits under the cap gets no notice', function (string $path) {
+    collectionOverTheCap();
+    CollectionItem::query()->withoutGlobalScopes()->orderByDesc('id')->limit(1)->delete();
+
+    $this->get($path)->assertOk()->assertDontSee('Values cover the first');
+})->with(['/carlos', '/carlos/sets', '/carlos/activity']);

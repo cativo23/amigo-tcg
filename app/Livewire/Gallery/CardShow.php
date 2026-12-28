@@ -258,7 +258,7 @@ final class CardShow extends Component
             'chartRange' => $chartRange,
             'chart' => PriceChart::plot($history
                 ->map(fn (CardPriceSnapshot $s): array => ['day' => $s->capturedOnKey(), 'minor' => (int) $s->market_minor])
-                ->all(), step: $snapshot?->source === 'manual'),
+                ->all(), step: $snapshot?->source === 'manual', to: today()->toDateString()),
             'weekDelta' => $weekDelta,
             'monthDelta' => $monthDelta,
             'hasMarket' => $marketEmpty === null,

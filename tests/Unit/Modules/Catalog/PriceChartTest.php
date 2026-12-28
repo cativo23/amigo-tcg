@@ -18,9 +18,9 @@ afterEach(function () {
 });
 
 /** @param  array<string, int>  $days  'Y-m-d' => minor units, oldest first */
-function chartOf(array $days, bool $step = false, int $maxStep = 1): ?PriceChart
+function chartOf(array $days, bool $step = false, int $maxStep = 1, ?string $to = null): ?PriceChart
 {
-    return PriceChart::plot(array_map(fn (string $day, int $minor) => ['day' => $day, 'minor' => $minor], array_keys($days), array_values($days)), $step, $maxStep);
+    return PriceChart::plot(array_map(fn (string $day, int $minor) => ['day' => $day, 'minor' => $minor], array_keys($days), array_values($days)), $step, $maxStep, $to);
 }
 
 test('fewer than two priced days give nothing to draw', function () {
@@ -112,4 +112,24 @@ test('readings place each point as a percentage of the box, with its day and pri
 test('the move is the last price less the first', function () {
     expect(chartOf(['2026-10-01' => 100, '2026-10-02' => 300, '2026-10-03' => 200])->move())->toBe(100)
         ->and(chartOf(['2026-10-01' => 300, '2026-10-02' => 200])->move())->toBe(-100);
+});
+
+test('a step series is held out to the range end', function () {
+    $chart = chartOf(['2026-10-01' => 1000, '2026-10-05' => 1200], step: true, to: '2026-10-11');
+
+    expect($chart->lines)->toBe(['M0.0 180.6H240.0V19.4H600.0'])
+        ->and($chart->points[2])->toBe(['x' => 600.0, 'y' => 19.4, 'day' => '2026-10-11', 'minor' => 1200]);
+});
+
+test('a step series that already ends on the range end gets no extra point', function () {
+    expect(chartOf(['2026-10-01' => 1000, '2026-10-05' => 1200], step: true, to: '2026-10-05')->points)->toHaveCount(2);
+});
+
+test('a single step price entered before the range end is a flat line out to it', function () {
+    expect(chartOf(['2026-10-01' => 1000], step: true, to: '2026-10-11')->lines)->toBe(['M0.0 100.0H600.0']);
+});
+
+test('a market series is never held out: a day with no price stays without one', function () {
+    expect(chartOf(['2026-10-01' => 1000, '2026-10-02' => 1200], to: '2026-10-11')->points)->toHaveCount(2)
+        ->and(chartOf(['2026-10-01' => 1000], to: '2026-10-11'))->toBeNull();
 });

@@ -24,6 +24,7 @@
             @if ($hasValue)
                 <x-revamp.cover :cover="$cover" :chart="$chart" />
                 <p class="col-note">Approx. TCGplayer market prices.</p>
+                <x-revamp.cap-note class="col-note" :total="$collectionTotal" />
             @endif
             @if ($movers['drops'] !== [] || $movers['rises'] !== [])
                 <x-revamp.week-strip :drop="$movers['drops'][0] ?? null" :rise="$movers['rises'][0] ?? null" :username="$targetUser->username" />

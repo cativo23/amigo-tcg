@@ -108,7 +108,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
-| 6 | Chart and page limits (E2–E3) | M | med | medium | Minor | E |
 | 7 | The identity matcher writes links (C3) | M | med | medium | Minor | F |
 | 8 | Wishlist, the core (F2) | M | med | heavy | Minor | F |
 | 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor | F |
@@ -139,20 +138,6 @@ Session 11 writes F4's spec and nothing else of it; session 12 then builds it
 at level F.
 
 ---
-
-## Session 6 — Chart and page limits (E2–E3)
-
-`M · med` · spec `phase-04-cleanup-and-chart-leftovers.md`.
-
-1. **E2 · One chart class.** `M` — `PriceChart::plot()` gets `maxStep` and
-   `ValueChart` goes (it is still used by `Activity`); shared slider and
-   copy-link modules; arrow keys step from the value the slider announced.
-2. **E3 · Chart and page limits.** `S–M` — a manual price's line held out to
-   today (amend `design.md`); a visible "covers the first 600 of N" note
-   (the one 600-card cap and its stable order: `PublicCollection::MAX_CARDS`);
-   `srcset` images (none in the views yet).
-
-🚀 **Minor** (the cap note and the chart line are visible).
 
 ## Session 7 — The identity matcher writes links (C3)
 

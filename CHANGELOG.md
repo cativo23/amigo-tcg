@@ -6,8 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- On a collection of more than 600 different cards, the collection, Sets and
+  Activity pages say how many of them their values cover.
+
 ### Changed
 
+- On a card's chart, the line of prices you typed in runs up to today, not only
+  up to the day you entered the last one. A card with a single typed price still
+  has no chart.
+- Card tiles are sharper on high-density screens: they load the large art
+  there, which uses more data.
 - Nine Mega Evolution promos (`mep-055` to `mep-063`) are linked to their
   TCGplayer products and have images; their prices start with the next nightly
   pull. Thirteen prints linked only through tcgdex's third-party ids are

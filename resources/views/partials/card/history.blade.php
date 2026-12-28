@@ -2,6 +2,7 @@
 @use('App\Modules\Catalog\Support\PriceChart')
 @use('App\Support\DayLabel')
 @use('App\Support\Money')
+@use('Carbon\CarbonImmutable')
 
 {{-- Price history: a stock sheet behind range divider tabs. The tabs are a
      real tablist with manual activation, as the collection's set tabs: card.js
@@ -71,7 +72,7 @@
                         <span class="crd-ylab crd-mono" style="top: {{ $pct($chart->highY, PriceChart::HEIGHT) }}" aria-hidden="true">{{ Money::format($chart->high) }}</span>
                         <span class="crd-ylab crd-mono" style="top: {{ $pct($chart->lowY, PriceChart::HEIGHT) }}" aria-hidden="true">{{ Money::format($chart->low) }}</span>
                         <span class="crd-xlab crd-mono" aria-hidden="true">{{ DayLabel::of($first->captured_on) }}</span>
-                        <span class="crd-xlab crd-xlab--end crd-mono" aria-hidden="true">{{ DayLabel::of($last->captured_on) }}</span>
+                        <span class="crd-xlab crd-xlab--end crd-mono" aria-hidden="true">{{ DayLabel::of(CarbonImmutable::parse($end['day'])) }}</span>
                     </div>
                 </div>
                 @if ($historySince)

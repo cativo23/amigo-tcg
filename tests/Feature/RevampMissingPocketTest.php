@@ -44,7 +44,7 @@ test('a missing card is an empty pocket with its number pencilled in and its pri
 });
 
 test('the card shows through the plastic as its low-resolution art, lazily, and may simply disappear', function () {
-    expect(renderPocket())->toContain('<img src="https://assets.tcgdex.net/en/sv/sv03.5/002/low.webp" alt="" width="245" height="342" decoding="async" loading="lazy" data-optional>');
+    expect(renderPocket())->toContain('<img src="https://assets.tcgdex.net/en/sv/sv03.5/002/low.webp" srcset="https://assets.tcgdex.net/en/sv/sv03.5/002/low.webp 245w, https://assets.tcgdex.net/en/sv/sv03.5/002/high.webp 600w" sizes="(max-width: 679px) 45vw, clamp(150px, 11.2vw, 224px)" alt="" width="245" height="342" decoding="async" loading="lazy" data-optional>');
 });
 
 test('an unpriced pocket has no slip and says nothing about a price', function () {
