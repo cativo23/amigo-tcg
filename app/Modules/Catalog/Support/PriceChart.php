@@ -22,6 +22,8 @@ use Carbon\CarbonImmutable;
  * A manual series ($step) is a price typed in once that stands until it is
  * changed, so its rows are days apart by nature: it is one step line (each
  * price holds until the day the next one starts) with no gaps and no dots.
+ * The last price still holds, so the line runs on to $to; nothing is carried
+ * in from before the first row.
  *
  * The highest and lowest prices keep HEADROOM of the span clear of the edges;
  * a flat series sits in the middle.
@@ -57,9 +59,14 @@ final readonly class PriceChart
     /**
      * @param  array<int, array{day: string, minor: int}>  $series  oldest first, one entry per day
      */
-    public static function plot(array $series, bool $step = false, int $maxStep = 1): ?self
+    public static function plot(array $series, bool $step = false, int $maxStep = 1, ?string $to = null): ?self
     {
         $series = array_values($series);
+        $last = $series === [] ? null : $series[count($series) - 1];
+
+        if ($step && $to !== null && $last !== null && self::dayNumber($to) > self::dayNumber($last['day'])) {
+            $series[] = ['day' => $to, 'minor' => $last['minor']];
+        }
 
         if (count($series) < 2) {
             return null;

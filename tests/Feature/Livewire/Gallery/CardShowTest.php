@@ -1466,3 +1466,37 @@ test('a flat 1-day and 7-day move on the tag stay neutral with no glyph', functi
         ->not->toContain('price-move--down')
         ->not->toContain('price-move--up');
 });
+
+/** The card page of a copy whose only prices were typed in, `days ago => minor units`. */
+function manualPriceCard(array $entries): void
+{
+    ['collection' => $collection, 'card' => $card] = seedCardPage();
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
+    foreach ($entries as $ago => $minor) {
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays($ago), 'market_minor' => $minor]);
+    }
+}
+
+test('a manual price is held out to today on its chart', function () {
+    manualPriceCard([25 => 400, 10 => 500]);
+
+    $page = cardPageOf();
+    $points = $page->viewData('chart')->points;
+
+    expect(end($points)['day'])->toBe(today()->toDateString())
+        ->and(end($points)['minor'])->toBe(500);
+    $page->assertSeeHtml('<span class="crd-xlab crd-xlab--end crd-mono" aria-hidden="true">'.DayLabel::of(today()).'</span>');
+});
+
+test('a manual price with one entry in the range is charted from that day to today', function () {
+    manualPriceCard([45 => 400, 10 => 500]);
+
+    expect(array_column(cardPageOf()->viewData('chart')->points, 'day'))
+        ->toBe([today()->subDays(10)->toDateString(), today()->toDateString()]);
+});
+
+test('a manual price with no entry in the range draws no chart: nothing is carried in', function () {
+    manualPriceCard([60 => 400, 45 => 500]);
+
+    expect(cardPageOf()->viewData('chart'))->toBeNull();
+});
