@@ -404,8 +404,11 @@ copy is valued at the plain print's price, or shows no price.
 
 `catalog:link-tcgplayer` stores the link, after checking the product, its
 subtype and its printed number against the group's data from the nightly pull.
-It asks tcgcsv for nothing. Run it in `app`, outside 20:30-21:00 UTC, when the
-nightly run writes links too.
+It asks tcgcsv for nothing. Run it in `app`. The nightly run writes links too:
+it starts at 20:30 UTC and retries hourly until as late as 23:30 while
+tcgcsv's build for the day is missing or a group fails, so from 20:30 on, check
+that the day's run has finished (its `tcgcsv sync` line in the `horizon` log,
+with `groups_failed` at 0) before writing a link.
 
 1. Find the product. Without `--product` the command lists the group's
    products with the card's number, and their subtypes. `--variant` is the
