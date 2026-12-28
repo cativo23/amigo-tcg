@@ -91,3 +91,23 @@ test('catalog:import-set reports a transient HTTP failure without aborting the w
 
     expect(Card::count())->toBe(1); // the transient failure is skipped, not fatal
 });
+
+test('catalog:import-set reports a card whose number another card holds as a catalog failure', function () {
+    Http::fake([
+        'api.tcgdex.net/v2/en/sets/me05' => Http::response([
+            'id' => 'me05', 'name' => 'Pitch Black',
+            'cards' => [['id' => 'me05-006', 'localId' => '006', 'name' => 'Sinistcha']],
+        ], 200),
+        'api.tcgdex.net/v2/en/cards/me05-006' => Http::response([
+            'id' => 'me05-006', 'localId' => '006', 'name' => 'Sinistcha',
+            'image' => 'https://assets.tcgdex.net/en/me/me05/006',
+            'set' => ['id' => 'me05'], 'variants' => [], 'pricing' => [],
+        ], 200),
+    ]);
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
+    Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '006', 'name' => 'Holder']);
+
+    $this->artisan('catalog:import-set', ['setId' => 'me05'])
+        ->expectsOutputToContain('Failed: me05-006 (Card [me05-006] has number [006]')
+        ->assertExitCode(0);
+});

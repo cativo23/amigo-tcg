@@ -11,6 +11,7 @@ use App\Modules\Catalog\Data\CardSummaryData;
 use App\Modules\Catalog\Data\PriceEntryData;
 use App\Modules\Catalog\Data\SetSummaryData;
 use App\Modules\Catalog\Exceptions\CardNotFoundException;
+use App\Modules\Catalog\Exceptions\DuplicateCardNumberException;
 use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\Set;
@@ -20,6 +21,7 @@ use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -1450,4 +1452,32 @@ test('a photo exactly at the pixel cap is accepted on the add screen', function 
         ->assertHasNoErrors();
 
     expect(CollectionItem::where('card_tcgdex_id', 'me05-116')->value('photo_path'))->not->toBeNull();
+});
+
+test('adding a card whose number another card holds reports the error and adds nothing', function () {
+    Exceptions::fake();
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    $collection = Collection::factory()->for($user)->create(['name' => 'Main', 'slug' => 'main']);
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black', 'variant_counts' => ['normal' => 1, 'holo' => 1, 'reverse' => 1, 'firstEd' => 0]]);
+    Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Holder']);
+
+    $provider = Mockery::mock(CardCatalogProvider::class);
+    $provider->shouldReceive('findCard')->andReturn(new CardDetailData(
+        tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex',
+        rarity: 'SIR', variants: [], officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp',
+        prices: new DataCollection(PriceEntryData::class, []), raw: [],
+    ));
+    $provider->shouldReceive('findSet')->with('me05')->andReturn(new SetSummaryData(tcgdexId: 'me05', name: 'Pitch Black', series: null, releasedOn: null, cardCount: null, logoUrl: null));
+    $this->app->instance(CardCatalogProvider::class, $provider);
+
+    Livewire::test(AddCollectionItem::class, ['collectionId' => $collection->id])
+        ->call('selectCard', 'me05-116')
+        ->set('rows.0.condition', 'NM')
+        ->call('save')
+        ->assertHasErrors('selectedTcgdexId')
+        ->assertNoRedirect();
+
+    Exceptions::assertReported(DuplicateCardNumberException::class);
+    expect(CollectionItem::count())->toBe(0);
 });

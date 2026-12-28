@@ -321,3 +321,26 @@ test('the job still writes the card\'s prices, and neither fails nor retries, wh
     expect(CardPriceSnapshot::where('source', 'tcgplayer')->where('variant', 'holofoil')->value('market_minor'))->toBe(19524);
     Queue::assertNothingPushed();
 });
+
+test('a card number another card holds fails permanently, without a retry', function () {
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black', 'variant_counts' => ['normal' => 1, 'holo' => 1, 'reverse' => 1, 'firstEd' => 0]]);
+    Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Holder']);
+    $provider = Mockery::mock(CardCatalogProvider::class);
+    $provider->shouldReceive('findCard')->once()->with('me05-116')->andReturn(new CardDetailData(
+        tcgdexId: 'me05-116', setTcgdexId: 'me05', localId: '116', name: 'Mega Darkrai ex',
+        rarity: null, variants: [], officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp',
+        prices: new DataCollection(PriceEntryData::class, []), raw: [],
+    ));
+    $provider->shouldReceive('findSet')->with('me05')->andReturn(new SetSummaryData(tcgdexId: 'me05', name: 'Pitch Black', series: null, releasedOn: null, cardCount: null, logoUrl: null));
+    app()->instance(CardCatalogProvider::class, $provider);
+    Log::spy();
+
+    $job = (new SyncCardPricingJob('me05-116'))->withFakeQueueInteractions();
+    $job->handle(app(CatalogSyncService::class));
+
+    $job->assertNotReleased();
+    Log::shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context) => $message === 'SyncCardPricingJob: card sync failed permanently, not retrying'
+            && $context['tcgdex_card_id'] === 'me05-116',
+    );
+});
