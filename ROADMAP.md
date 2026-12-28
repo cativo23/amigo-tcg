@@ -152,9 +152,7 @@ at level F.
 `gaps_unverified` prints (holo and reverse of `sv03-062`, `-072`, `-085` and
 `swsh12-131`, plus the stamped `me02.5-155` and `me03-086`) one link at a time;
 link the 11 `mep` cards with no link (`mep-055`..`mep-063`, `mep-120`,
-`mep-Museum`), then `catalog:backfill-images` for their images. Also
-the owner's 35 Delta Reign copies saved as `normal`: his list and his yes, then
-correct them.
+`mep-Museum`), then `catalog:backfill-images` for their images.
 
 ## Session 5 — Filter by card type (F1)
 
