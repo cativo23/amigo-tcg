@@ -436,6 +436,10 @@ maps, the groups a link names and `extra_groups`; it reads products for
 nothing to read until the next nightly run. A group outside those three is
 never pulled, so the command cannot link into it.
 
+A product whose printed total is not the set's, or whose name does not start
+with the card's, is linked but flagged (`Warning:` in the dry run, a `warning`
+column in the list): check it is the right product before `--apply`.
+
 Three refusals have a flag, for when the difference is intended:
 
 - `--allow-mismatch`: the product's printed number is not the card's.

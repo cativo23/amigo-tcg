@@ -116,13 +116,19 @@ final class TcgplayerLinkDiscovery
 
         [$number, $total] = [...explode('/', $identity['number'], 2), ''];
         $printed = ltrim($number, '0');
-        $name = $this->words($card->name);
-
         $official = is_array($card->raw) ? ($card->raw['set']['cardCount']['official'] ?? null) : null;
         $sameTotal = ! is_int($official) || $total === '' || ltrim($total, '0') === (string) $official;
 
         return $printed !== '' && $printed === ltrim($card->local_id, '0') && $sameTotal
-            && $name !== '' && str_starts_with($this->words($identity['name']).' ', $name.' ');
+            && self::isNameOf($card, $identity['name']);
+    }
+
+    /** Whether a product's name starts with the card's name as whole words. */
+    public static function isNameOf(Card $card, string $productName): bool
+    {
+        $name = self::words($card->name);
+
+        return $name !== '' && str_starts_with(self::words($productName).' ', $name.' ');
     }
 
     /**
@@ -130,7 +136,7 @@ final class TcgplayerLinkDiscovery
      * punctuation, spacing and accent differences (TCGplayer spells
      * "Flabébé" as "Flabebe") don't matter.
      */
-    private function words(string $text): string
+    private static function words(string $text): string
     {
         return trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::ascii(mb_strtolower($text))));
     }

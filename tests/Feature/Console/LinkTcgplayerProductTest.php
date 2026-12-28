@@ -421,3 +421,43 @@ test('the listing refuses what only links', function (array $options, string $me
     'unknown card' => [['--card' => 'mep-999'], 'Unknown card'],
     'group not pulled' => [['--group' => '999'], 'group not in a recent nightly pull'],
 ]);
+
+/** A group of one product numbered 055, under the given name and printed number. */
+function pulledProduct(string $name, string $number): void
+{
+    app(TcgcsvGroupLookup::class)->put(24451, '2026-12-27T20:00:00+0000', [
+        709969 => ['name' => $name, 'number' => $number],
+    ], [new TcgcsvPriceRow(24451, 709969, 'Holofoil', 1234, 987)]);
+}
+
+test('warns, without refusing, about a product whose total or name is not the card\'s', function (string $name, string $number, string $warning) {
+    mepCard(raw: ['set' => ['cardCount' => ['official' => 128]]]);
+    pulledProduct($name, $number);
+
+    $this->artisan('catalog:link-tcgplayer', linkOptions())->expectsOutputToContain($warning)->assertSuccessful();
+    $this->artisan('catalog:link-tcgplayer', linkOptions(['--apply' => true]))->expectsOutputToContain($warning)->assertSuccessful();
+
+    expect(CardTcgplayerLink::count())->toBe(1);
+})->with([
+    'another total' => ['Treecko', '055/100', 'Warning: the printed total in 055/100 is not the set\'s 128.'],
+    'another name' => ['Torchic', '055/128', 'Warning: the product name Torchic does not match the card\'s Treecko.'],
+]);
+
+test('the listing flags a product whose total or name is not the card\'s', function (string $name, string $number, string $warning) {
+    mepCard(raw: ['set' => ['cardCount' => ['official' => 128]]]);
+    pulledProduct($name, $number);
+
+    $this->artisan('catalog:link-tcgplayer', listingOptions())->expectsOutputToContain($warning)->assertSuccessful();
+})->with([
+    'another total' => ['Treecko', '055/100', 'total differs'],
+    'another name' => ['Torchic', '055/128', 'name differs'],
+    'both' => ['Torchic', '055/100', 'total differs, name differs'],
+]);
+
+test('a product with the card\'s name and total draws no warning', function (string $number) {
+    mepCard(raw: ['set' => ['cardCount' => ['official' => 128]]]);
+    pulledProduct('Treecko - 055', $number);
+
+    $this->artisan('catalog:link-tcgplayer', linkOptions())->doesntExpectOutputToContain('Warning')->assertSuccessful();
+    $this->artisan('catalog:link-tcgplayer', listingOptions())->doesntExpectOutputToContain('differs')->assertSuccessful();
+})->with(['the set\'s total' => '055/128', 'no total' => '055', 'a gallery\'s own total' => '055/TG30']);

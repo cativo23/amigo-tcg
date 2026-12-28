@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Catalog\Tcgcsv\PrintedNumber;
 use App\Modules\Catalog\Tcgcsv\TcgcsvGroupLookup;
+use App\Modules\Catalog\Tcgcsv\TcgplayerLinkDiscovery;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -169,6 +170,12 @@ final class LinkTcgplayerProduct extends Command
             'planned action' => $action,
         ]);
 
+        foreach ($this->mismatches($card, $product) as $field) {
+            $this->warn(OutputFormatter::escape($field === 'name'
+                ? "Warning: the product name {$product['name']} does not match the card's {$card->name}."
+                : "Warning: the printed total in {$product['number']} is not the set's {$this->officialCount($card)}."));
+        }
+
         if (! $this->option('apply')) {
             $this->line('Dry run, nothing written.');
 
@@ -240,6 +247,7 @@ final class LinkTcgplayerProduct extends Command
                     OutputFormatter::escape($product['name']),
                     OutputFormatter::escape((string) $product['number']),
                     OutputFormatter::escape($subTypes === [] ? 'none' : implode(', ', $subTypes)),
+                    implode(', ', array_map(fn (string $field) => "{$field} differs", $this->mismatches($card, $product))),
                 ];
             }
         }
@@ -249,10 +257,35 @@ final class LinkTcgplayerProduct extends Command
         if ($rows === []) {
             $this->line(OutputFormatter::escape("No product in group {$groupId} is numbered {$card->local_id}."));
         } else {
-            $this->table(['product', 'name', 'number', 'subtypes'], $rows);
+            $this->table(['product', 'name', 'number', 'subtypes', 'warning'], $rows);
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Which of a product's printed total and name are not the card's. Neither
+     * refuses a link: TCGplayer names and numbers some prints its own way.
+     *
+     * @param  array{name: string, number: ?string}  $product
+     * @return list<'total'|'name'>
+     */
+    private function mismatches(Card $card, array $product): array
+    {
+        $official = $this->officialCount($card);
+
+        return array_values(array_filter([
+            $official !== null && PrintedNumber::parse($product['number'])?->isTotal($official) === false ? 'total' : null,
+            TcgplayerLinkDiscovery::isNameOf($card, $product['name']) ? null : 'name',
+        ]));
+    }
+
+    /** The set's printed card count, when the card says what it is. */
+    private function officialCount(Card $card): ?int
+    {
+        $official = $card->raw['set']['cardCount']['official'] ?? null;
+
+        return is_int($official) ? $official : null;
     }
 
     private function notPulled(int $groupId): string
