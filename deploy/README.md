@@ -439,15 +439,33 @@ never pulled, so the command cannot link into it.
 Three refusals have a flag, for when the difference is intended:
 
 - `--allow-mismatch`: the product's printed number is not the card's.
-- `--allow-unlisted-variant`: the card does not list the base variant (stamped
-  and foil keys need no flag). `catalog:rekey-off-catalog-prices` may later
-  move such a link.
+- `--allow-unlisted-variant`: the card does not list the variant and the app
+  would not build its key. A stamped or foil key made of names the app knows,
+  stamps in alphabetical order, needs no flag even when the card does not list
+  it. `catalog:rekey-off-catalog-prices` may later move such a link.
 - `--replace`: the print is linked to another product, subtype or group. The
   old product's price rows stay under the variant, so a new price more than 3x
   off a recent one is still held back. A hold recorded for the old product can
   also get the new first price named in `gaps_accepted_after_hold`.
 
 A product and subtype another print holds is refused, with no flag to override.
+
+**Removing a wrong link.** No command does it. Delete the print's row (expect
+`1`):
+
+```bash
+docker compose -f compose.prod.yml exec app php artisan tinker --execute="dump(App\Modules\Catalog\Models\CardTcgplayerLink::where('card_id', App\Modules\Catalog\Models\Card::where('tcgdex_id', 'sv06.5-061')->value('id'))->where('variant', 'normal+player-rewards-program')->delete());"
+```
+
+If the nightly run already wrote a price from it, delete the rows it wrote from
+that product (`origin = tcgcsv`, the wrong product id in `raw`), then drop the
+cached prices and rebuild the week baselines:
+
+```bash
+docker compose -f compose.prod.yml exec app php artisan tinker --execute="dump(App\Modules\Catalog\Models\CardPriceSnapshot::where('card_id', App\Modules\Catalog\Models\Card::where('tcgdex_id', 'sv06.5-061')->value('id'))->where('variant', 'normal+player-rewards-program')->where('origin', 'tcgcsv')->where('raw->productId', 619147)->delete());"
+docker compose -f compose.prod.yml exec app php artisan prices:bump-version
+docker compose -f compose.prod.yml exec app php artisan prices:refresh-week-baselines
+```
 
 ### Identity matcher (log only)
 

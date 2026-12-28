@@ -36,7 +36,7 @@ final class LinkTcgplayerProduct extends Command
         {--apply : Write the link (without it nothing is written)}
         {--replace : Change a link that names another product, subtype or group}
         {--allow-mismatch : Accept a product whose printed number is not the card\'s}
-        {--allow-unlisted-variant : Accept a base variant the card does not list}';
+        {--allow-unlisted-variant : Accept a variant the card does not list and the app would not compose}';
 
     protected $description = 'Link a print to a TCGplayer product by hand, checked against the last nightly tcgcsv pull.';
 
@@ -113,9 +113,13 @@ final class LinkTcgplayerProduct extends Command
             default => 'raise trust',
         };
 
-        if (! CardVariants::isSpecial($variant) && ! $this->option('allow-unlisted-variant')
+        // tcgdex leaves many stamped and foil prints off a card, so a key built
+        // from known names passes unlisted; a misspelled one does not.
+        if (! $this->option('allow-unlisted-variant') && ! CardVariants::isComposable($variant)
             && ! in_array($variant, CardVariants::available($card->variants ?? [], $card->raw ?? [], $card->inferred_variants), true)) {
-            return $this->refuse("{$card->tcgdex_id} does not list the variant {$variant}; pass --allow-unlisted-variant to link it anyway.");
+            $hint = CardVariants::isSpecial($variant) ? ' Check the foil and stamp names, and that stamps are in alphabetical order.' : '';
+
+            return $this->refuse("{$card->tcgdex_id} does not list the variant {$variant}; pass --allow-unlisted-variant to link it anyway.{$hint}");
         }
 
         $group = $lookup->get($groupId);

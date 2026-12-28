@@ -150,6 +150,33 @@ test('a stamped key needs no flag', function () {
     expect(CardTcgplayerLink::sole()->variant)->toBe('holofoil+player-rewards-program');
 });
 
+test('refuses a special key the card does not list and the app would not compose', function (string $variant) {
+    mepCard();
+    $options = linkOptions(['--variant' => $variant, '--apply' => true]);
+
+    $this->artisan('catalog:link-tcgplayer', $options)->expectsOutputToContain('does not list')->assertFailed();
+    expect(CardTcgplayerLink::count())->toBe(0);
+
+    $this->artisan('catalog:link-tcgplayer', $options + ['--allow-unlisted-variant' => true])->assertSuccessful();
+    expect(CardTcgplayerLink::sole()->variant)->toBe($variant);
+})->with([
+    'a misspelled stamp' => 'normal+player-reward-program',
+    'a misspelled foil' => 'holofoil:cosmo',
+    'stamps out of order' => 'holofoil+staff+set-logo',
+    'a repeated stamp' => 'holofoil+staff+staff',
+]);
+
+test('a special key the card lists needs no flag, even with a name the app does not know', function () {
+    mepCard(raw: ['variants_detailed' => [
+        ['type' => 'holo', 'size' => 'standard'],
+        ['type' => 'holo', 'size' => 'standard', 'stamp' => ['brand-new-stamp']],
+    ]]);
+
+    $this->artisan('catalog:link-tcgplayer', linkOptions(['--variant' => 'holofoil+brand-new-stamp', '--apply' => true]))->assertSuccessful();
+
+    expect(CardTcgplayerLink::sole()->variant)->toBe('holofoil+brand-new-stamp');
+});
+
 test('a base variant inferred for a card tcgdex has not filled in counts as listed', function () {
     $card = mepCard(variants: ['normal' => true], raw: ['variants_detailed' => [['type' => 'normal', 'variantId' => 'generated']]]);
     $card->update(['inferred_variants' => ['holofoil']]);

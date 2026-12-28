@@ -305,6 +305,19 @@ final class CardVariants
         return self::isValid($key) ? $key : null;
     }
 
+    /**
+     * Whether a key is one compose() builds: a base print with a known foil,
+     * known stamps or both, the stamps sorted and not repeated. A card can list
+     * keys that are not, since keyFor() takes tcgdex's names as they come.
+     */
+    public static function isComposable(string $key): bool
+    {
+        $stamps = explode('+', $key);
+        [$base, $foil] = [...explode(':', (string) array_shift($stamps), 2), null];
+
+        return self::compose((string) $base, $foil, $stamps) === $key;
+    }
+
     /** @return array<string, string> foil => label */
     public static function foilOptions(): array
     {
