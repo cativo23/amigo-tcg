@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-28
+
 ### Added
 
 - `catalog:link-tcgplayer` links a print (a stamped or deck-exclusive one, for
