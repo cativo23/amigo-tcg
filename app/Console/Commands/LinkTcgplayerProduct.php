@@ -174,7 +174,7 @@ final class LinkTcgplayerProduct extends Command
         try {
             // Both checks again under a row lock: the nightly job's link
             // discovery writes this table too.
-            $refusal = DB::transaction(function () use ($card, $variant, $productId, $subType, $groupId, $existing): ?string {
+            $refusal = DB::transaction(function () use ($card, $variant, $productId, $subType, $groupId, $existing, $samePrice): ?string {
                 $locked = CardTcgplayerLink::where('card_id', $card->id)->where('variant', $variant)->lockForUpdate()->first();
 
                 if ($locked?->getAttributes() !== $existing?->getAttributes()) {
@@ -189,7 +189,7 @@ final class LinkTcgplayerProduct extends Command
 
                 $values = [
                     'product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId,
-                    'method' => 'admin', 'verified_at' => $locked->verified_at ?? now(),
+                    'method' => 'admin', 'verified_at' => $samePrice ? ($locked->verified_at ?? now()) : now(),
                 ];
 
                 // Not updateOrCreate: it answers a lost insert race by

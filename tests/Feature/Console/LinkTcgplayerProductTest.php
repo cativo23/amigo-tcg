@@ -256,7 +256,7 @@ test('refuses to change an existing link without --replace', function (array $st
 ]);
 
 test('--replace replaces the link and logs the old and the new', function () {
-    storedLink(mepCard(), ['product_id' => 111, 'method' => 'tcgdex-price']);
+    storedLink(mepCard(), ['product_id' => 111, 'method' => 'tcgdex-price', 'verified_at' => now()->subMonth()]);
     $logger = Mockery::mock(LoggerInterface::class);
     Log::shouldReceive('channel')->with('tcgcsv')->andReturn($logger);
     $logger->shouldReceive('info')->once()->withArgs(fn (string $message, array $context) => $context['card'] === 'mep-055'
@@ -268,7 +268,8 @@ test('--replace replaces the link and logs the old and the new', function () {
         ->assertSuccessful();
 
     $link = CardTcgplayerLink::sole();
-    expect([$link->product_id, $link->method])->toBe([709969, 'admin']);
+    expect([$link->product_id, $link->method])->toBe([709969, 'admin'])
+        ->and($link->verified_at->isToday())->toBeTrue();
 });
 
 test('refuses when the print is linked while it runs', function () {
