@@ -100,6 +100,14 @@
                             </span>
                         @endif
 
+                        @if ($kinds !== [])
+                            <span class="col-select">
+                                <select wire:model.live="typeFilter" aria-label="Filter by card type">
+                                    @include('partials.card-kind-options')
+                                </select>
+                            </span>
+                        @endif
+
                         <div class="col-seg" role="group" aria-label="Sort">
                             <span class="col-seg-lbl" aria-hidden="true">Sort</span>
                             <button type="button" wire:click="sortBy('value')" aria-pressed="{{ $sort === 'value' ? 'true' : 'false' }}">Value</button>
@@ -117,7 +125,7 @@
                         <p>Try another name, or <button type="button" wire:click="clearFilters" class="col-inline">clear the filters</button>.</p>
                     </div>
                 @else
-                    <ol class="col-grid" wire:key="grid-{{ $sort }}-{{ md5($search.$setFilter.$rarityFilter) }}">
+                    <ol class="col-grid" wire:key="grid-{{ $sort }}-{{ md5($search.$setFilter.$rarityFilter.$typeFilter) }}">
                         @foreach ($entries as $entry)
                             <x-revamp.card-tile
                                 :card="$entry['card']"
