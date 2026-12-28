@@ -108,20 +108,20 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
-| 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | Minor  E |
-| 4 | Integrity constraints (C4) | S–M | high | medium | Patch  F |
-| 5 | Filter by card type (F1) | M | med | medium | Minor  F |
-| 6 | Chart and page limits (E2–E3) | M | med | medium | Minor  E |
-| 7 | The identity matcher writes links (C3) | M | med | medium | Minor  F |
-| 8 | Wishlist, the core (F2) | M | med | heavy | Minor  F |
-| 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor  F |
-| 10 | Larastan level 9 (E5) | M | low | medium | none  L |
-| 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor  L |
-| 12 | Master set mode, the build (F5) | L | med | heavy | Minor  F |
-| 13 | Sales and trades log (H5) | L | low | heavy | Minor  F |
-| 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor  F |
-| 15 | Page-view counters (H7) | L | low | heavy | Minor  F |
-| 16–22 | Owner and staff pages on the design system (G) | XL | med | heavy | Minor ×2  E |
+| 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | | E |
+| 4 | Integrity constraints (C4) | S–M | high | medium | Patch | F |
+| 5 | Filter by card type (F1) | M | med | medium | Minor | F |
+| 6 | Chart and page limits (E2–E3) | M | med | medium | Minor | E |
+| 7 | The identity matcher writes links (C3) | M | med | medium | Minor | F |
+| 8 | Wishlist, the core (F2) | M | med | heavy | Minor | F |
+| 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor | F |
+| 10 | Larastan level 9 (E5) | M | low | medium | none | L |
+| 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor | L |
+| 12 | Master set mode, the build (F5) | L | med | heavy | Minor | F |
+| 13 | Sales and trades log (H5) | L | low | heavy | Minor | F |
+| 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor | F |
+| 15 | Page-view counters (H7) | L | low | heavy | Minor | F |
+| 16–22 | Owner and staff pages on the design system (G) | XL | med | heavy | Minor ×2 | E |
 
 **SDD (spec-driven development) level**, sized to risk and open decisions, so
 small changes do not pay for paperwork nobody reads:
@@ -149,13 +149,11 @@ at level F.
 `phase-06-price-link-integrity.md`; plan
 `.superpowers/roadmap/refs/price-link-redesign/FINAL.md`
 
-🚀 **Minor** (the link command and the CSV `price_source` column).
-
-✋ **After the release.** With `catalog:link-tcgplayer`, confirm the 10
+✋ **In production** (v2.2.0 is deployed). With `catalog:link-tcgplayer`, confirm the 10
 `gaps_unverified` prints (holo and reverse of `sv03-062`, `-072`, `-085` and
 `swsh12-131`, plus the stamped `me02.5-155` and `me03-086`) one link at a time;
-link the 12 `mep` cards with no link (`mep-055`..`mep-063`, `mep-091`,
-`mep-120`, `mep-Museum`), then `catalog:backfill-images` for their images. Also
+link the 11 `mep` cards with no link (`mep-055`..`mep-063`, `mep-120`,
+`mep-Museum`), then `catalog:backfill-images` for their images. Also
 the owner's 35 Delta Reign copies saved as `normal`: his list and his yes, then
 correct them.
 
@@ -167,7 +165,7 @@ there), `UNIQUE(product_id, sub_type)`, `group_id NOT NULL` (it is nullable
 now), and `UNIQUE(set_id, local_id)` on `cards` (only `tcgdex_id` is unique
 now; a number imported twice would count twice in the strip and the missing
 total). Count duplicates in production first, read-only. ✋ First: a backup.
-🚀 **Patch** (migration); a rollback goes to session 3's tag, never older.
+🚀 **Patch** (migration); a rollback goes to v2.2.0, never older.
 
 ## Session 5 — Filter by card type (F1)
 
