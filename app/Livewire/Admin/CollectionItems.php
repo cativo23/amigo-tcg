@@ -178,7 +178,10 @@ final class CollectionItems extends Component
         // Offered from every card the owner holds, not from the filtered list,
         // and only an offered kind narrows it.
         $kinds = $this->ownedKinds($collectionIds);
-        if (CardKind::offers($kinds, $this->typeFilter)) {
+        if (! CardKind::offers($kinds, $this->typeFilter)) {
+            $this->typeFilter = '';
+        }
+        if ($this->typeFilter !== '') {
             $itemsQuery->whereHas('card', fn ($q) => CardKind::apply($q, $this->typeFilter));
         }
 

@@ -869,3 +869,14 @@ test('another owners cards add no type option and an unowned type is ignored', f
         ->assertDontSeeHtml('value="energy"')
         ->assertSee('Iono')->assertSee('Fomantis');
 });
+
+test('the type filter resets when the last card of that type leaves', function () {
+    seedTypedItems();
+
+    $page = Livewire::test(CollectionItems::class)->set('typeFilter', 'trainer');
+    CollectionItem::whereHas('card', fn ($q) => $q->where('name', 'Iono'))->firstOrFail()->delete();
+
+    $page->dispatch('card-copies-changed')
+        ->assertSet('typeFilter', '')
+        ->assertSee('Fomantis');
+});
