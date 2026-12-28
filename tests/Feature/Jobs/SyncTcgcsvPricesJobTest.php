@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1571,4 +1572,46 @@ test('a filled price refreshes that card\'s week baseline', function () {
     $row = DB::table('card_price_week_baselines')->where('card_id', $card->id)->where('source', 'tcgplayer')->sole();
     expect([$row->anchor_on, $row->baseline_on, $row->baseline_origin, (int) $row->baseline_minor])
         ->toBe([today()->toDateString(), today()->subDays(7)->toDateString(), 'tcgcsv', 125]);
+});
+
+test('a link write that violates uniqueness is counted and the night\'s fill still completes', function () {
+    config(['tcgcsv.mode' => 'fill']);
+    $card = gapFixture();
+    $set = Set::create(['tcgdex_id' => 'mep', 'name' => 'MEP']);
+    DB::table('set_tcgplayer_groups')->insert(['set_id' => $set->id, 'group_id' => 24451]);
+    $other = Card::create(['tcgdex_id' => 'mep-055', 'set_id' => $set->id, 'local_id' => '055', 'name' => 'Treecko']);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
+    CardTcgplayerLink::creating(fn (CardTcgplayerLink $link) => $link->card_id === $other->id
+        ? throw new UniqueConstraintViolationException('pgsql', 'insert', [], new Exception)
+        : null);
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response('2026-10-08T20:05:57+0000', 200),
+        'tcgcsv.com/tcgplayer/3/2374/prices' => Http::response(tcgcsvPricesResponse([['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil']]), 200),
+        'tcgcsv.com/tcgplayer/3/24269/prices' => Http::response(tcgcsvPricesResponse([]), 200),
+        'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'lowPrice' => 2.0, 'marketPrice' => 2.43, 'subTypeName' => 'Holofoil']]), 200),
+    ]);
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['gaps_filled' => 1, 'link_conflicts' => 0, 'link_conflicts_cross_card' => 1])
+        ->and(CardPriceSnapshot::where('card_id', $card->id)->where('origin', 'tcgcsv')->exists())->toBeTrue()
+        ->and(Cache::get('tcgcsv:last_build'))->toBe('2026-10-08T20:05:57+00:00');
+});
+
+test('a product another card holds is counted apart and sends one Discord line', function () {
+    config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+    $card = identityFixture();
+    $holder = Card::create(['tcgdex_id' => 'mep-054', 'set_id' => $card->set_id, 'local_id' => '054', 'name' => 'Holder']);
+    CardTcgplayerLink::create(['card_id' => $holder->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'admin']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
+    Http::fake(['discord.com/*' => Http::response('', 204)]);
+    identityFake();
+
+    runTcgcsvSync();
+
+    $line = 'mep-055 holofoil → 709969 Holofoil (held by mep-054 holofoil)';
+    expect(lastTcgcsvSummary())->toMatchArray(['link_conflicts' => 0, 'link_conflicts_cross_card' => 1, 'link_conflicts_cross_card_prints' => [$line]])
+        ->and(CardTcgplayerLink::where('card_id', $card->id)->exists())->toBeFalse();
+    expect(Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com')))->toHaveCount(1);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], $line));
 });

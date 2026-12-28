@@ -7,6 +7,7 @@ namespace App\Modules\Catalog\Tcgcsv;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Support\CardVariants;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -16,6 +17,9 @@ use Illuminate\Support\Str;
  * tcgdex has told us, and stores it. Links are sticky: tcgdex serves
  * product ids inconsistently, so a print keeps its link until a method at
  * least as trusted disagrees (CardTcgplayerLink::TRUST).
+ *
+ * One product and subtype prices one print: a print is refused a pair any
+ * other print holds, on the same card or another.
  *
  * A link is only made for a product found in this run's prices, within
  * the groups the card's own set pulls (or a group one of its links already
@@ -28,6 +32,9 @@ final class TcgplayerLinkDiscovery
 
     /** @var list<string> links refused because the card already has the product and subtype on another print */
     private array $conflicts = [];
+
+    /** @var list<string> links refused because a print of another card holds the product and subtype */
+    private array $crossCardConflicts = [];
 
     /**
      * @param  array<int, array<int, array<string, TcgcsvPriceRow>>>  $prices  groupId → productId → subType → row
@@ -73,6 +80,12 @@ final class TcgplayerLinkDiscovery
     public function conflicts(): array
     {
         return $this->conflicts;
+    }
+
+    /** @return list<string> the links refused because of another card, as "card variant → product subtype (held by ...)" */
+    public function crossCardConflicts(): array
+    {
+        return $this->crossCardConflicts;
     }
 
     /**
@@ -279,14 +292,10 @@ final class TcgplayerLinkDiscovery
 
         // One product and subtype prices one print: a second print on it
         // would be a second claim on the same price.
-        $holder = CardTcgplayerLink::where('card_id', $card->id)->where('variant', '!=', $variant)
-            ->where('product_id', $productId)->where('sub_type', $subType)->value('variant');
+        $holder = CardTcgplayerLink::holderOf($productId, $subType, $card->id, $variant);
 
         if ($holder !== null) {
-            Log::channel('tcgcsv')->warning('TCGplayer link refused: product and subtype already linked to another print', [
-                'card' => $card->tcgdex_id, 'variant' => $variant, 'to' => [$productId, $subType], 'held_by' => $holder,
-            ]);
-            $this->conflicts[] = "{$card->tcgdex_id} {$variant} → {$productId} {$subType} (held by {$holder})";
+            $this->refuse($card, $variant, $productId, $subType, $holder);
 
             return;
         }
@@ -299,9 +308,36 @@ final class TcgplayerLinkDiscovery
             ]);
         }
 
-        CardTcgplayerLink::updateOrCreate(
-            ['card_id' => $card->id, 'variant' => $variant],
-            ['product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId, 'method' => $method, 'verified_at' => $verified ? now() : null],
-        );
+        try {
+            // Its own transaction (a savepoint inside another), so a refused
+            // write leaves the connection usable.
+            DB::transaction(fn () => CardTcgplayerLink::updateOrCreate(
+                ['card_id' => $card->id, 'variant' => $variant],
+                ['product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId, 'method' => $method, 'verified_at' => $verified ? now() : null],
+            ));
+        } catch (UniqueConstraintViolationException) {
+            // Another writer took the product and subtype after the lookup.
+            Log::channel('tcgcsv')->warning('TCGplayer link refused: the write violates uniqueness', [
+                'card' => $card->tcgdex_id, 'variant' => $variant, 'to' => [$productId, $subType],
+            ]);
+            $this->crossCardConflicts[] = "{$card->tcgdex_id} {$variant} → {$productId} {$subType} (write refused)";
+        }
+    }
+
+    private function refuse(Card $card, string $variant, int $productId, string $subType, CardTcgplayerLink $holder): void
+    {
+        $sameCard = $holder->card_id === $card->id;
+        $heldBy = $sameCard ? $holder->variant : "{$holder->card?->tcgdex_id} {$holder->variant}";
+
+        Log::channel('tcgcsv')->warning('TCGplayer link refused: product and subtype already linked to another print', [
+            'card' => $card->tcgdex_id, 'variant' => $variant, 'to' => [$productId, $subType], 'held_by' => $heldBy,
+        ]);
+
+        $label = "{$card->tcgdex_id} {$variant} → {$productId} {$subType} (held by {$heldBy})";
+        if ($sameCard) {
+            $this->conflicts[] = $label;
+        } else {
+            $this->crossCardConflicts[] = $label;
+        }
     }
 }
