@@ -35,7 +35,7 @@ function coverCollection(array $cards): User
     $now = now();
 
     foreach ($cards as $i => $spec) {
-        $card = Card::create(['tcgdex_id' => 'cv01-'.$user->id.'-'.($i + 1), 'set_id' => $set->id, 'local_id' => (string) ($i + 1), 'name' => 'Cover '.($i + 1)]);
+        $card = Card::create(['tcgdex_id' => 'cv01-'.$user->id.'-'.($i + 1), 'set_id' => $set->id, 'local_id' => $user->id.'-'.($i + 1), 'name' => 'Cover '.($i + 1)]);
         DB::table('collection_items')->insert([
             'collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id,
             'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1, 'created_at' => $now, 'updated_at' => $now,
