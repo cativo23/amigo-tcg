@@ -575,7 +575,8 @@ test('the loader keeps master\'s rows: no row is kept only as a week baseline', 
     $loaded = function (array $daysAgo): array {
         Cache::flush();
         $set = Set::firstOrCreate(['tcgdex_id' => 'me05'], ['name' => 'Pitch Black']);
-        $card = Card::create(['tcgdex_id' => 'me05-'.uniqid(), 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Baseline probe']);
+        $number = uniqid();
+        $card = Card::create(['tcgdex_id' => "me05-{$number}", 'set_id' => $set->id, 'local_id' => $number, 'name' => 'Baseline probe']);
         foreach ($daysAgo as $d) {
             CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->subDays($d), 'market_minor' => 1000 + $d]);
         }

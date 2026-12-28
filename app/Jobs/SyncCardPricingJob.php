@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Jobs\Middleware\WaitForRateLimit;
 use App\Modules\Catalog\Exceptions\CardNotFoundException;
 use App\Modules\Catalog\Exceptions\CatalogIdentityMismatchException;
+use App\Modules\Catalog\Exceptions\DuplicateCardNumberException;
 use App\Modules\Catalog\Exceptions\InvalidTcgdexIdException;
 use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Exceptions\SetNotFoundException;
@@ -103,7 +104,7 @@ final class SyncCardPricingJob implements ShouldBeUnique, ShouldQueue
     {
         try {
             $syncService->syncCard($this->tcgdexCardId);
-        } catch (CardNotFoundException|SetNotFoundException|InvalidTcgdexIdException|MalformedCatalogResponseException|CatalogIdentityMismatchException $e) {
+        } catch (CardNotFoundException|SetNotFoundException|InvalidTcgdexIdException|MalformedCatalogResponseException|CatalogIdentityMismatchException|DuplicateCardNumberException $e) {
             // Not transient — every one of these means something about
             // this specific ID or tcgdex's response shape is wrong, not
             // that the request merely failed to go through. Retrying the

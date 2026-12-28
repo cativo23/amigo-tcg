@@ -7,6 +7,7 @@ use App\Modules\Catalog\Data\CardDetailData;
 use App\Modules\Catalog\Data\PriceEntryData;
 use App\Modules\Catalog\Data\SetSummaryData;
 use App\Modules\Catalog\Exceptions\CatalogIdentityMismatchException;
+use App\Modules\Catalog\Exceptions\DuplicateCardNumberException;
 use App\Modules\Catalog\Exceptions\SetNotFoundException;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
@@ -23,6 +24,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Spatie\LaravelData\DataCollection;
 use Tests\Support\ShownPrices;
@@ -809,4 +811,48 @@ test('recordSetCounts fetches the set, stores its counts, and returns it, even w
     expect($set->tcgdex_id)->toBe('me05')
         ->and($set->variant_counts)->toEqual(refreshZeroCounts())
         ->and(Set::where('tcgdex_id', 'me05')->sole()->variant_counts)->toEqual(refreshZeroCounts());
+});
+
+/** A stored card holding number 116 of me05, and a provider that answers `$id` with that same number. */
+function numberHeldProvider(string $id): CardCatalogProvider
+{
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black', 'variant_counts' => refreshRealCounts()]);
+    Card::create(['tcgdex_id' => 'me05-001', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Holder']);
+
+    $provider = Mockery::mock(CardCatalogProvider::class);
+    $provider->shouldReceive('findCard')->with($id)->andReturn(new CardDetailData(
+        tcgdexId: $id, setTcgdexId: 'me05', localId: '116', name: 'Renumbered', rarity: null, variants: [],
+        officialImageUrl: 'https://assets.tcgdex.net/en/me/me05/116/high.webp',
+        prices: new DataCollection(PriceEntryData::class, [
+            new PriceEntryData(source: 'tcgplayer', variant: 'holofoil', marketMinor: 500, lowMinor: 400, sourceUpdatedAt: null, raw: []),
+        ]),
+        raw: ['id' => $id],
+    ));
+    $provider->shouldReceive('findSet')->with('me05')->andReturn(new SetSummaryData(
+        tcgdexId: 'me05', name: 'Pitch Black', series: null, releasedOn: null, cardCount: null, logoUrl: null, variantCounts: refreshRealCounts(),
+    ));
+
+    return $provider;
+}
+
+test('a stored card keeps its number when tcgdex gives it one another card holds, and everything else is saved', function () {
+    Log::spy();
+    $provider = numberHeldProvider('me05-002');
+    Card::create(['tcgdex_id' => 'me05-002', 'set_id' => Set::where('tcgdex_id', 'me05')->value('id'), 'local_id' => '117', 'name' => 'Before']);
+
+    $card = (new CatalogSyncService($provider))->syncCard('me05-002');
+
+    expect([$card->local_id, $card->name])->toBe(['117', 'Renumbered'])
+        ->and($card->priceSnapshots)->toHaveCount(1);
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['tcgdex_card_id'] === 'me05-002');
+});
+
+test('a new card whose number another card holds is refused and stores nothing', function () {
+    Log::spy();
+    $service = new CatalogSyncService(numberHeldProvider('me05-002'));
+
+    expect(fn () => $service->syncCard('me05-002'))->toThrow(DuplicateCardNumberException::class)
+        ->and(Card::where('tcgdex_id', 'me05-002')->exists())->toBeFalse()
+        ->and(CardPriceSnapshot::count())->toBe(0);
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $context['tcgdex_card_id'] === 'me05-002');
 });

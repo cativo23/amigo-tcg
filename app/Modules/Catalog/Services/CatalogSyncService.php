@@ -8,6 +8,7 @@ use App\Modules\Catalog\Contracts\CardCatalogProvider;
 use App\Modules\Catalog\Contracts\CardImageFallback;
 use App\Modules\Catalog\Data\CardDetailData;
 use App\Modules\Catalog\Exceptions\CatalogIdentityMismatchException;
+use App\Modules\Catalog\Exceptions\DuplicateCardNumberException;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
@@ -18,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class CatalogSyncService
@@ -67,12 +69,14 @@ final class CatalogSyncService
 
         $imageUrl = $this->imageUrlFor($cardDetail, $existingCard, $set);
 
-        return DB::transaction(function () use ($cardDetail, $set, $imageUrl): Card {
+        return DB::transaction(function () use ($cardDetail, $set, $imageUrl, $existingCard): Card {
+            $localId = $this->localIdFor($cardDetail, $set, $existingCard);
+
             $card = Card::updateOrCreate(
                 ['tcgdex_id' => $cardDetail->tcgdexId],
                 [
                     'set_id' => $set->id,
-                    'local_id' => $cardDetail->localId,
+                    'local_id' => $localId,
                     'name' => $cardDetail->name,
                     'rarity' => $cardDetail->rarity,
                     'variants' => $cardDetail->variants,
@@ -89,6 +93,31 @@ final class CatalogSyncService
             // The row was written inside this transaction, so it exists.
             return $card->fresh(['priceSnapshots']) ?? $card;
         });
+    }
+
+    /**
+     * The number to store: the provider's, unless another card of the set
+     * holds it. Then a stored card keeps the number it has, so the rest of
+     * its sync (prices included) is saved, and a new card is refused.
+     */
+    private function localIdFor(CardDetailData $cardDetail, Set $set, ?Card $existingCard): string
+    {
+        $held = Card::where('set_id', $set->id)->where('local_id', $cardDetail->localId)
+            ->where('tcgdex_id', '!=', $cardDetail->tcgdexId)->value('tcgdex_id');
+
+        if ($held === null) {
+            return $cardDetail->localId;
+        }
+
+        Log::warning('Catalog sync: card number already held by another card', [
+            'tcgdex_card_id' => $cardDetail->tcgdexId, 'local_id' => $cardDetail->localId, 'held_by' => $held,
+        ]);
+
+        if ($existingCard === null) {
+            throw DuplicateCardNumberException::forCard($cardDetail->tcgdexId, $cardDetail->localId);
+        }
+
+        return $existingCard->local_id;
     }
 
     /**

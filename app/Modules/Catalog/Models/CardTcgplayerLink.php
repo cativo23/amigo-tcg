@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $variant
  * @property int $product_id
  * @property string $sub_type
- * @property int|null $group_id
+ * @property int $group_id
  * @property string $method
  * @property Carbon|null $verified_at
  */

@@ -35,7 +35,7 @@ function coverageCard(string $tcgdexId, bool $linked = true, string $setId = 'me
         'local_id' => substr($tcgdexId, strrpos($tcgdexId, '-') + 1), 'name' => 'Treecko',
     ]);
     if ($linked) {
-        CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => random_int(1, 1_000_000), 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgdex-price']);
+        CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => $card->id, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgdex-price']);
     }
 
     return $card;

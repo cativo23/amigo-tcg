@@ -98,7 +98,7 @@ test('a link is replaced only by a method at least as trusted', function () {
     $card = linkCard('me05-116', ['variants_detailed' => [
         ['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 111]],
     ]]);
-    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'method' => 'admin']);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 704873, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'admin']);
 
     app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24688, [111 => ['Holofoil']]));
     expect(linksOf($card)[0][1])->toBe(704873);
@@ -593,5 +593,21 @@ test('a re-keyed stamped print beside its own link raises no conflict and no ski
 
     expect(linksOf($card))->toBe([['normal', 716451, 'Holofoil', 'tcgdex-price', 24722]])
         ->and($skipped)->toBe(0)
+        ->and($discovery->conflicts())->toBe([]);
+});
+
+test('a link is refused when another card already holds the product and subtype', function () {
+    $entry = ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 704873]]]];
+    $holder = linkCard('me05-116', $entry);
+    $second = linkCard('me05-117', $entry);
+    $prices = priceIndex(24688, [704873 => ['Holofoil']]);
+    $discovery = app(TcgplayerLinkDiscovery::class);
+
+    $discovery->discover($holder, $prices);
+    $discovery->discover($second, $prices);
+
+    expect(linksOf($second))->toBe([])
+        ->and(linksOf($holder))->toHaveCount(1)
+        ->and($discovery->crossCardConflicts())->toBe(['me05-117 holofoil → 704873 Holofoil (held by me05-116 holofoil)'])
         ->and($discovery->conflicts())->toBe([]);
 });

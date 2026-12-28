@@ -1499,10 +1499,13 @@ test('every link left unverified is named', function () {
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     $other = Card::create(['tcgdex_id' => 'sv10-097', 'set_id' => $card->set_id, 'local_id' => '097', 'name' => 'Other']);
-    foreach ([$card, $other] as $c) {
-        CardTcgplayerLink::updateOrCreate(['card_id' => $c->id, 'variant' => 'holofoil:cosmos'], ['product_id' => 659941, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
+    foreach ([659941 => $card, 659942 => $other] as $productId => $c) {
+        CardTcgplayerLink::updateOrCreate(['card_id' => $c->id, 'variant' => 'holofoil:cosmos'], ['product_id' => $productId, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
     }
-    gapFake();
+    gapFake([
+        ['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+        ['productId' => 659942, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+    ]);
 
     runTcgcsvSync();
 
@@ -1549,10 +1552,13 @@ test('a tcgcsv price older than 90 days is no reference: a third-party link is u
     config(['tcgcsv.mode' => 'fill']);
     $card = gapFixture();
     $other = Card::create(['tcgdex_id' => 'sv10-097', 'set_id' => $card->set_id, 'local_id' => '097', 'name' => 'Other']);
-    CardTcgplayerLink::create(['card_id' => $other->id, 'variant' => 'holofoil:cosmos', 'product_id' => 659941, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
+    CardTcgplayerLink::create(['card_id' => $other->id, 'variant' => 'holofoil:cosmos', 'product_id' => 659942, 'sub_type' => 'Holofoil', 'group_id' => 2374, 'method' => 'tcgdex-thirdparty']);
     earlierTcgcsvRow($card, 129, 91);
     CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgcsv', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subDays(91), 'market_minor' => 129]);
-    gapFake();
+    gapFake([
+        ['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+        ['productId' => 659942, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil'],
+    ]);
 
     runTcgcsvSync();
 
@@ -1571,4 +1577,49 @@ test('a filled price refreshes that card\'s week baseline', function () {
     $row = DB::table('card_price_week_baselines')->where('card_id', $card->id)->where('source', 'tcgplayer')->sole();
     expect([$row->anchor_on, $row->baseline_on, $row->baseline_origin, (int) $row->baseline_minor])
         ->toBe([today()->toDateString(), today()->subDays(7)->toDateString(), 'tcgcsv', 125]);
+});
+
+test('a link write that violates uniqueness is counted and the night\'s fill still completes', function () {
+    config(['tcgcsv.mode' => 'fill']);
+    $card = gapFixture();
+    $set = Set::create(['tcgdex_id' => 'mep', 'name' => 'MEP']);
+    DB::table('set_tcgplayer_groups')->insert(['set_id' => $set->id, 'group_id' => 24451]);
+    $other = Card::create(['tcgdex_id' => 'mep-055', 'set_id' => $set->id, 'local_id' => '055', 'name' => 'Treecko']);
+    CardPriceSnapshot::create(['card_id' => $other->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
+    // A competing writer takes the pair between the holder lookup and the write.
+    CardTcgplayerLink::creating(function (CardTcgplayerLink $link) use ($card, $other): void {
+        if ($link->card_id === $other->id) {
+            DB::table('card_tcgplayer_links')->insert(['card_id' => $card->id, 'variant' => 'reverse', 'product_id' => $link->product_id, 'sub_type' => $link->sub_type, 'group_id' => 24451, 'method' => 'admin']);
+        }
+    });
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response('2026-10-08T20:05:57+0000', 200),
+        'tcgcsv.com/tcgplayer/3/2374/prices' => Http::response(tcgcsvPricesResponse([['productId' => 659941, 'lowPrice' => 0.53, 'marketPrice' => 1.29, 'subTypeName' => 'Holofoil']]), 200),
+        'tcgcsv.com/tcgplayer/3/24269/prices' => Http::response(tcgcsvPricesResponse([]), 200),
+        'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'lowPrice' => 2.0, 'marketPrice' => 2.43, 'subTypeName' => 'Holofoil']]), 200),
+    ]);
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['gaps_filled' => 1, 'link_conflicts' => 0, 'link_conflicts_cross_card' => 1])
+        ->and(CardPriceSnapshot::where('card_id', $card->id)->where('origin', 'tcgcsv')->exists())->toBeTrue()
+        ->and(Cache::get('tcgcsv:last_build'))->toBe('2026-10-08T20:05:57+00:00');
+});
+
+test('a product another card holds is counted apart and sends one Discord line', function () {
+    config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+    $card = identityFixture();
+    $holder = Card::create(['tcgdex_id' => 'mep-054', 'set_id' => $card->set_id, 'local_id' => '054', 'name' => 'Holder']);
+    CardTcgplayerLink::create(['card_id' => $holder->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'admin']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'origin' => 'tcgdex', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 243, 'raw' => ['productId' => 709969]]);
+    Http::fake(['discord.com/*' => Http::response('', 204)]);
+    identityFake();
+
+    runTcgcsvSync();
+
+    $line = 'mep-055 holofoil → 709969 Holofoil (held by mep-054 holofoil)';
+    expect(lastTcgcsvSummary())->toMatchArray(['link_conflicts' => 0, 'link_conflicts_cross_card' => 1, 'link_conflicts_cross_card_prints' => [$line]])
+        ->and(CardTcgplayerLink::where('card_id', $card->id)->exists())->toBeFalse();
+    expect(Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com')))->toHaveCount(1);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], $line));
 });
