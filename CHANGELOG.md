@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-28
+
 ### Changed
 
 - The database now holds the price-link rules: a known link method, one print
