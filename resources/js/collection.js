@@ -1,36 +1,14 @@
 // Client-only behaviour of the collection page. Filtering, counts and batching are Livewire (server-side).
-import { tabKeyTarget, nextTabIndex, revealScrollLeft, overflowsRight, overflowsLeft, copyText } from './collection-helpers.js';
-import { degradeImage, legacyCopy } from './dom-helpers.js';
+import { tabKeyTarget, nextTabIndex, revealScrollLeft, overflowsRight, overflowsLeft } from './collection-helpers.js';
+import { mountCopyLink } from './copy-link.js';
+import { degradeImage } from './dom-helpers.js';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- copy link ---------- */
-let copyTimer;
-document.addEventListener('click', async (event) => {
-    const button = event.target.closest?.('[data-col-copy]');
-    if (!button) return;
-
-    const ok = await copyText(location.origin + location.pathname, {
-        clipboard: navigator.clipboard, secure: window.isSecureContext, legacy: legacyCopy,
-    });
-    const label = button.querySelector('.col-copy__label');
-    const status = document.querySelector('[data-col-copy-status]');
-    if (!label || !status) return; // the copy itself has run; without its feedback nodes there is nothing to update
-
-    button.classList.toggle('is-done', ok);
-    button.classList.toggle('is-failed', !ok);
-    label.textContent = ok ? 'Link copied' : 'Copy from the address bar';
-    // Clear first, then set on the next frame, so a repeat copy is announced again.
-    status.textContent = '';
-    const message = ok ? 'Link copied' : 'Could not copy the link';
-    requestAnimationFrame(() => { status.textContent = message; });
-
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => {
-        button.classList.remove('is-done', 'is-failed');
-        label.textContent = 'Copy link';
-        status.textContent = '';
-    }, 2600);
+mountCopyLink({
+    trigger: '[data-col-copy]', label: '.col-copy__label', status: '[data-col-copy-status]',
+    url: () => location.origin + location.pathname,
 });
 
 /* ---------- set tabs: keyboard (manual activation), scroll into view, edge fade ---------- */

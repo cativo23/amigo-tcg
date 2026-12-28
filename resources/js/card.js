@@ -1,9 +1,11 @@
 // Client-only behaviour of the card page: Copy link, switching between the collector's photo and the official art,
 // the range tabs' keyboard, and reading the price chart. Prices, variants and ranges stay server-side in the
 // CardShow Livewire component.
-import { copyText, tabKeyTarget } from './collection-helpers.js';
-import { nearestIndex, setValue, shareUrl, stepReading, stopsReadingOnLeave } from './card-helpers.js';
-import { degradeImage, legacyCopy } from './dom-helpers.js';
+import { tabKeyTarget } from './collection-helpers.js';
+import { shareUrl } from './card-helpers.js';
+import { mountChartSlider } from './chart-slider.js';
+import { mountCopyLink } from './copy-link.js';
+import { degradeImage } from './dom-helpers.js';
 import './plate.js';
 
 const root = document.documentElement;
@@ -14,32 +16,9 @@ const settle = () => root.classList.add('crd-settled');
 window.addEventListener('load', () => setTimeout(settle, 1500));
 
 /* ---------- copy link ---------- */
-let copyTimer;
-document.addEventListener('click', async (event) => {
-    const button = event.target.closest?.('[data-crd-copy]');
-    if (!button) return;
-
-    const ok = await copyText(shareUrl(location.href), {
-        clipboard: navigator.clipboard, secure: window.isSecureContext, legacy: legacyCopy,
-    });
-    const label = button.querySelector('.crd-copy__label');
-    const status = document.querySelector('[data-crd-copy-status]');
-    if (!label || !status) return; // the copy itself has run; without its feedback nodes there is nothing to update
-
-    button.classList.toggle('is-done', ok);
-    button.classList.toggle('is-failed', !ok);
-    label.textContent = ok ? 'Link copied' : 'Copy from the address bar';
-    // Clear first, then set on the next frame, so a repeat copy is announced again.
-    status.textContent = '';
-    const message = ok ? 'Link copied' : 'Could not copy the link';
-    requestAnimationFrame(() => { status.textContent = message; });
-
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => {
-        button.classList.remove('is-done', 'is-failed');
-        label.textContent = 'Copy link';
-        status.textContent = '';
-    }, 2600);
+mountCopyLink({
+    trigger: '[data-crd-copy]', label: '.crd-copy__label', status: '[data-crd-copy-status]',
+    url: () => shareUrl(location.href),
 });
 
 /* ---------- the plate's views: the collector's photo or the official art ---------- */
@@ -92,71 +71,17 @@ document.addEventListener('keydown', (event) => {
     tabs[next].focus(); // Enter or Space then activates it, a Livewire round trip only when asked for
 });
 
-/* ---------- reading the chart: pointer, arrows, Home/End, Esc; the server re-renders the chart on every change ---------- */
-const readingsOf = (chart) => {
-    try { return JSON.parse(chart.dataset.points || '[]'); } catch { return []; }
-};
-const sheetOf = (chart) => chart.closest('.crd-chart-sheet');
-
-// The chart is a slider: its value is the index of the day being read, its value text that day's reading.
-// `announce` is true for keyboard readings only: they move the slider's value, which a screen reader speaks once per
-// key press. Pointer readings never touch it, so a mouse sweep does not flood a screen reader.
-const readAt = (chart, index, announce = false) => {
-    const points = readingsOf(chart);
-    if (index < 0 || index >= points.length) return;
-    const point = points[index];
-    chart.dataset.readIndex = String(index);
-    chart.querySelector('[data-crd-cross]').style.left = `${point.x}%`;
-    const dot = chart.querySelector('[data-crd-hover-dot]');
-    dot.style.left = `${point.x}%`;
-    dot.style.top = `${point.y}%`;
-    chart.classList.add('is-reading');
-    const out = sheetOf(chart)?.querySelector('[data-crd-chart-read]');
-    if (out) out.textContent = point.read;
-    if (announce) setValue(chart, index, point.read);
-};
-
-// Leaving the chart puts the slider back on its resting value, the newest day.
-const stopReading = (chart) => {
-    chart.classList.remove('is-reading');
-    delete chart.dataset.readIndex;
-    const out = sheetOf(chart)?.querySelector('[data-crd-chart-read]');
-    if (out) out.textContent = '';
-    const points = readingsOf(chart);
-    const last = points.length - 1;
-    if (last >= 0) setValue(chart, last, points[last].read);
-};
-
-document.addEventListener('pointermove', (event) => {
-    const chart = event.target.closest?.('[data-crd-chart]');
-    if (!chart) return;
-    const rect = chart.querySelector('.crd-plot').getBoundingClientRect();
-    if (rect.width === 0) return;
-    const at = ((event.clientX - rect.left) / rect.width) * 100;
-    readAt(chart, nearestIndex(readingsOf(chart).map((p) => p.x), at), false);
-});
-
-// A pointer leaving a chart that still has keyboard focus keeps the keyboard reading; losing focus always ends it.
-const leave = (event) => {
-    const chart = event.target.closest?.('[data-crd-chart]');
-    if (!chart || chart.contains(event.relatedTarget)) return;
-    if (stopsReadingOnLeave(event.type, document.activeElement === chart)) stopReading(chart);
-};
-document.addEventListener('pointerout', leave);
-document.addEventListener('focusout', leave);
-
-document.addEventListener('keydown', (event) => {
-    const chart = event.target.matches?.('[data-crd-chart]') ? event.target : null;
-    if (!chart || event.altKey || event.ctrlKey || event.metaKey) return; // Alt+Left is the browser's Back
-    if (event.key === 'Escape') {
-        stopReading(chart);
-        return;
-    }
-    const current = chart.dataset.readIndex === undefined ? null : Number(chart.dataset.readIndex);
-    const next = stepReading(current, readingsOf(chart).length, event.key);
-    if (next === null) return;
-    event.preventDefault();
-    readAt(chart, next, true);
+/* ---------- reading the chart; the server re-renders it on every change ---------- */
+mountChartSlider({
+    chart: '[data-crd-chart]',
+    plot: (chart) => chart.querySelector('.crd-plot'),
+    readout: (chart) => chart.closest('.crd-chart-sheet')?.querySelector('[data-crd-chart-read]'),
+    paint: (chart, point) => {
+        chart.querySelector('[data-crd-cross]').style.left = `${point.x}%`;
+        const dot = chart.querySelector('[data-crd-hover-dot]');
+        dot.style.left = `${point.x}%`;
+        dot.style.top = `${point.y}%`;
+    },
 });
 
 /* ---------- images: optional, data mandatory ---------- */

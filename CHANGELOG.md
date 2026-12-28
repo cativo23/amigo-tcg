@@ -16,6 +16,11 @@ All notable changes to this project are documented here. Format follows
   code as a card's price chart, with a little less room above and below the
   line.
 
+### Fixed
+
+- On a chart, the arrow keys step from the day a screen reader last announced,
+  not from wherever the mouse pointer had passed.
+
 ## [2.3.0] - 2026-12-28
 
 ### Added
