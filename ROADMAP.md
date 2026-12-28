@@ -108,7 +108,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
-| 3 | TCGplayer links and the CSV source (C1–C2) | S–M | high | medium | | E |
 | 6 | Chart and page limits (E2–E3) | M | med | medium | Minor | E |
 | 7 | The identity matcher writes links (C3) | M | med | medium | Minor | F |
 | 8 | Wishlist, the core (F2) | M | med | heavy | Minor | F |
@@ -141,18 +140,6 @@ at level F.
 
 ---
 
-## Session 3 — TCGplayer links and the CSV source (C1–C2)
-
-`S–M · high` · specs `phase-03-tcgplayer-links-and-csv-source.md`,
-`phase-06-price-link-integrity.md`; plan
-`.superpowers/roadmap/refs/price-link-redesign/FINAL.md`
-
-✋ **In production** (v2.2.0 is deployed). With `catalog:link-tcgplayer`, confirm the 10
-`gaps_unverified` prints (holo and reverse of `sv03-062`, `-072`, `-085` and
-`swsh12-131`, plus the stamped `me02.5-155` and `me03-086`) one link at a time;
-link the 11 `mep` cards with no link (`mep-055`..`mep-063`, `mep-120`,
-`mep-Museum`), then `catalog:backfill-images` for their images.
-
 ## Session 6 — Chart and page limits (E2–E3)
 
 `M · med` · spec `phase-04-cleanup-and-chart-leftovers.md`.
@@ -169,7 +156,9 @@ link the 11 `mep` cards with no link (`mep-055`..`mep-063`, `mep-120`,
 
 ## Session 7 — The identity matcher writes links (C3)
 
-`M · med` · specs as session 3. The matcher has agreed with every existing
+`M · med` · specs `phase-03-tcgplayer-links-and-csv-source.md`,
+`phase-06-price-link-integrity.md`; plan
+`.superpowers/roadmap/refs/price-link-redesign/FINAL.md`. The matcher has agreed with every existing
 link in log mode since v1.6.12 and `TCGCSV_IDENTITY_LINKS` knows only `log`
 and off. Cross-card guard, trust level, `tcgcsv-identity` method with its
 evidence (additive migration). 🚀 **Minor**. Then two full nightly runs with
@@ -296,6 +285,9 @@ Each waits on a trigger; none is a session until it fires.
 - **Automatic links for stamped prints** (Prize Pack group 22880 by name
   and number) — postponed by the owner; `catalog:link-tcgplayer` covers it
   by hand.
+- **Links for `mep-120` and `mep-Museum`** — the pulled TCGplayer groups list
+  no product for either; link them with `catalog:link-tcgplayer`, then
+  `catalog:backfill-images`, when one appears.
 - **An admin link editor in the UI** — only if `catalog:link-tcgplayer`
   proves too slow.
 - **A purchase price per copy** — parked by the owner.
