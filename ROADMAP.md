@@ -149,21 +149,15 @@ at level F.
 `phase-06-price-link-integrity.md`; plan
 `.superpowers/roadmap/refs/price-link-redesign/FINAL.md`
 
-1. **C1 · `catalog:link-tcgplayer`.** `S–M` — link a print to a TCGplayer
-   product from the command line instead of tinker (dry run by default,
-   `--apply`), plus a product listing by printed number. Not built yet. It
-   covers the deck-exclusive prints with no TCGplayer id, every stamped print
-   a collector adds and the five Delta Reign cards with no price (055, 129,
-   132, 133, 134).
-2. **C2 · The CSV says where each price came from.** `S · low` — a
-   `price_source` column at the end of the export. The 10 hand-entered rows
-   stay. Not built yet. 🚀 **Minor** (parts 1–2).
-3. ✋ **After the release.** Confirm the 10 `gaps_unverified` prints (holo and
-   reverse of `sv03-062`, `-072`, `-085` and `swsh12-131`, plus the stamped
-   `me02.5-155` and `me03-086`) one link at a time; link the 12 `mep` cards
-   with no link (`mep-055`..`mep-063`, `mep-091`, `mep-120`, `mep-Museum`),
-   then `catalog:backfill-images` for their images. Also the owner's 35 Delta
-   Reign copies saved as `normal`: his list and his yes, then correct them.
+🚀 **Minor** (the link command and the CSV `price_source` column).
+
+✋ **After the release.** With `catalog:link-tcgplayer`, confirm the 10
+`gaps_unverified` prints (holo and reverse of `sv03-062`, `-072`, `-085` and
+`swsh12-131`, plus the stamped `me02.5-155` and `me03-086`) one link at a time;
+link the 12 `mep` cards with no link (`mep-055`..`mep-063`, `mep-091`,
+`mep-120`, `mep-Museum`), then `catalog:backfill-images` for their images. Also
+the owner's 35 Delta Reign copies saved as `normal`: his list and his yes, then
+correct them.
 
 ## Session 4 — Integrity constraints (C4)
 
@@ -204,6 +198,8 @@ and off. Cross-card guard, trust level, `tcgcsv-identity` method with its
 evidence (additive migration). 🚀 **Minor**. Then two full nightly runs with
 the switch still on `log`, and ✋ switch `TCGCSV_IDENTITY_LINKS=on` (`.env` +
 recreate) in a short follow-up session.
+`on` must keep pulling every group's products, as `log` does:
+`catalog:link-tcgplayer` reads them.
 
 ## Session 8 — Wishlist, the core (F2)
 

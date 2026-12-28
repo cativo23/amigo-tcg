@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- `catalog:link-tcgplayer` links a print (a stamped or deck-exclusive one, for
+  example) to a TCGplayer product from the command line, checked against the
+  last nightly pull. Without `--product` it lists the matching products; it
+  writes only with `--apply`.
+- The collection CSV export has a `price_source` column (`tcgplayer`, `manual`
+  or empty) saying where each price came from.
+
 ## [2.1.8] - 2026-12-22
 
 ### Changed

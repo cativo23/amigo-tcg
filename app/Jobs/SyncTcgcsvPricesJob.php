@@ -14,6 +14,7 @@ use App\Modules\Catalog\Tcgcsv\IdentityOutcome;
 use App\Modules\Catalog\Tcgcsv\TcgcsvClient;
 use App\Modules\Catalog\Tcgcsv\TcgcsvExtraGroups;
 use App\Modules\Catalog\Tcgcsv\TcgcsvFallbackPrices;
+use App\Modules\Catalog\Tcgcsv\TcgcsvGroupLookup;
 use App\Modules\Catalog\Tcgcsv\TcgcsvPriceRow;
 use App\Modules\Catalog\Tcgcsv\TcgplayerIdentityMatcher;
 use App\Modules\Catalog\Tcgcsv\TcgplayerLinkDiscovery;
@@ -348,6 +349,9 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      * no set maps it to; a group whose products can't be read counts as
      * failed as a whole.
      *
+     * Each fetched group whose products were read is also kept as a
+     * TcgcsvGroupLookup.
+     *
      * @return array{array<int, array<int, array<string, TcgcsvPriceRow>>>, list<int>, list<int>, bool, array<int, array<int, array{name: string, number: ?string}>>}
      */
     private function fetchPrices(TcgcsvClient $client, string $build, bool $identityLog = false): array
@@ -380,6 +384,16 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
                     usleep(self::PAUSE_MICROSECONDS);
                     $identities = $this->setIdentities($client, $groupId, $identities);
                 }
+                if (! empty($identities[$groupId])) {
+                    $rows = array_merge([], ...array_map(array_values(...), array_values($prices[$groupId] ?? [])));
+                    try {
+                        app(TcgcsvGroupLookup::class)->put($groupId, $build, $identities[$groupId], $rows);
+                    } catch (Throwable $e) {
+                        // Only the hand-link command reads it: it must not cost the price fill.
+                        Log::channel('tcgcsv')->warning('tcgcsv link lookup not stored', ['group' => $groupId, 'error' => class_basename($e)]);
+                    }
+                }
+                // Last, so a failure above leaves the group to be pulled again.
                 Cache::put("tcgcsv:group:{$groupId}", $build, now()->addDays(2));
                 $fetched[] = $groupId;
             } catch (ConnectionException|RequestException|UnexpectedValueException|MalformedCatalogResponseException $e) {

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Which TCGplayer product and price subtype a print is.
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $sub_type
  * @property int|null $group_id
  * @property string $method
+ * @property Carbon|null $verified_at
  */
 final class CardTcgplayerLink extends Model
 {
@@ -35,6 +38,20 @@ final class CardTcgplayerLink extends Model
             'group_id' => 'integer',
             'verified_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Another print's link on this product and subtype, if any: every other
+     * card and every other variant of the excepted card.
+     */
+    public static function holderOf(int $productId, string $subType, int $exceptCardId, string $exceptVariant): ?self
+    {
+        return self::query()
+            ->where('product_id', $productId)
+            ->where('sub_type', $subType)
+            ->where(fn (Builder $query) => $query->where('card_id', '!=', $exceptCardId)->orWhere('variant', '!=', $exceptVariant))
+            ->orderBy('id')
+            ->first();
     }
 
     /** @return BelongsTo<Card, $this> */

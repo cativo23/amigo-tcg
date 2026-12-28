@@ -13,11 +13,13 @@ use App\Modules\Catalog\Tcgcsv\TcgcsvFallbackPrices;
 use App\Modules\Catalog\Tcgcsv\TcgplayerIdentityMatcher;
 use App\Modules\Catalog\Tcgcsv\TcgplayerLinkDiscovery;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery\MockInterface;
@@ -955,6 +957,61 @@ test('an extra group is fetched with its products, and a deck exclusive print li
     $row = CardPriceSnapshot::where('card_id', $card->id)->where('source', 'tcgplayer')->sole();
     expect([$row->origin, $row->variant, $row->market_minor])->toBe(['tcgcsv', 'normal', 467]);
     $log->shouldHaveReceived('info')->withArgs(fn (string $m, array $c) => $m === 'tcgcsv sync' && $c['groups_fetched'] === [1840, 24688]);
+});
+
+test('a run keeps a lookup of each group it fetched with products, as plain arrays', function () {
+    config(['tcgcsv.extra_groups' => [1840]]);
+    deckExclusiveFixture();
+    deckExclusiveFake();
+    tcgcsvLog();
+
+    runTcgcsvSync();
+
+    expect(Cache::get('tcgcsv:link-lookup:1840'))->toBe([
+        'build' => '2026-10-08T20:05:57+00:00',
+        'products' => [707025 => ['name' => 'Bastiodon - 062/084 (Non-Holo)', 'number' => '062/084']],
+        'subTypes' => [707025 => ['Normal' => ['market' => 467, 'low' => 390]]],
+    ]);
+    // Group 24688's products are not pulled with identity links off.
+    expect(Cache::has('tcgcsv:link-lookup:24688'))->toBeFalse();
+});
+
+test('a lookup that cannot be stored is logged and costs neither the price fill nor the group\'s marker', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.extra_groups' => [1840]]);
+    $card = deckExclusiveFixture();
+    deckExclusiveFake();
+    $log = tcgcsvLog();
+    Event::listen(WritingKey::class, function (WritingKey $event) {
+        if ($event->key === 'tcgcsv:link-lookup:1840') {
+            throw new RuntimeException('cache is down');
+        }
+    });
+
+    runTcgcsvSync();
+
+    expect(CardPriceSnapshot::where('card_id', $card->id)->where('origin', 'tcgcsv')->value('market_minor'))->toBe(467)
+        ->and(Cache::get('tcgcsv:group:1840'))->toBe('2026-10-08T20:05:57+00:00');
+    $log->shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'tcgcsv link lookup not stored'
+        && $context === ['group' => 1840, 'error' => 'RuntimeException']);
+});
+
+test('with identity links on log, a mapped group gets a lookup too', function () {
+    config(['tcgcsv.identity_links' => 'log']);
+    deckExclusiveFixture();
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response('2026-10-08T20:05:57+0000', 200),
+        'tcgcsv.com/tcgplayer/3/24688/prices' => Http::response(tcgcsvPricesResponse([['productId' => 707025, 'marketPrice' => 4.67, 'subTypeName' => 'Normal']]), 200),
+        'tcgcsv.com/tcgplayer/3/24688/products' => Http::response(tcgcsvPricesResponse([['productId' => 707025, 'name' => 'Bastiodon', 'extendedData' => []]]), 200),
+    ]);
+    tcgcsvLog();
+
+    runTcgcsvSync();
+
+    expect(Cache::get('tcgcsv:link-lookup:24688'))->toBe([
+        'build' => '2026-10-08T20:05:57+00:00',
+        'products' => [707025 => ['name' => 'Bastiodon', 'number' => null]],
+        'subTypes' => [707025 => ['Normal' => ['market' => 467, 'low' => null]]],
+    ]);
 });
 
 /**

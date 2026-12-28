@@ -84,10 +84,10 @@ test('each item exports every field it has, priced for its own variant', functio
 
     expect($rows[0])->toBe([
         'card_name', 'set_name', 'set_id', 'number', 'tcgdex_id', 'variant', 'condition',
-        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price_usd', 'price_date',
+        'grade_company', 'grade_value', 'quantity', 'notes', 'market_price_usd', 'price_date', 'price_source',
     ])->and($rows[1])->toBe([
         'Mega Darkrai ex', 'Pitch Black', 'me05', '116', 'me05-116', 'holofoil', 'NM',
-        'PSA', '10', '2', 'Pulled at launch', '42.50', today()->toDateString(),
+        'PSA', '10', '2', 'Pulled at launch', '42.50', today()->toDateString(), 'tcgplayer',
     ]);
 });
 
@@ -100,7 +100,29 @@ test('an item with no price leaves the price columns empty', function () {
 
     $rows = exportRows($this->actingAs($user)->get(route('admin.collection.export'))->streamedContent());
 
-    expect(array_slice($rows[1], -3))->toBe(['', '', '']);
+    expect(array_slice($rows[1], -4))->toBe(['', '', '', '']);
+});
+
+test('price_source names where the printed price came from, and stays empty when no price prints', function () {
+    $user = collector();
+    $collection = Collection::factory()->for($user)->create();
+    $manualCard = Card::create(['tcgdex_id' => 'me05-002', 'set_id' => $this->set->id, 'local_id' => '2', 'name' => 'Manual Card']);
+    $nullPriceCard = Card::create(['tcgdex_id' => 'me05-003', 'set_id' => $this->set->id, 'local_id' => '3', 'name' => 'Null Price Card']);
+    foreach ([[$this->card, 'me05-116'], [$manualCard, 'me05-002'], [$nullPriceCard, 'me05-003']] as [$card, $tcgdexId]) {
+        CollectionItem::create([
+            'collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $tcgdexId,
+            'variant' => 'normal', 'condition' => 'NM', 'quantity' => 1,
+        ]);
+    }
+    CardPriceSnapshot::create(['card_id' => $this->card->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'market_minor' => 100]);
+    CardPriceSnapshot::create(['card_id' => $manualCard->id, 'source' => 'manual', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'market_minor' => 250]);
+    CardPriceSnapshot::create(['card_id' => $nullPriceCard->id, 'source' => 'tcgplayer', 'variant' => 'normal', 'captured_on' => today()->toDateString(), 'market_minor' => null]);
+
+    $rows = array_slice(exportRows($this->actingAs($user)->get(route('admin.collection.export'))->streamedContent()), 1);
+
+    expect(array_column($rows, 13))->toBe(['tcgplayer', 'manual', ''])
+        ->and($rows[2][11])->toBe('')
+        ->and($rows[2][12])->toBe(today()->toDateString());
 });
 
 test('the export includes every item, past the 1,000-row cap the collection page lists', function () {
