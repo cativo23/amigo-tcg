@@ -384,12 +384,13 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
                     usleep(self::PAUSE_MICROSECONDS);
                     $identities = $this->setIdentities($client, $groupId, $identities);
                 }
-                Cache::put("tcgcsv:group:{$groupId}", $build, now()->addDays(2));
-                $fetched[] = $groupId;
                 if (! empty($identities[$groupId])) {
                     $rows = array_merge([], ...array_map(array_values(...), array_values($prices[$groupId] ?? [])));
                     app(TcgcsvGroupLookup::class)->put($groupId, $build, $identities[$groupId], $rows);
                 }
+                // Last, so a failure above leaves the group to be pulled again.
+                Cache::put("tcgcsv:group:{$groupId}", $build, now()->addDays(2));
+                $fetched[] = $groupId;
             } catch (ConnectionException|RequestException|UnexpectedValueException|MalformedCatalogResponseException $e) {
                 Log::channel('tcgcsv')->warning('tcgcsv group failed', ['group' => $groupId, 'error' => class_basename($e)]);
                 $failed[] = $groupId;
