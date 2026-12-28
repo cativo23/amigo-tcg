@@ -461,3 +461,9 @@ test('a product with the card\'s name and total draws no warning', function (str
     $this->artisan('catalog:link-tcgplayer', linkOptions())->doesntExpectOutputToContain('Warning')->assertSuccessful();
     $this->artisan('catalog:link-tcgplayer', listingOptions())->doesntExpectOutputToContain('differs')->assertSuccessful();
 })->with(['the set\'s total' => '055/128', 'no total' => '055', 'a gallery\'s own total' => '055/TG30']);
+
+test('a refusal carries no control character', function () {
+    $this->artisan('catalog:link-tcgplayer', linkOptions(['--card' => "mep-\u{009B}999"]))
+        ->expectsOutputToContain('Unknown card mep- 999.')
+        ->assertFailed();
+});

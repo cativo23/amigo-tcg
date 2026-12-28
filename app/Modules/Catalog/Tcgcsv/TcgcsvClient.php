@@ -68,9 +68,7 @@ final class TcgcsvClient
         }
         $results = $json['results'];
 
-        // Names reach a terminal (the proposal command): control characters
-        // are stripped, not just console style tags.
-        $plain = fn (string $text) => (string) preg_replace('/\p{Cc}/u', '', $text);
+        $plain = $this->plain(...);
 
         return array_values(array_map(fn (array $g) => [
             'groupId' => $g['groupId'],
@@ -112,14 +110,20 @@ final class TcgcsvClient
             $number = null;
             foreach (is_array($product['extendedData'] ?? null) ? $product['extendedData'] : [] as $field) {
                 if (is_array($field) && ($field['name'] ?? null) === 'Number' && is_string($field['value'] ?? null)) {
-                    $number = $field['value'];
+                    $number = $this->plain($field['value']);
                 }
             }
 
-            $products[$product['productId']] = ['name' => $product['name'], 'number' => $number];
+            $products[$product['productId']] = ['name' => $this->plain($product['name']), 'number' => $number];
         }
 
         return $products;
+    }
+
+    /** Names and numbers reach a terminal: control characters are stripped, not just console style tags. */
+    private function plain(string $text): string
+    {
+        return (string) preg_replace('/\p{Cc}/u', '', $text);
     }
 
     /**

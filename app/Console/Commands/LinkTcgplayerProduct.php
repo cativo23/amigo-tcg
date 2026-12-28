@@ -340,7 +340,7 @@ final class LinkTcgplayerProduct extends Command
     /** One line on stderr. It can quote tcgcsv and the operator, so it is escaped. */
     private function refuse(string $message): int
     {
-        $line = (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $message);
+        $line = (string) preg_replace('/\p{Cc}+/u', ' ', $message);
         $this->getOutput()->getErrorStyle()->writeln('<error>'.OutputFormatter::escape($line).'</error>');
 
         return self::FAILURE;

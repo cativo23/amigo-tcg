@@ -114,6 +114,14 @@ test('reads a group\'s products as name and printed number by product id', funct
     ]);
 });
 
+test('a product\'s name and number lose their control characters', function () {
+    Http::fake(['tcgcsv.com/tcgplayer/3/1840/products' => Http::response(['success' => true, 'results' => [
+        ['productId' => 707025, 'name' => "Flabébé\u{001B}[2J\u{009B}", 'extendedData' => [['name' => 'Number', 'value' => "062\u{0007}/084\u{009B}"]]],
+    ]], 200)]);
+
+    expect(app(TcgcsvClient::class)->products(1840))->toBe([707025 => ['name' => 'Flabébé[2J', 'number' => '062/084']]);
+});
+
 test('a malformed product rejects the whole group, so a schema change never reads as no identities', function (mixed $product) {
     Http::fake(['tcgcsv.com/tcgplayer/3/1840/products' => Http::response(['success' => true, 'results' => [
         ['productId' => 707025, 'name' => 'Bastiodon - 062/084 (Non-Holo)', 'extendedData' => [['name' => 'Number', 'value' => '062/084']]],
