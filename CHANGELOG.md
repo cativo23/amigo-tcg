@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
 ### Added
 
 - Filter a collection by card type on the collection page and in Manage
