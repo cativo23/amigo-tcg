@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Format follows
 
 - A card tcgdex has no image for now takes its TCGplayer product's image as soon
   as it is added, without waiting for a TCGplayer link.
+- 30th Celebration, 30th Classic Collection and Delta Reign show a set logo.
 
 ### Operations
 
