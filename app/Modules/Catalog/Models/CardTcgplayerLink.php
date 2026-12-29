@@ -19,17 +19,22 @@ use Illuminate\Support\Carbon;
  * @property int $group_id
  * @property string $method
  * @property Carbon|null $verified_at
+ * @property array<string, mixed>|null $evidence how the identity matcher matched it; null for other methods
  */
 final class CardTcgplayerLink extends Model
 {
+    /** The identity matcher's method: matched on the product's printed number and name. */
+    public const IDENTITY = 'tcgcsv-identity';
+
     /** Higher wins: a link is only replaced by a method at least this trusted. */
     public const TRUST = [
         'tcgdex-thirdparty' => 1,
-        'tcgdex-price' => 2,
-        'admin' => 3,
+        self::IDENTITY => 2,
+        'tcgdex-price' => 3,
+        'admin' => 4,
     ];
 
-    protected $fillable = ['card_id', 'variant', 'product_id', 'sub_type', 'group_id', 'method', 'verified_at'];
+    protected $fillable = ['card_id', 'variant', 'product_id', 'sub_type', 'group_id', 'method', 'verified_at', 'evidence'];
 
     protected function casts(): array
     {
@@ -37,6 +42,7 @@ final class CardTcgplayerLink extends Model
             'product_id' => 'integer',
             'group_id' => 'integer',
             'verified_at' => 'datetime',
+            'evidence' => 'array',
         ];
     }
 

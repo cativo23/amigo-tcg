@@ -611,3 +611,50 @@ test('a link is refused when another card already holds the product and subtype'
         ->and($discovery->crossCardConflicts())->toBe(['me05-117 holofoil → 704873 Holofoil (held by me05-116 holofoil)'])
         ->and($discovery->conflicts())->toBe([]);
 });
+
+test('identity links rank above third-party ids and below a tcgdex price and an admin', function () {
+    $trust = CardTcgplayerLink::TRUST;
+
+    expect($trust['tcgdex-thirdparty'])->toBeLessThan($trust['tcgcsv-identity'])
+        ->and($trust['tcgcsv-identity'])->toBeLessThan($trust['tcgdex-price'])
+        ->and($trust['tcgdex-price'])->toBeLessThan($trust['admin']);
+});
+
+/** An identity link with its evidence, on a card whose tcgdex third-party id names $thirdParty. */
+function identityLinkedCard(int $linked, int $thirdParty): Card
+{
+    $card = linkCard('me05-116', ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => $thirdParty]]]]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => $linked, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'tcgcsv-identity', 'evidence' => ['rule' => 'same-print']]);
+
+    return $card;
+}
+
+test('a tcgdex price replaces an identity link and keeps none of its evidence', function () {
+    $card = identityLinkedCard(704873, 111);
+    expect(CardTcgplayerLink::sole()->evidence)->toBe(['rule' => 'same-print']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 1, 'raw' => ['productId' => 111]]);
+
+    app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24688, [111 => ['Holofoil'], 704873 => ['Holofoil']]));
+
+    expect(linksOf($card))->toBe([['holofoil', 111, 'Holofoil', 'tcgdex-price', 24688]])
+        ->and(CardTcgplayerLink::sole()->evidence)->toBeNull();
+});
+
+test('a third-party id that disagrees with an identity link is reported and the link kept', function () {
+    $card = identityLinkedCard(704873, 111);
+    $discovery = app(TcgplayerLinkDiscovery::class);
+
+    $discovery->discover($card, priceIndex(24688, [111 => ['Holofoil'], 704873 => ['Holofoil']]));
+
+    expect(linksOf($card)[0][1])->toBe(704873)
+        ->and($discovery->disagreements())->toBe(['me05-116 holofoil → 111 Holofoil (identity link: 704873 Holofoil)']);
+});
+
+test('a third-party id that names the identity link\'s product is no disagreement', function () {
+    $card = identityLinkedCard(111, 111);
+    $discovery = app(TcgplayerLinkDiscovery::class);
+
+    $discovery->discover($card, priceIndex(24688, [111 => ['Holofoil']]));
+
+    expect($discovery->disagreements())->toBe([]);
+});

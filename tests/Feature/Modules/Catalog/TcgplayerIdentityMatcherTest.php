@@ -217,7 +217,7 @@ test('the evidence records how the match was made', function () {
 
     $outcome = app(TcgplayerIdentityMatcher::class)->evaluate($card, $prices, $identities)[0];
 
-    expect($outcome->evidence)->toMatchArray(['rule' => 'same-print', 'number' => '055/091', 'candidates' => 1]);
+    expect($outcome->evidence)->toMatchArray(['rule' => 'same-print', 'number' => '055/091', 'candidates' => 1, 'name' => 'Treecko - 055/091']);
 });
 
 test('an unpriced product with the same name and number still makes the match ambiguous', function () {

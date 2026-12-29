@@ -36,6 +36,9 @@ final class TcgplayerLinkDiscovery
     /** @var list<string> links refused because a print of another card holds the product and subtype */
     private array $crossCardConflicts = [];
 
+    /** @var list<string> identity links a less trusted method names another product or subtype for */
+    private array $disagreements = [];
+
     /**
      * @param  array<int, array<int, array<string, TcgcsvPriceRow>>>  $prices  groupId → productId → subType → row
      * @param  array<int, array<int, array{name: string, number: ?string}>>  $identities  groupId → productId → name and printed number, for the extra groups
@@ -86,6 +89,95 @@ final class TcgplayerLinkDiscovery
     public function crossCardConflicts(): array
     {
         return $this->crossCardConflicts;
+    }
+
+    /** @return list<string> the disagreements seen so far, as "card variant → product subtype (identity link: ...)" */
+    public function disagreements(): array
+    {
+        return $this->disagreements;
+    }
+
+    /**
+     * Why a new identity match must not be stored, or null when it may be:
+     * it is stampedUnconfirmed(), or another print holds the product and
+     * subtype.
+     */
+    public function identityRefusal(Card $card, IdentityOutcome $outcome): ?string
+    {
+        if ($this->stampedUnconfirmed($card, $outcome)) {
+            return 'stamped-unconfirmed';
+        }
+
+        return CardTcgplayerLink::holderOf((int) $outcome->productId, (string) $outcome->subType, $card->id, $outcome->variant) === null
+            ? null
+            : 'held-by-another-print';
+    }
+
+    /**
+     * Stores a new identity match, only for a print with no link at all.
+     * False when nothing was written.
+     */
+    public function linkByIdentity(Card $card, IdentityOutcome $outcome): bool
+    {
+        if (CardTcgplayerLink::where('card_id', $card->id)->where('variant', $outcome->variant)->exists()
+            || $this->identityRefusal($card, $outcome) !== null) {
+            return false;
+        }
+
+        try {
+            DB::transaction(fn () => CardTcgplayerLink::create([
+                'card_id' => $card->id, 'variant' => $outcome->variant, 'product_id' => $outcome->productId,
+                'sub_type' => $outcome->subType, 'group_id' => $outcome->groupId, 'method' => CardTcgplayerLink::IDENTITY,
+                'verified_at' => now(), 'evidence' => $outcome->evidence,
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            Log::channel('tcgcsv')->warning('identity link refused: the write violates uniqueness', [
+                'card' => $card->tcgdex_id, 'variant' => $outcome->variant, 'to' => [$outcome->productId, $outcome->subType],
+            ]);
+
+            return false;
+        }
+
+        Log::channel('tcgcsv')->info('identity link made', [
+            'card' => $card->tcgdex_id, 'variant' => $outcome->variant, 'to' => [$outcome->productId, $outcome->subType],
+        ]);
+
+        return true;
+    }
+
+    /** Marks an identity link the matcher still agrees with; any other method's row is left alone. */
+    public function confirmIdentity(Card $card, IdentityOutcome $outcome): void
+    {
+        CardTcgplayerLink::where('card_id', $card->id)->where('variant', $outcome->variant)
+            ->where('method', CardTcgplayerLink::IDENTITY)->update(['verified_at' => now()]);
+    }
+
+    /**
+     * Whether the matched print is stamped or foiled and nothing confirms the
+     * product is that print rather than the plain one: every standard entry
+     * behind the variant is stamped or foiled, or the card's only standard
+     * entry is, and the matcher did not judge it as a lone stamped print.
+     */
+    public function stampedUnconfirmed(Card $card, IdentityOutcome $outcome): bool
+    {
+        if (($outcome->evidence['lone_stamped'] ?? false) === true) {
+            return false;
+        }
+
+        $raw = is_array($card->raw) ? $card->raw : [];
+        $entries = is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [];
+        $standard = array_filter($entries, fn ($e) => is_array($e) && ($e['size'] ?? 'standard') === 'standard');
+        $plain = fn (array $e) => empty($e['stamp']) && empty($e['foil']);
+
+        if (count($standard) === 1 && ! $plain(array_values($standard)[0])) {
+            return true;
+        }
+
+        // The entries that are products of their own are not this base print.
+        $special = array_column(CardVariants::specialPrints($raw), 'entry');
+        $behind = array_filter($standard, fn (array $e) => CardVariants::baseKey((string) ($e['type'] ?? '')) === $outcome->variant && ! in_array($e, $special, true));
+
+        return $behind !== [] && array_filter($behind, $plain) === [];
     }
 
     /**
@@ -287,6 +379,10 @@ final class TcgplayerLinkDiscovery
         $existing = CardTcgplayerLink::where('card_id', $card->id)->where('variant', $variant)->first();
 
         if ($existing !== null && (CardTcgplayerLink::TRUST[$existing->method] ?? 0) > CardTcgplayerLink::TRUST[$method]) {
+            if ($existing->method === CardTcgplayerLink::IDENTITY && ($existing->product_id !== $productId || $existing->sub_type !== $subType)) {
+                $this->disagreements[] = "{$card->tcgdex_id} {$variant} → {$productId} {$subType} (identity link: {$existing->product_id} {$existing->sub_type})";
+            }
+
             return;
         }
 
@@ -313,7 +409,7 @@ final class TcgplayerLinkDiscovery
             // write leaves the connection usable.
             DB::transaction(fn () => CardTcgplayerLink::updateOrCreate(
                 ['card_id' => $card->id, 'variant' => $variant],
-                ['product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId, 'method' => $method, 'verified_at' => $verified ? now() : null],
+                ['product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId, 'method' => $method, 'verified_at' => $verified ? now() : null, 'evidence' => null],
             ));
         } catch (UniqueConstraintViolationException) {
             // Another writer took the product and subtype after the lookup.

@@ -446,7 +446,7 @@ docker compose -f compose.prod.yml exec -T postgres psql -U tcg_vault -d tcg_vau
 products for 2 days (Redis may evict them sooner). It pulls the groups a set
 maps, the groups a link names and `extra_groups`; it reads products for
 `extra_groups` always and for the others only with
-`TCGCSV_IDENTITY_LINKS=log`. After the release that adds the command there is
+`TCGCSV_IDENTITY_LINKS` at `log` or `on`. After the release that adds the command there is
 nothing to read until the next nightly run. A group outside those three is
 never pulled, so the command cannot link into it.
 
@@ -485,28 +485,75 @@ docker compose -f compose.prod.yml exec app php artisan prices:bump-version
 docker compose -f compose.prod.yml exec app php artisan prices:refresh-week-baselines
 ```
 
-### Identity matcher (log only)
+### Identity matcher
 
 `TCGCSV_IDENTITY_LINKS=log` makes the run judge every base print of a card in
 a mapped set by its TCGplayer product's own printed number and name, and
-report what it would link; any other value leaves it off. It writes nothing:
-no link, no price. It asks tcgcsv for each mapped group's products as well
-(one more request per group per build), which is not free: a throttle (429) or
-a lost connection on a products file fails that group's prices for the run, as
+report what it would link. `on` also stores those links. Any other value
+leaves it off. Both ask tcgcsv for each mapped group's products as well (one
+more request per group per build), which is not free: a throttle (429) or a
+lost connection on a products file fails that group's prices for the run, as
 for a price file, and the retry re-reads both. Any other failure there costs
 only the matcher that group's cards, and a matcher error is logged and counted
-as `matcher-error` without touching the price fill. The run summary's `identity` block
-counts the prints that `agree` with their link, would get a `different`
-product, or would get a `new` link, plus every refusal by reason (the first
-ten of each are named; a retry that re-fetched only some groups says
-`partial_retry` there and refuses the cards of the rest, so compare full runs).
+as `matcher-error` without touching the price fill.
+
 A print is refused unless exactly one product in the set's own groups, priced
-or not, has the card's number, the set's total and exactly its name.
-Turn it on in `.env` and recreate the containers that read it:
+or not, has the card's number, the set's total and exactly its name. A match
+is also refused when another print holds its product and subtype
+(`held-by-another-print`), or when the matched print is stamped or foiled (or
+is the card's only standard one and that one is) and nothing confirms the
+product is that print (`stamped-unconfirmed`).
+
+With `on` and `TCGCSV_MODE=fill` (in `shadow` mode `on` behaves as `log`):
+
+- A new match becomes a `tcgcsv-identity` link, priced in the same run. It is
+  made only for a print with no link at all, and ranks above tcgdex's
+  third-party ids and below a tcgdex price or an admin link. `evidence` on the
+  row says what matched.
+- Discord names each new link with its product and price. Check them: a first
+  price has no older one to be compared with.
+- A link whose print the matcher no longer finds, or finds another product
+  for, is reported (`lost`) and kept. A tcgdex third-party id naming another
+  product is reported as `identity_disagreements` and the link is kept.
+
+The run summary's `identity` block counts the prints that `agree` with their
+link, would get a `different` product, are `new` (or were `linked`), were
+`lost`, and every refusal by reason (the first ten of each are named; a retry
+that re-fetched only some groups says `partial_retry` there, refuses the cards
+of the rest and reports nothing as lost, so compare full runs).
+
+Before turning `on`, check two full `log` runs on the release that will write:
+`partial_retry` false, `groups_failed` 0, `different` 0, `new` naming only
+prints that should be linked, and `link_conflicts_cross_card` 0. Then set it in
+`.env` and recreate the containers that read it:
 
 ```bash
 IMAGE_TAG=vX.Y.Z docker compose -f compose.prod.yml up -d --force-recreate horizon scheduler
 ```
+
+**Undoing identity links.** Set the switch back to `log` and recreate the same
+containers. Then remove the prices the links wrote and the links, and drop the
+cached prices:
+
+```bash
+docker compose -f compose.prod.yml exec -T postgres psql -U tcg_vault -d tcg_vault -v ON_ERROR_STOP=1 -c \
+  "BEGIN;
+   DELETE FROM card_price_snapshots s USING card_tcgplayer_links l WHERE l.method = 'tcgcsv-identity' AND s.card_id = l.card_id AND s.variant = l.variant AND s.source = 'tcgplayer' AND s.origin = 'tcgcsv' AND (s.raw->>'productId')::int = l.product_id;
+   DELETE FROM card_tcgplayer_links WHERE method = 'tcgcsv-identity';
+   COMMIT;"
+docker compose -f compose.prod.yml exec app php artisan prices:bump-version
+docker compose -f compose.prod.yml exec app php artisan prices:refresh-week-baselines
+```
+
+A link a tcgdex price or an admin has since taken over is no longer matched by
+that delete, so the rows it wrote from the old product stay: find those links
+and delete the rows as under "Removing a wrong link". A tcgdex takeover is a
+`TCGplayer link changed` line in the `horizon` log with `from` method
+`tcgcsv-identity`; a hand one is a `TCGplayer link set by hand` line, on the
+stderr of the `catalog:link-tcgplayer` run that made it, so delete the old
+product's rows right after a `--replace`. A release from before the one that
+can write identity links ranks `tcgcsv-identity` below every method, so run the
+delete before rolling back to one if the links were wrong.
 
 ## Acceptance checklist (first deploy)
 - [ ] `.env` on the server has `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true` and `LOG_CHANNEL=daily` (with `stderr`, `storage/logs` stays empty and the logs are lost when a container is recreated, i.e. at every deploy)

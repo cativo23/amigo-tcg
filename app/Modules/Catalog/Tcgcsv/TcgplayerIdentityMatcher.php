@@ -146,6 +146,7 @@ class TcgplayerIdentityMatcher
             'path' => 'identity', 'rule' => 'same-print', 'number' => $identities[$group][$productId]['number'],
             'total' => PrintedNumber::parse($identities[$group][$productId]['number'])?->total,
             'candidates' => 1, 'lone_stamped' => $loneStamped, 'matcher' => self::VERSION,
+            'name' => $identities[$group][$productId]['name'],
         ]);
     }
 

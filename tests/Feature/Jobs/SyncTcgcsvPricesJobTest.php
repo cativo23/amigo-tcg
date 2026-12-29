@@ -16,7 +16,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -1253,7 +1255,7 @@ test('with the identity switch off, the set\'s products are not requested and th
     expect(lastTcgcsvSummary())->not->toHaveKey('identity');
 });
 
-test('any value other than log leaves the identity matcher off', function (mixed $value) {
+test('any value other than log or on leaves the identity matcher off', function (mixed $value) {
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => $value]);
     identityFixture();
     identityFake();
@@ -1261,7 +1263,7 @@ test('any value other than log leaves the identity matcher off', function (mixed
     runTcgcsvSync();
 
     expect(lastTcgcsvSummary())->not->toHaveKey('identity');
-})->with(['on', 'true', true, '', 'LOG ']);
+})->with(['ON', 'on ', 'true', true, '', 'LOG ']);
 
 test('refusals are counted by reason and the first ones named', function () {
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'log']);
@@ -1622,4 +1624,235 @@ test('a product another card holds is counted apart and sends one Discord line',
         ->and(CardTcgplayerLink::where('card_id', $card->id)->exists())->toBeFalse();
     expect(Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com')))->toHaveCount(1);
     Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], $line));
+});
+
+/** gapFixture() with its link made by the identity matcher instead of an admin. */
+function identityGapFixture(): Card
+{
+    $card = gapFixture();
+    CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgcsv-identity', 'verified_at' => now()]);
+
+    return $card;
+}
+
+test('an identity link\'s first price is written with no older price to check it against', function () {
+    config(['tcgcsv.mode' => 'fill']);
+    identityGapFixture();
+    gapFake();
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['gaps_filled' => 1, 'gaps_unverified' => 0]);
+});
+
+test('an identity link\'s price far from its last tcgcsv price is held', function (int $daysAgo, float $market) {
+    config(['tcgcsv.mode' => 'fill']);
+    $card = identityGapFixture();
+    earlierTcgcsvRow($card, 10000, $daysAgo);
+    gapFake([['productId' => 659941, 'lowPrice' => $market, 'marketPrice' => $market, 'subTypeName' => 'Holofoil']]);
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['gaps_filled' => 0, 'gaps_implausible_count' => 1]);
+})->with([
+    'over 3x a recent price' => [1, 1000.0],
+    'over 15x an old price' => [10, 2000.0],
+]);
+
+// The method CHECK keeps such a link out of the table, so the rule is asked directly.
+test('a link of an unknown method stays unverified without price history', function () {
+    $verdict = new ReflectionMethod(SyncTcgcsvPricesJob::class, 'verdict');
+
+    expect($verdict->invoke(new SyncTcgcsvPricesJob, new CardTcgplayerLink(['method' => 'x', 'group_id' => 1]), 100, null, null, null))->toBe('unverified');
+});
+
+test('a tcgdex id that disagrees with an identity link is counted and sends one Discord line', function () {
+    config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+    $card = identityFixture();
+    $card->update(['raw' => ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 111]]]]]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgcsv-identity']);
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response('2026-10-08T20:05:57+0000', 200),
+        'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 111, 'lowPrice' => 1.0, 'marketPrice' => 1.0, 'subTypeName' => 'Holofoil']]), 200),
+        'discord.com/*' => Http::response('', 204),
+    ]);
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['identity_disagreements' => 1]);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], 'mep-055 holofoil → 111'));
+});
+
+test('with the identity switch on, a new print is linked and priced in the same run', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    $card = identityFixture();
+    identityFake();
+
+    runTcgcsvSync();
+
+    $link = CardTcgplayerLink::where('card_id', $card->id)->sole();
+    expect($link->only(['variant', 'product_id', 'group_id', 'method']))->toBe(['variant' => 'holofoil', 'product_id' => 709969, 'group_id' => 24451, 'method' => 'tcgcsv-identity'])
+        ->and($link->evidence['matcher'])->toBe(1)
+        ->and(CardPriceSnapshot::where('card_id', $card->id)->where('origin', 'tcgcsv')->value('market_minor'))->toBe(243);
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/24451/products'));
+});
+
+test('with the identity switch on in shadow mode no link is written', function () {
+    config(['tcgcsv.mode' => 'shadow', 'tcgcsv.identity_links' => 'on']);
+    identityFixture();
+    identityFake();
+
+    runTcgcsvSync();
+
+    expect(CardTcgplayerLink::count())->toBe(0)
+        ->and(lastTcgcsvSummary()['identity'])->toMatchArray(['mode' => 'log', 'new' => 1]);
+});
+
+test('a second run agrees with the link the first one made and refreshes its verification', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    identityFixture();
+    identityFake();
+    runTcgcsvSync();
+    $this->travel(1)->days();
+    Cache::forget(SyncTcgcsvPricesJob::BUILD_CACHE_KEY);
+    Cache::forget('tcgcsv:group:24451');
+    Http::swap(new Factory);
+    Http::fake(['tcgcsv.com/last-updated.txt' => Http::response('2026-10-09T20:05:57+0000', 200)]);
+    identityFake();
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['agree' => 1, 'new' => 0, 'linked' => 0])
+        ->and(CardTcgplayerLink::sole()->verified_at?->isToday())->toBeTrue();
+});
+
+test('with the switch on an existing link is left as it is when the matcher finds another product', function (string $method) {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    $card = identityFixture();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 111, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => $method]);
+    identityFake();
+
+    runTcgcsvSync();
+
+    expect(CardTcgplayerLink::sole()->only(['product_id', 'method']))->toBe(['product_id' => 111, 'method' => $method])
+        ->and(lastTcgcsvSummary()['identity'])->toMatchArray(['different' => 1, 'linked' => 0]);
+})->with(['admin', 'tcgdex-price', 'tcgdex-thirdparty']);
+
+test('an identity write that violates uniqueness costs neither the run nor the fill', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    identityFixture();
+    identityFake();
+    CardTcgplayerLink::creating(fn () => throw new UniqueConstraintViolationException('pgsql', 'insert', [], new Exception));
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['new' => 0, 'linked' => 0, 'refused_reasons' => ['write-refused' => 1]])
+        ->and(Cache::get(SyncTcgcsvPricesJob::BUILD_CACHE_KEY))->not->toBeNull();
+});
+
+/** @return list<string> the content of every Discord message sent */
+function discordMessages(): array
+{
+    return Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com'))
+        ->map(fn (array $pair) => (string) $pair[0]['content'])->values()->all();
+}
+
+/** identityFake() with the product under a name, and a Discord webhook to catch. */
+function identityFakeNamed(string $name, string $build = '2026-10-08T20:05:57+0000'): void
+{
+    Http::swap(new Factory);
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response($build, 200),
+        'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'lowPrice' => 2.0, 'marketPrice' => 2.43, 'subTypeName' => 'Holofoil']]), 200),
+        'tcgcsv.com/tcgplayer/3/24451/products' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'name' => $name, 'extendedData' => [['name' => 'Number', 'value' => '055']]]]), 200),
+        'discord.com/*' => Http::response('', 204),
+    ]);
+}
+
+function identityOnWithDiscord(): Card
+{
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+
+    return identityFixture();
+}
+
+test('each new identity link is named in a Discord message with its product and price', function () {
+    identityOnWithDiscord();
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['linked' => 1, 'linked_prints' => ['mep-055 holofoil → 709969 Holofoil'], 'lost' => 0, 'lost_prints' => []])
+        ->and(discordMessages())->toHaveCount(1)
+        ->and(discordMessages()[0])->toContain('mep-055 holofoil', 'Treecko - 055', '709969', 'Holofoil', '$2.43');
+});
+
+test('an identity link the matcher no longer finds is reported as lost and kept', function () {
+    identityOnWithDiscord();
+    identityFakeNamed('Treecko - 055');
+    runTcgcsvSync();
+    $this->travel(1)->days();
+    identityFakeNamed('Grovyle - 055', '2026-10-09T20:05:57+0000');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['lost' => 1, 'lost_prints' => ['mep-055 holofoil (no-candidate)']])
+        ->and(discordMessages())->toHaveCount(1)
+        ->and(discordMessages()[0])->toContain('mep-055 holofoil (no-candidate)')
+        ->and(CardTcgplayerLink::count())->toBe(1);
+});
+
+test('a print the matcher finds another product for sends a Discord line', function () {
+    $card = identityOnWithDiscord();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 111, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'admin']);
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(discordMessages())->toHaveCount(1)
+        ->and(discordMessages()[0])->toContain('mep-055 holofoil → 709969 Holofoil');
+});
+
+test('nothing is called lost by a retry that re-fetched only some groups', function () {
+    $card = identityOnWithDiscord();
+    DB::table('set_tcgplayer_groups')->insert(['set_id' => $card->set_id, 'group_id' => 24452]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgcsv-identity']);
+    Cache::put('tcgcsv:group:24452', '2026-10-08T20:05:57+00:00');
+    identityFakeNamed('Grovyle - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['partial_retry' => true, 'lost' => 0]);
+});
+
+test('an identity link whose print turns out to be stamped is reported as lost and not confirmed', function () {
+    $card = identityOnWithDiscord();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgcsv-identity', 'verified_at' => now()->subWeek()]);
+    $card->update(['raw' => ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'stamp' => ['staff']]]]]);
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['lost' => 1, 'lost_prints' => ['mep-055 holofoil (stamped-unconfirmed)']])
+        ->and(CardTcgplayerLink::sole()->verified_at?->isToday())->toBeFalse();
+});
+
+test('an identity link whose print is no longer judged is reported as lost', function () {
+    $card = identityOnWithDiscord();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 709969, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'tcgcsv-identity']);
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['lost' => 1, 'lost_prints' => ['mep-055 normal (not-judged)']]);
+});
+
+test('each new identity link is logged as it is written', function () {
+    identityOnWithDiscord();
+    identityFakeNamed('Treecko - 055');
+    $log = tcgcsvLog();
+
+    runTcgcsvSync();
+
+    $log->shouldHaveReceived('info')->withArgs(fn (string $m, array $c) => $m === 'identity link made' && $c['card'] === 'mep-055' && $c['to'] === [709969, 'Holofoil']);
 });
