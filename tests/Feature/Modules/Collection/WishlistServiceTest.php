@@ -176,3 +176,14 @@ test('a want is not in the CSV export', function () {
 
     expect(stream_get_contents($out))->not->toContain('Card 116');
 });
+
+test('wants hidden because they are owned do not fill the list', function () {
+    $owned = wishlistCard('1');
+    foreach (range(1, WishlistService::MAX_ITEMS) as $n) {
+        WishlistItem::create(['user_id' => $this->member->id, 'card_id' => $owned->id, 'variant' => "holofoil:{$n}"]);
+        wishlistCopy($this->member, $owned, "holofoil:{$n}");
+    }
+
+    expect(wishlist()->isFull($this->member->id))->toBeFalse()
+        ->and(wishlist()->add($this->member->id, wishlistCard('2'), null))->toBe(WishlistAddResult::Added);
+});

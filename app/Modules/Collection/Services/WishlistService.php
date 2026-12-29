@@ -40,7 +40,7 @@ final class WishlistService
                     return WishlistAddResult::Exists;
                 }
 
-                if ($this->query($userId)->count() >= self::MAX_ITEMS) {
+                if ($this->isFull($userId)) {
                     return WishlistAddResult::Full;
                 }
 
@@ -55,6 +55,12 @@ final class WishlistService
 
             return WishlistAddResult::Exists;
         }
+    }
+
+    /** Counts the wants the member can see: an owned one is hidden, so it could never be removed to make room. */
+    public function isFull(int $userId): bool
+    {
+        return $this->stillWanted($userId, $this->query($userId)->get())->count() >= self::MAX_ITEMS;
     }
 
     public function remove(int $userId, int $itemId): bool
