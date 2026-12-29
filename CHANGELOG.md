@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- Upgraded Livewire to 4.4.14, which fixes a remote code execution flaw
+  reachable through its paginated pages (GHSA-cj62-77f8-5j8p).
+
 ## [2.4.0] - 2026-12-28
 
 ### Added
