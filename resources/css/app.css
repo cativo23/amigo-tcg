@@ -918,7 +918,7 @@ body::before {
 .nw-setcard .value .v { font-family: 'Martian Mono', ui-monospace, monospace; font-variation-settings: 'wdth' 87.5, 'wght' 700; font-size: 16px; letter-spacing: -.04em; white-space: nowrap; }
 
 .nw-bar { height: 5px; border-radius: 999px; background: var(--hair); overflow: hidden; }
-.nw-bar i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width 700ms var(--ease); }
+.nw-bar i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: transform 700ms var(--ease); }
 .nw-bar.signal i { background: var(--signal); }
 
 .autosave-tag {

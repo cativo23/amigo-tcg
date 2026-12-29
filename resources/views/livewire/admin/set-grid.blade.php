@@ -26,7 +26,7 @@
                 <div class="v">{{ max(0, $totalCount - $ownedCount) }}</div>
             </div>
         </div>
-        <div class="nw-bar mt-3" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $totalCount }}" aria-valuenow="{{ $ownedCount }}" aria-label="{{ $pct }}% of the set collected"><i style="width: {{ $pct }}%"></i></div>
+        <div class="nw-bar mt-3" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $totalCount }}" aria-valuenow="{{ $ownedCount }}" aria-label="{{ $pct }}% of the set collected"><i style="transform: translateX({{ $pct - 100 }}%)"></i></div>
     </section>
 
     <livewire:admin.set-import-banner :set-tcgdex-id="$set->tcgdex_id" />

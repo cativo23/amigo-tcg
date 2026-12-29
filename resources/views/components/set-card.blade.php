@@ -19,7 +19,7 @@
         <div class="series">{{ $set->series ?: 'Pokémon TCG' }} · {{ Str::upper($set->tcgdex_id) }}@if ($set->released_on) · {{ $set->released_on->format('Y') }}@endif</div>
         <div class="progress">
             <div class="row"><span>Completed</span><span class="n">{{ $owned }} / {{ $total }}</span></div>
-            <div class="nw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $owned }}" aria-label="{{ $pct }}% of {{ $set->name }} collected"><i style="width: {{ $pct }}%"></i></div>
+            <div class="nw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $owned }}" aria-label="{{ $pct }}% of {{ $set->name }} collected"><i style="transform: translateX({{ $pct - 100 }}%)"></i></div>
         </div>
         @isset($value)
             <div class="value">
