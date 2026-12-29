@@ -246,6 +246,11 @@ Each waits on a trigger; none is a session until it fires.
 - **Rename the product-id signals**: the
   Cardmarket product ids in `cards.raw` that tell prints apart — whenever;
   nothing depends on it.
+- **A limit on the Livewire update endpoint** — one anonymous request can
+  batch up to 200 components (Livewire's default), and the collection, set and
+  public wishlist pages all render on it, unthrottled. Lower
+  `livewire.payload.max_components` and throttle the route if production shows
+  it being abused.
 - **Wishlist alerts by email** — its own spec.
 - **Automatic links for stamped prints** (Prize Pack group 22880 by name
   and number) — postponed by the owner; `catalog:link-tcgplayer` covers it

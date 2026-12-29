@@ -295,10 +295,21 @@ final class Wishlist extends Component
         $this->dispatch('target-saved');
     }
 
+    /**
+     * Publishing needs a wishlist. Taking a list back needs only being its
+     * owner, so losing that right never leaves it published for good.
+     */
     public function setPublic(bool $public): void
     {
-        $this->guard();
+        if ($public || ! $this->isOwnerViewing()) {
+            $this->guard();
+        }
+
         $this->targetUser->forceFill(['wishlist_is_public' => $public])->save();
+
+        if (! $public && ! $this->canKeepWishlist()) {
+            $this->redirectRoute('gallery.index', ['username' => $this->targetUser->username]);
+        }
     }
 
     public function render(WishlistService $wishlist): View
@@ -307,6 +318,7 @@ final class Wishlist extends Component
         $public = $this->guardView();
         $owner = $this->canKeepWishlist();
         $wants = $public === null || $owner ? $wishlist->visible($this->targetUser->id) : $public->wants();
+        $published = PublicWishlist::for($this->targetUser) !== null;
         $resolver = new CardPriceResolver;
 
         // One read for every wanted card, whatever the filter shows.
@@ -342,6 +354,8 @@ final class Wishlist extends Component
             // Told apart so an all-found list does not read as one never started.
             'hasHidden' => $owner && $entries->isEmpty() && WishlistItem::query()->where('user_id', $this->targetUser->id)->exists(),
             'owner' => $owner,
+            'published' => $published,
+            'canShare' => $owner || ($published && $this->isOwnerViewing()),
             'heading' => $owner ? 'Wishlist' : $this->collectorName().'’s wishlist',
         ])->layoutData([
             'title' => $owner ? 'Wishlist' : $this->collectorName().'’s wishlist',

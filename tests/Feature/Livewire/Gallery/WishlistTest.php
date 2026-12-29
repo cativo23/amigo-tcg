@@ -502,3 +502,23 @@ test('a visitor\'s page reads price rows through the deciding query only', funct
 
     expect($read->stray)->toBe([])->and($read->deciding)->toHaveCount(1);
 });
+
+test('an owner who can no longer keep a wishlist can still make a published one private', function () {
+    $owner = publish(wishOwner(['email_verified_at' => null]));
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->assertSee('Make private')->assertDontSee('Add a card')
+        ->call('setPublic', false)->assertRedirect(route('gallery.index', ['username' => 'carlos']));
+
+    expect($owner->fresh()->wishlist_is_public)->toBeFalse();
+});
+
+test('a target keeps every cent, up to both limits', function (string $input, int $minor) {
+    $owner = wishOwner();
+    $id = want($owner, wishCard('1'))->id;
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->call('editTarget', $id)->set('targetInput', $input)->call('saveTarget')->assertHasNoErrors();
+
+    expect(WishlistItem::query()->sole()->target_minor)->toBe($minor);
+})->with([['0.29', 29], ['0.01', 1], ['1000000', 100000000]]);

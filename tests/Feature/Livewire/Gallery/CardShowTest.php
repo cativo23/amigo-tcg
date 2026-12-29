@@ -1552,3 +1552,19 @@ test('a visitor can open the card page of a card on a published wishlist, and no
     $this->get('/carlos/sv1/2')->assertNotFound();
     $this->get('/carlos/sv1/3')->assertNotFound();
 });
+
+test('an open card page stops answering once the wishlist that opened it is closed', function (Closure $close) {
+    $owner = User::factory()->create(['username' => 'carlos']);
+    $owner->forceFill(['wishlist_is_public' => true])->save();
+    $set = Set::create(['tcgdex_id' => 'sv1', 'name' => 'Scarlet Base']);
+    $card = Card::create(['tcgdex_id' => 'sv1-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Sprigatito']);
+    WishlistItem::create(['user_id' => $owner->id, 'card_id' => $card->id]);
+    $page = Livewire::test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'sv1', 'localId' => '1']);
+
+    $close($owner);
+
+    $page->call('selectRange', '1m')->assertNotFound();
+})->with([
+    'made private' => [fn (User $u) => $u->forceFill(['wishlist_is_public' => false])->save()],
+    'suspended' => [fn (User $u) => $u->forceFill(['suspended_at' => now()])->save()],
+]);

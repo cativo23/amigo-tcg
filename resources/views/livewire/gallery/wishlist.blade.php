@@ -17,8 +17,7 @@
                 <p class="col-note">Approx. TCGplayer market prices.</p>
             @endif
         @endif
-        @if ($owner)
-            @php $published = $targetUser->wishlist_is_public; @endphp
+        @if ($canShare)
             <div class="wl-share">
                 <p role="status">{{ $published ? 'Anyone with the link can see this list. Your targets stay private.' : 'Only you can see this list.' }}</p>
                 <button type="button" class="wl-btn" wire:click="setPublic({{ $published ? 'false' : 'true' }})">{{ $published ? 'Make private' : 'Make public' }}</button>
@@ -81,7 +80,7 @@
                                     @if ($entry['target'] !== null)
                                         <span>Target <b class="col-mono">{{ Money::format($entry['target']) }}</b></span>
                                     @endif
-                                    <button type="button" class="wl-remove" x-data x-on:click="$wire.editTarget({{ $entry['id'] }}).then(() => document.getElementById('wl-target').showModal())" aria-label="{{ $entry['target'] === null ? 'Set target' : 'Edit target' }} for {{ $entry['card']->name }}">{{ $entry['target'] === null ? 'Set target' : 'Edit' }}</button>
+                                    <button type="button" class="wl-remove" x-data x-on:click="$wire.editTarget({{ $entry['id'] }}).then(() => $wire.targetWantId && document.getElementById('wl-target').showModal())" aria-label="{{ $entry['target'] === null ? 'Set target' : 'Edit target' }} for {{ $entry['card']->name }}">{{ $entry['target'] === null ? 'Set target' : 'Edit' }}</button>
                                 </span>
                             @endif
                             <span class="wl-foot">

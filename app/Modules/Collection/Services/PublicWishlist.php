@@ -32,7 +32,8 @@ final class PublicWishlist
      */
     public function wants(): EloquentCollection
     {
-        return $this->stillWanted($this->query()->with('card.set')->orderByDesc('created_at')->orderByDesc('id')->get());
+        // The cards are loaded for the survivors only: a stranger's request never reads hidden ones.
+        return $this->stillWanted($this->query()->orderByDesc('created_at')->orderByDesc('id')->get())->load('card.set');
     }
 
     public function shows(int $cardId): bool

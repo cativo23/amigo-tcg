@@ -97,15 +97,36 @@ final class CardShow extends Component
 
         $card = $set?->cards()->where('local_id', $localId)->first();
 
-        // A wanted card also opens: for its owner, and for anyone once the wishlist is published.
-        // Every refusal is the same 404.
-        $this->setLinked = $set !== null && $this->publicCollection()->ownsSet($set);
-
-        if ($set === null || $card === null || ! ($this->setLinked || $this->isWanted($card))) {
+        if ($set === null || $card === null) {
             throw new NotFoundHttpException;
         }
 
+        $this->authorizeCard($set, $card);
         $this->card = $card;
+    }
+
+    /** A Livewire update does not rerun mount, and what opened the page may be gone by then. */
+    public function hydrate(): void
+    {
+        if ($this->targetUser->isSuspended()) {
+            throw new NotFoundHttpException;
+        }
+
+        $this->authorizeCard($this->card->set()->firstOrFail(), $this->card);
+    }
+
+    /**
+     * The card opens when the collector shows its set, or wants it and the
+     * viewer may see that: the owner, or anyone once the wishlist is published.
+     * Every refusal is the same 404.
+     */
+    private function authorizeCard(Set $set, Card $card): void
+    {
+        $this->setLinked = $this->publicCollection()->ownsSet($set);
+
+        if (! $this->setLinked && ! $this->isWanted($card)) {
+            throw new NotFoundHttpException;
+        }
     }
 
     private function isWanted(Card $card): bool
