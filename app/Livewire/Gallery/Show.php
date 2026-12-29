@@ -86,16 +86,16 @@ final class Show extends Component
         $userId = $this->targetUser->id;
         $this->wantNotice = '';
 
-        $key = "wishlist-add:{$userId}";
-        if (RateLimiter::tooManyAttempts($key, Wishlist::ADD_LIMIT_PER_MINUTE)) {
-            $this->wantNotice = Wishlist::TOO_MANY;
+        // Taking a want back is never limited: only adding can grow anything.
+        if (isset($wishlist->wantedAmong($userId, [$card->id])[$card->id])) {
+            $wishlist->removeCard($userId, $card->id);
 
             return;
         }
-        RateLimiter::hit($key, 60);
 
-        if (isset($wishlist->wantedAmong($userId, [$card->id])[$card->id])) {
-            $wishlist->removeCard($userId, $card->id);
+        // Counted and checked in one step, so parallel requests cannot all pass.
+        if (RateLimiter::hit("wishlist-add:{$userId}", 60) > Wishlist::ADD_LIMIT_PER_MINUTE) {
+            $this->wantNotice = Wishlist::TOO_MANY;
 
             return;
         }

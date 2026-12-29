@@ -47,6 +47,10 @@
                         <p>Add the cards you're looking for, from a set's missing pockets or by searching here. Only you can see this list.</p>
                     @endif
                 </div>
+            @elseif ($entries->isEmpty())
+                <div class="col-empty">
+                    <h2 class="col-empty-t">No cards match that name.</h2>
+                </div>
             @else
                 <ol class="col-grid">
                     @foreach ($entries as $entry)
@@ -98,6 +102,9 @@
                     </li>
                 @endforeach
             </ul>
+            @if ($hasMoreResults)
+                <button type="button" class="wl-btn" wire:click="loadMore">Load more</button>
+            @endif
         @endif
 
         @if ($pickedCardId !== null)

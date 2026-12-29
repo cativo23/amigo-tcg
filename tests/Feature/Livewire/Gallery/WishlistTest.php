@@ -260,12 +260,12 @@ test('removing a want drops it and its price from the total', function () {
         ->call('remove', $gone->id)->assertDontSee('Card 1')->assertSee('$10.00');
 });
 
-test('another member’s want cannot be removed', function () {
+test('removing another member’s want does nothing', function () {
     $owner = wishOwner();
     $theirs = want(User::factory()->create(), wishCard());
 
     Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
-        ->call('remove', $theirs->id)->assertStatus(404);
+        ->call('remove', $theirs->id)->assertOk();
 
     expect(WishlistItem::withoutGlobalScopes()->count())->toBe(1);
 });
@@ -286,4 +286,83 @@ test('a full list renders every want', function () {
     $html = $this->actingAs($owner)->get('/carlos/wishlist')->assertOk()->getContent();
 
     expect(substr_count($html, 'class="wl-remove"'))->toBe(500);
+});
+
+/** A catalogue that lists one card it can sync, `me05-9`. */
+function fakeNewCard(): void
+{
+    wishCard('1');
+    $provider = Mockery::mock(CardCatalogProvider::class);
+    $provider->shouldReceive('searchCardsByName')->andReturn([new CardSummaryData('me05-9', 'me05', '9', 'Card 9', null)]);
+    $provider->shouldNotReceive('findCard');
+    app()->instance(CardCatalogProvider::class, $provider);
+}
+
+test('new cards are brought into the catalogue at most a set number of times a day', function () {
+    $owner = wishOwner();
+    fakeNewCard();
+    foreach (range(1, Wishlist::SYNC_LIMIT_PER_DAY) as $i) {
+        RateLimiter::hit("wishlist-sync:{$owner->id}", 86400);
+    }
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->set('cardSearch', 'Card')->call('runSearch')->call('pick', 'me05-9')
+        ->assertSet('pickedCardId', null)->assertSee('Could not add this card right now.');
+});
+
+test('a full list brings no new card into the catalogue', function () {
+    $owner = wishOwner();
+    fakeNewCard();
+    foreach (range(1, 500) as $n) {
+        want($owner, wishCard('1'), "holofoil:{$n}");
+    }
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->set('cardSearch', 'Card')->call('runSearch')->call('pick', 'me05-9')
+        ->assertSet('pickedCardId', null)->assertSee('Your wishlist is full');
+});
+
+test('more results load page by page', function () {
+    $owner = wishOwner();
+    $page = fn (int $from, int $count) => array_map(fn (int $n) => new CardSummaryData("me05-{$n}", 'me05', (string) $n, "Card {$n}", null), range($from, $from + $count - 1));
+    $provider = Mockery::mock(CardCatalogProvider::class);
+    $provider->shouldReceive('searchCardsByName')->with('Card', null)->andReturn($page(1, 24));
+    $provider->shouldReceive('searchCardsByName')->with('Card', null, 2)->once()->andReturn($page(25, 3));
+    $this->app->instance(CardCatalogProvider::class, $provider);
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->set('cardSearch', 'Card')->call('runSearch')->assertSee('Load more')
+        ->set('cardSearch', 'typed but not searched')->call('loadMore')
+        ->assertCount('results', 27)->assertDontSee('Load more')
+        ->call('loadMore')->assertCount('results', 27);
+});
+
+test('removing clears what the dialog last said', function () {
+    $owner = wishOwner();
+    $card = wishCard('1', 500);
+    fakeSearch([$card]);
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->set('cardSearch', 'Card')->call('runSearch')->call('pick', 'me05-1')->call('addWant')
+        ->call('remove', WishlistItem::withoutGlobalScopes()->sole()->id)
+        ->assertSet('notice', '')->assertSet('pickedCardId', null);
+});
+
+test('a filter that matches nothing says so, and does not outlive the list', function () {
+    $owner = wishOwner();
+    $item = want($owner, wishCard('1'));
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->set('search', 'zzz')->assertSee('No cards match that name.')
+        ->call('remove', $item->id)->assertSet('search', '');
+});
+
+test('the list is not shown again once the viewer stops having a wishlist', function () {
+    $owner = wishOwner();
+    want($owner, wishCard('1'));
+    $page = Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos']);
+
+    $owner->forceFill(['email_verified_at' => null])->save();
+
+    $page->set('search', 'Card')->assertStatus(404);
 });

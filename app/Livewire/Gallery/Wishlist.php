@@ -40,6 +40,14 @@ final class Wishlist extends Component
 
     public const SEARCH_LIMIT_PER_MINUTE = 30;
 
+    /** Cards one member may bring into the shared catalogue in a day; each one joins the nightly price refresh. */
+    public const SYNC_LIMIT_PER_DAY = 100;
+
+    /** The catalogue provider's page size: a full page means there may be another. */
+    private const RESULTS_PER_PAGE = 24;
+
+    private const MAX_RESULTS = self::RESULTS_PER_PAGE * 10;
+
     public const FULL = 'Your wishlist is full (500 cards). Remove one to add another.';
 
     public const TOO_MANY = 'Too many cards added in a minute. Wait a moment, then try again.';
@@ -77,6 +85,16 @@ final class Wishlist extends Component
 
     public bool $searched = false;
 
+    /** The name behind the listed results, so later pages match them whatever the box says now. */
+    #[Locked]
+    public string $resultsQuery = '';
+
+    #[Locked]
+    public int $resultsPage = 1;
+
+    #[Locked]
+    public bool $hasMoreResults = false;
+
     public string $notice = '';
 
     public function mount(string $username): void
@@ -88,7 +106,7 @@ final class Wishlist extends Component
     public function runSearch(CardCatalogProvider $provider): void
     {
         $this->guard();
-        $this->reset('results', 'resultSetNames', 'pickedCardId', 'pickedTcgdexId', 'printOptions', 'variant', 'searched', 'notice');
+        $this->reset('results', 'resultSetNames', 'pickedCardId', 'pickedTcgdexId', 'printOptions', 'variant', 'searched', 'notice', 'resultsQuery', 'resultsPage', 'hasMoreResults');
 
         $query = trim($this->cardSearch);
 
@@ -112,12 +130,44 @@ final class Wishlist extends Component
         }
 
         $this->searched = true;
-        $this->resultSetNames = Set::whereIn('tcgdex_id', array_map(fn (CardSummaryData $r) => $r->setTcgdexId, $this->results))
-            ->pluck('name', 'tcgdex_id')->all();
+        $this->resultsQuery = $query;
+        $this->hasMoreResults = count($this->results) >= self::RESULTS_PER_PAGE;
+        $this->resultSetNames = self::setNamesFor($this->results);
+    }
+
+    public function loadMore(CardCatalogProvider $provider): void
+    {
+        $this->guard();
+
+        if (! $this->hasMoreResults) {
+            return;
+        }
+
+        $this->notice = '';
+
+        if (! $this->attempt('search', self::SEARCH_LIMIT_PER_MINUTE)) {
+            $this->notice = self::SEARCH_FAILED;
+
+            return;
+        }
+
+        try {
+            $page = $provider->searchCardsByName($this->resultsQuery, null, $this->resultsPage + 1);
+        } catch (Throwable $e) {
+            report($e);
+            $this->notice = self::SEARCH_FAILED;
+
+            return;
+        }
+
+        $this->resultsPage++;
+        $this->results = [...$this->results, ...$page];
+        $this->resultSetNames = [...$this->resultSetNames, ...self::setNamesFor($page)];
+        $this->hasMoreResults = count($page) >= self::RESULTS_PER_PAGE && count($this->results) < self::MAX_RESULTS;
     }
 
     /** Only a listed result can be picked; one the catalogue does not hold yet is synced here. */
-    public function pick(string $tcgdexId, CatalogSyncService $sync): void
+    public function pick(string $tcgdexId, CatalogSyncService $sync, WishlistService $wishlist): void
     {
         $this->guard();
         $this->reset('pickedCardId', 'pickedTcgdexId', 'printOptions', 'variant', 'notice');
@@ -129,8 +179,14 @@ final class Wishlist extends Component
         $card = Card::where('tcgdex_id', $tcgdexId)->first();
 
         if ($card === null) {
-            if (! $this->attempt('add', self::ADD_LIMIT_PER_MINUTE)) {
-                $this->notice = self::TOO_MANY;
+            if ($wishlist->isFull($this->targetUser->id)) {
+                $this->notice = self::FULL;
+
+                return;
+            }
+
+            if (! $this->attempt('sync', self::SYNC_LIMIT_PER_DAY, 86400)) {
+                $this->notice = self::ADD_FAILED;
 
                 return;
             }
@@ -179,11 +235,15 @@ final class Wishlist extends Component
     {
         $this->guard();
 
-        abort_unless($wishlist->remove($this->targetUser->id, $itemId), 404);
+        // An id that is gone, or never this member's, matches nothing: the list just redraws.
+        $wishlist->remove($this->targetUser->id, $itemId);
+        $this->reset('pickedCardId', 'pickedTcgdexId', 'printOptions', 'variant', 'notice');
     }
 
     public function render(WishlistService $wishlist): View
     {
+        // A filter keystroke updates the page without calling any action.
+        $this->guard();
         $wants = $wishlist->visible($this->targetUser->id);
         $resolver = new CardPriceResolver;
 
@@ -202,6 +262,11 @@ final class Wishlist extends Component
             ];
         });
         $prices = $entries->map(fn (array $e) => $e['snapshot']?->market_minor)->filter(fn (?int $minor) => $minor !== null);
+        // With nothing left to filter the box is gone, and its text must not filter what is added next.
+        if ($entries->isEmpty()) {
+            $this->search = '';
+        }
+
         $query = Str::lower(trim($this->search));
 
         return view('livewire.gallery.wishlist', [
@@ -224,17 +289,20 @@ final class Wishlist extends Component
         }
     }
 
-    private function attempt(string $what, int $perMinute): bool
+    /** Counted and checked in one step, so parallel requests cannot all pass. */
+    private function attempt(string $what, int $limit, int $seconds = 60): bool
     {
-        $key = "wishlist-{$what}:{$this->targetUser->id}";
+        return RateLimiter::hit("wishlist-{$what}:{$this->targetUser->id}", $seconds) <= $limit;
+    }
 
-        if (RateLimiter::tooManyAttempts($key, $perMinute)) {
-            return false;
-        }
-
-        RateLimiter::hit($key, 60);
-
-        return true;
+    /**
+     * @param  array<int, CardSummaryData>  $cards
+     * @return array<string, string>
+     */
+    private static function setNamesFor(array $cards): array
+    {
+        return Set::whereIn('tcgdex_id', array_map(fn (CardSummaryData $r) => $r->setTcgdexId, $cards))
+            ->pluck('name', 'tcgdex_id')->all();
     }
 
     /** @return list<string> */

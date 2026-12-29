@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Livewire\Gallery\Show;
+use App\Livewire\Gallery\Wishlist;
 use App\Models\User;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
@@ -17,6 +18,7 @@ use App\Modules\Collection\Services\PublicCollection;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\PriceRowReads;
@@ -972,4 +974,19 @@ test('a card owned only privately says so instead of being wanted', function () 
     Livewire::actingAs($user)->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])
         ->set('showMissing', true)->call('toggleWant', $missing->id)
         ->assertSee('You already have this card.')->assertDontSee('Wanted ✓');
+});
+
+test('wanting is rate limited and un-wanting never is', function () {
+    [$user, , $missing] = setWithOneMissing();
+    foreach (range(1, Wishlist::ADD_LIMIT_PER_MINUTE) as $i) {
+        RateLimiter::hit("wishlist-add:{$user->id}", 60);
+    }
+    $page = Livewire::actingAs($user)->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])->set('showMissing', true);
+
+    $page->call('toggleWant', $missing->id)->assertSee('Too many cards added in a minute.');
+    expect(WishlistItem::withoutGlobalScopes()->count())->toBe(0);
+
+    WishlistItem::create(['user_id' => $user->id, 'card_id' => $missing->id]);
+    $page->call('toggleWant', $missing->id);
+    expect(WishlistItem::withoutGlobalScopes()->count())->toBe(0);
 });
