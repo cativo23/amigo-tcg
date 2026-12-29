@@ -110,6 +110,12 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
 
     private const PLAUSIBLE_MOVE_MINOR = 200;
 
+    /**
+     * Link methods whose first price is taken with nothing to check it
+     * against. Named one by one, so a method not listed here is held.
+     */
+    private const TRUSTED_ON_FIRST_PRICE = ['tcgdex-price', CardTcgplayerLink::IDENTITY, 'admin'];
+
     /** Marks a print whose gap price was held back, keyed by "card_id|variant". */
     private const HELD_CACHE_PREFIX = 'tcgcsv:held:';
 
@@ -670,7 +676,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
     {
         $vouched = $link->method === 'admin' || $this->identityVerified($link);
 
-        if (! $vouched && $lastTcgcsvAny === null && $lastTcgdex === null && (CardTcgplayerLink::TRUST[$link->method] ?? 0) < CardTcgplayerLink::TRUST['tcgdex-price']) {
+        if (! $vouched && $lastTcgcsvAny === null && $lastTcgdex === null && ! in_array($link->method, self::TRUSTED_ON_FIRST_PRICE, true)) {
             return 'unverified';
         }
 

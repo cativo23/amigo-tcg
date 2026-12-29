@@ -1623,3 +1623,43 @@ test('a product another card holds is counted apart and sends one Discord line',
     expect(Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com')))->toHaveCount(1);
     Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], $line));
 });
+
+/** gapFixture() with its link made by the identity matcher instead of an admin. */
+function identityGapFixture(): Card
+{
+    $card = gapFixture();
+    CardTcgplayerLink::where('card_id', $card->id)->update(['method' => 'tcgcsv-identity', 'verified_at' => now()]);
+
+    return $card;
+}
+
+test('an identity link\'s first price is written with no older price to check it against', function () {
+    config(['tcgcsv.mode' => 'fill']);
+    identityGapFixture();
+    gapFake();
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['gaps_filled' => 1, 'gaps_unverified' => 0]);
+});
+
+test('an identity link\'s price far from its last tcgcsv price is held', function (int $daysAgo, float $market) {
+    config(['tcgcsv.mode' => 'fill']);
+    $card = identityGapFixture();
+    earlierTcgcsvRow($card, 10000, $daysAgo);
+    gapFake([['productId' => 659941, 'lowPrice' => $market, 'marketPrice' => $market, 'subTypeName' => 'Holofoil']]);
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['gaps_filled' => 0, 'gaps_implausible_count' => 1]);
+})->with([
+    'over 3x a recent price' => [1, 1000.0],
+    'over 15x an old price' => [10, 2000.0],
+]);
+
+// The method CHECK keeps such a link out of the table, so the rule is asked directly.
+test('a link of an unknown method stays unverified without price history', function () {
+    $verdict = new ReflectionMethod(SyncTcgcsvPricesJob::class, 'verdict');
+
+    expect($verdict->invoke(new SyncTcgcsvPricesJob, new CardTcgplayerLink(['method' => 'x', 'group_id' => 1]), 100, null, null, null))->toBe('unverified');
+});
