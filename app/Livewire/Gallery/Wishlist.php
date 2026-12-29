@@ -54,6 +54,8 @@ final class Wishlist extends Component
 
     private const ADD_FAILED = 'Could not add this card right now. Please try again.';
 
+    private const SYNC_LIMIT_REACHED = 'You’ve added the most new cards allowed for today. Cards already in the catalogue can still be added.';
+
     private const SEARCH_FAILED = 'Could not search right now. Please try again.';
 
     /** Filters the list by card name. */
@@ -186,7 +188,7 @@ final class Wishlist extends Component
             }
 
             if (! $this->attempt('sync', self::SYNC_LIMIT_PER_DAY, 86400)) {
-                $this->notice = self::ADD_FAILED;
+                $this->notice = self::SYNC_LIMIT_REACHED;
 
                 return;
             }
@@ -237,6 +239,13 @@ final class Wishlist extends Component
 
         // An id that is gone, or never this member's, matches nothing: the list just redraws.
         $wishlist->remove($this->targetUser->id, $itemId);
+        $this->resetDialog();
+    }
+
+    /** Drops what the add dialog last did; the search and its results stay. */
+    public function resetDialog(): void
+    {
+        $this->guard();
         $this->reset('pickedCardId', 'pickedTcgdexId', 'printOptions', 'variant', 'notice');
     }
 

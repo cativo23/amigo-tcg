@@ -76,7 +76,7 @@
     </section>
 
     {{-- x-ui.dialog's own close script is the deck pages'; here Alpine closes on its × and on the backdrop. --}}
-    <x-ui.dialog id="wl-add" title="Add a card" x-data x-on:click="if ($event.target === $el || $event.target.closest('[data-dialog-close]')) $el.close()" wire:ignore.self>
+    <x-ui.dialog id="wl-add" title="Add a card" x-data x-on:close="$wire.resetDialog()" x-on:click="if ($event.target === $el || $event.target.closest('[data-dialog-close]')) $el.close()" wire:ignore.self>
         <form wire:submit="runSearch" class="wl-search">
             <label class="ui-field">
                 <span class="ui-field__label">Search by card name</span>

@@ -307,7 +307,7 @@ test('new cards are brought into the catalogue at most a set number of times a d
 
     Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
         ->set('cardSearch', 'Card')->call('runSearch')->call('pick', 'me05-9')
-        ->assertSet('pickedCardId', null)->assertSee('Could not add this card right now.');
+        ->assertSet('pickedCardId', null)->assertSee('You’ve added the most new cards allowed for today.');
 });
 
 test('a full list brings no new card into the catalogue', function () {
@@ -365,4 +365,16 @@ test('the list is not shown again once the viewer stops having a wishlist', func
     $owner->forceFill(['email_verified_at' => null])->save();
 
     $page->set('search', 'Card')->assertStatus(404);
+});
+
+test('closing the dialog forgets what it last said', function () {
+    $owner = wishOwner();
+    $card = wishCard('1', 500);
+    fakeSearch([$card]);
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->assertSeeHtml('x-on:close="$wire.resetDialog()"')
+        ->set('cardSearch', 'Card')->call('runSearch')->call('pick', 'me05-1')->call('addWant')
+        ->call('resetDialog')
+        ->assertSet('notice', '')->assertSet('pickedCardId', null)->assertCount('results', 1);
 });

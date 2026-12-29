@@ -24,6 +24,9 @@ final class WishlistService
 {
     public const MAX_ITEMS = 500;
 
+    /** Rows kept, the hidden ones included: owned wants free a place on the list, not unlimited storage. */
+    public const MAX_STORED = 2000;
+
     public function add(int $userId, Card $card, ?string $variant): WishlistAddResult
     {
         try {
@@ -40,7 +43,7 @@ final class WishlistService
                     return WishlistAddResult::Exists;
                 }
 
-                if ($this->isFull($userId)) {
+                if ($this->isFull($userId) || $this->query($userId)->count() >= self::MAX_STORED) {
                     return WishlistAddResult::Full;
                 }
 

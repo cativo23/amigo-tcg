@@ -187,3 +187,13 @@ test('wants hidden because they are owned do not fill the list', function () {
     expect(wishlist()->isFull($this->member->id))->toBeFalse()
         ->and(wishlist()->add($this->member->id, wishlistCard('2'), null))->toBe(WishlistAddResult::Added);
 });
+
+test('hidden wants cannot pile up without end', function () {
+    $owned = wishlistCard('1');
+    foreach (range(1, WishlistService::MAX_STORED) as $n) {
+        WishlistItem::create(['user_id' => $this->member->id, 'card_id' => $owned->id, 'variant' => "holofoil:{$n}"]);
+        wishlistCopy($this->member, $owned, "holofoil:{$n}");
+    }
+
+    expect(wishlist()->add($this->member->id, wishlistCard('2'), null))->toBe(WishlistAddResult::Full);
+});
