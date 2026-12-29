@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-29
+
 ### Added
 
 - Wishlist: a private list of the cards you are looking for, at
