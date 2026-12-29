@@ -194,8 +194,10 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
         $skipped = 0;
         $identityOutcomes = [];
         $linked = [];
+        $lost = [];
+        $identityCards = CardTcgplayerLink::where('method', CardTcgplayerLink::IDENTITY)->distinct()->pluck('card_id')->flip();
         $setIds = DB::table('set_tcgplayer_groups')->distinct()->pluck('set_id');
-        Card::whereIn('set_id', $setIds)->chunkById(200, function ($cards) use ($discovery, $matcher, $identityMode, $writesIdentity, $prices, $identities, &$skipped, &$identityOutcomes, &$linked) {
+        Card::whereIn('set_id', $setIds)->chunkById(200, function ($cards) use ($discovery, $matcher, $identityMode, $writesIdentity, $prices, $identities, $partialRetry, $identityCards, &$skipped, &$identityOutcomes, &$linked, &$lost) {
             foreach ($cards as $card) {
                 $skipped += $discovery->discover($card, $prices, $identities);
 
@@ -208,6 +210,9 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
                             $identityOutcomes[] = $outcome;
                             if ($writesIdentity && $outcome->status === IdentityOutcome::NEW) {
                                 $linked[] = $outcome;
+                            }
+                            if (! $partialRetry && isset($identityCards[$card->id]) && $this->losesIdentityLink($card, $outcome)) {
+                                $lost[] = $outcome;
                             }
                         }
                     } catch (Throwable $e) {
@@ -251,7 +256,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             'gaps_unverified' => count($unverified),
             'gaps_unverified_prints' => $this->outlierLabels(array_slice($unverified, 0, 10)),
             'gaps_accepted_after_hold' => $this->outlierLabels(array_slice($acceptedAfterHold, 0, 10)),
-            ...($identityMode !== 'off' ? ['identity' => $this->identitySummary($identityOutcomes, $partialRetry, $writesIdentity, $linked)] : []),
+            ...($identityMode !== 'off' ? ['identity' => $this->identitySummary($identityOutcomes, $partialRetry, $writesIdentity, $linked, $lost)] : []),
             // memory_end_mb is what Horizon's per-worker 'memory' check reads
             // after the job (config/horizon.php). PHP's allocator keeps freed
             // memory, so it stays near the run's peak.
@@ -266,6 +271,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
         if ($summary['identity_disagreements'] > 0) {
             app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgdex names another product for {$summary['identity_disagreements']} identity link(s), which were kept — check them: ".implode(', ', $summary['identity_disagreements_prints']));
         }
+        $this->alertIdentity($summary['identity'] ?? null, $linked, $prices);
         if ($implausibleCount > 0) {
             app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv held back {$implausibleCount} implausible TCGplayer price(s) — check their links: ".implode(', ', $summary['gaps_implausible']));
         }
@@ -337,6 +343,51 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
         return $reason === null ? $outcome : new IdentityOutcome($card->tcgdex_id, $outcome->variant, IdentityOutcome::REFUSED, $reason);
     }
 
+    /** Whether this outcome means an identity link of the print no longer matches. */
+    private function losesIdentityLink(Card $card, IdentityOutcome $outcome): bool
+    {
+        $mismatch = $outcome->status === IdentityOutcome::DIFFERENT
+            || ($outcome->status === IdentityOutcome::REFUSED && ! in_array($outcome->reason, ['group-without-identities', 'matcher-error'], true));
+
+        return $mismatch && CardTcgplayerLink::where('card_id', $card->id)->where('variant', $outcome->variant)
+            ->where('method', CardTcgplayerLink::IDENTITY)->exists();
+    }
+
+    /**
+     * Discord lines for what the matcher did that a person should look at:
+     * every link it made (a first price has no older one to bound it), a print
+     * it would give another product, and a link it no longer finds.
+     *
+     * @param  array<string, mixed>|null  $summary  the run summary's identity block
+     * @param  list<IdentityOutcome>  $linked
+     * @param  array<int, array<int, array<string, TcgcsvPriceRow>>>  $prices
+     */
+    private function alertIdentity(?array $summary, array $linked, array $prices): void
+    {
+        if ($summary === null) {
+            return;
+        }
+
+        $brand = config('brand.name');
+        $lines = array_map(function (IdentityOutcome $o) use ($prices) {
+            $market = $prices[$o->groupId][$o->productId][$o->subType]->marketMinor ?? null;
+            $price = $market === null ? 'no market price' : '$'.number_format($market / 100, 2);
+
+            return "{$o->cardId} {$o->variant} → {$o->evidence['name']} (#{$o->productId}) {$o->subType}, {$price}";
+        }, $linked);
+
+        // Ten to a message keeps each within Discord's length limit.
+        foreach (array_chunk($lines, 10) as $chunk) {
+            app(DiscordAlerter::class)->send("ℹ️ {$brand}: tcgcsv linked by identity — check them:\n".implode("\n", $chunk));
+        }
+        if ($summary['different'] > 0) {
+            app(DiscordAlerter::class)->send("⚠️ {$brand}: the identity matcher finds another product for {$summary['different']} linked print(s): ".implode(', ', $summary['different_prints']));
+        }
+        if ($summary['lost'] > 0) {
+            app(DiscordAlerter::class)->send("⚠️ {$brand}: the identity matcher no longer finds {$summary['lost']} of its link(s), which were kept: ".implode(', ', $summary['lost_prints']));
+        }
+    }
+
     /**
      * What the identity matcher concluded over the run: how many prints agree
      * with their link, would get a different product, or would get a new link,
@@ -347,9 +398,10 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      *
      * @param  list<IdentityOutcome>  $outcomes
      * @param  list<IdentityOutcome>  $linked  the new matches stored this run
+     * @param  list<IdentityOutcome>  $lost  outcomes of identity links that no longer match
      * @return array<string, mixed>
      */
-    private function identitySummary(array $outcomes, bool $partialRetry, bool $writes, array $linked): array
+    private function identitySummary(array $outcomes, bool $partialRetry, bool $writes, array $linked, array $lost): array
     {
         $named = fn (string $status) => array_values(array_filter($outcomes, fn (IdentityOutcome $o) => $o->status === $status));
         $labels = fn (array $list) => array_map(fn (IdentityOutcome $o) => $o->label(), array_slice($list, 0, 10));
@@ -369,6 +421,8 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             'partial_retry' => $partialRetry,
             'linked' => count($linked),
             'linked_prints' => array_map($found, array_slice($linked, 0, 10)),
+            'lost' => count($lost),
+            'lost_prints' => $labels($lost),
             'agree' => count($named(IdentityOutcome::AGREE)),
             'different' => count($different),
             'new' => count($new),

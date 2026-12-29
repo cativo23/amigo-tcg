@@ -1747,3 +1747,78 @@ test('an identity write that violates uniqueness costs neither the run nor the f
     expect(lastTcgcsvSummary()['identity'])->toMatchArray(['new' => 0, 'linked' => 0, 'refused_reasons' => ['write-refused' => 1]])
         ->and(Cache::get(SyncTcgcsvPricesJob::BUILD_CACHE_KEY))->not->toBeNull();
 });
+
+/** @return list<string> the content of every Discord message sent */
+function discordMessages(): array
+{
+    return Http::recorded(fn ($request) => str_contains($request->url(), 'discord.com'))
+        ->map(fn (array $pair) => (string) $pair[0]['content'])->values()->all();
+}
+
+/** identityFake() with the product under a name, and a Discord webhook to catch. */
+function identityFakeNamed(string $name, string $build = '2026-10-08T20:05:57+0000'): void
+{
+    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response($build, 200),
+        'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'lowPrice' => 2.0, 'marketPrice' => 2.43, 'subTypeName' => 'Holofoil']]), 200),
+        'tcgcsv.com/tcgplayer/3/24451/products' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'name' => $name, 'extendedData' => [['name' => 'Number', 'value' => '055']]]]), 200),
+        'discord.com/*' => Http::response('', 204),
+    ]);
+}
+
+function identityOnWithDiscord(): Card
+{
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+
+    return identityFixture();
+}
+
+test('each new identity link is named in a Discord message with its product and price', function () {
+    identityOnWithDiscord();
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['linked' => 1, 'linked_prints' => ['mep-055 holofoil → 709969 Holofoil'], 'lost' => 0, 'lost_prints' => []])
+        ->and(discordMessages())->toHaveCount(1)
+        ->and(discordMessages()[0])->toContain('mep-055 holofoil', 'Treecko - 055', '709969', 'Holofoil', '$2.43');
+});
+
+test('an identity link the matcher no longer finds is reported as lost and kept', function () {
+    identityOnWithDiscord();
+    identityFakeNamed('Treecko - 055');
+    runTcgcsvSync();
+    $this->travel(1)->days();
+    identityFakeNamed('Grovyle - 055', '2026-10-09T20:05:57+0000');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['lost' => 1, 'lost_prints' => ['mep-055 holofoil (no-candidate)']])
+        ->and(discordMessages())->toHaveCount(1)
+        ->and(discordMessages()[0])->toContain('mep-055 holofoil (no-candidate)')
+        ->and(CardTcgplayerLink::count())->toBe(1);
+});
+
+test('a print the matcher finds another product for sends a Discord line', function () {
+    $card = identityOnWithDiscord();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 111, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'admin']);
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(discordMessages())->toHaveCount(1)
+        ->and(discordMessages()[0])->toContain('mep-055 holofoil → 709969 Holofoil');
+});
+
+test('nothing is called lost by a retry that re-fetched only some groups', function () {
+    $card = identityOnWithDiscord();
+    DB::table('set_tcgplayer_groups')->insert(['set_id' => $card->set_id, 'group_id' => 24452]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgcsv-identity']);
+    Cache::put('tcgcsv:group:24452', '2026-10-08T20:05:57+00:00');
+    identityFakeNamed('Grovyle - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['partial_retry' => true, 'lost' => 0]);
+});
