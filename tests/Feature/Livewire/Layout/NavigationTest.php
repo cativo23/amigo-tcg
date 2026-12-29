@@ -81,3 +81,12 @@ test('the wishlist tab shows only to an owner who has a wishlist', function () {
 
     $this->actingAs(User::factory()->create())->get('/carlos')->assertDontSee($tab, false);
 });
+
+test('a published wishlist has its tab for every visitor', function () {
+    $owner = User::factory()->create(['username' => 'carlos']);
+    $tab = 'href="'.url('/carlos/wishlist').'"';
+    $owner->forceFill(['wishlist_is_public' => true])->save();
+
+    $this->get('/carlos')->assertSee($tab, false);
+    $this->actingAs(User::factory()->create())->get('/carlos')->assertSee($tab, false);
+});

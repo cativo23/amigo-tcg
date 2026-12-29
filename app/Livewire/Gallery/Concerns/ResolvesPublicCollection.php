@@ -29,6 +29,8 @@ trait ResolvesPublicCollection
         }
 
         $this->targetUser = $user;
+        // The layout reads it for the nav, so the page's own lookup is the only one.
+        request()->attributes->set('collector', $user);
     }
 
     protected function publicCollection(): PublicCollection

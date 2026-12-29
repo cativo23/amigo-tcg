@@ -66,7 +66,7 @@
                     <a href="{{ route('gallery.sets', ['username' => $username]) }}" @if ($isActive('gallery.sets', 'gallery.show')) aria-current="page" @endif>Sets</a>
                     <a href="{{ route('gallery.activity', ['username' => $username]) }}" @if ($isActive('gallery.activity')) aria-current="page" @endif>Activity</a>
                     <a href="{{ route('decks.index') }}" @if ($isActive('decks.index', 'decks.show')) aria-current="page" @endif>Decks</a>
-                    @if ($isOwner && auth()->user()?->canKeepWishlist())
+                    @if (($isOwner && auth()->user()?->canKeepWishlist()) || (($collector = request()->attributes->get('collector')) && \App\Modules\Collection\Services\PublicWishlist::for($collector)))
                         <a href="{{ route('gallery.wishlist', ['username' => $username]) }}" @if ($isActive('gallery.wishlist')) aria-current="page" @endif>Wishlist</a>
                     @endif
                 </nav>
