@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-29
+
 ### Security
 
 - Upgraded Livewire to 4.4.14, which fixes a remote code execution flaw
