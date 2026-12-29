@@ -28,4 +28,14 @@
 .wl-result b { display: block; }
 .wl-result small { font-size: var(--text-xs); color: var(--color-muted); }
 
+.wl-share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-ink-2); }
+.wl-share p { margin: 0; }
+
+.wl-mark-row { display: block; min-height: 24px; padding: 4px 2px 0; }
+.wl-mark { display: inline-block; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-stock); font: 700 var(--text-xs)/1.2 var(--font-body); }
+.wl-foot .wl-remove:only-child { margin-right: auto; }
+
+.wl-target { display: grid; gap: 12px; }
+.wl-target-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 @media (pointer: coarse) { .wl-btn, .wl-remove { min-height: 44px; } }

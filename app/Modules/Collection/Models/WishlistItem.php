@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 final class WishlistItem extends Model
 {
-    protected $fillable = ['user_id', 'card_id', 'variant'];
+    protected $fillable = ['user_id', 'card_id', 'variant', 'target_minor'];
 
     protected function casts(): array
     {
