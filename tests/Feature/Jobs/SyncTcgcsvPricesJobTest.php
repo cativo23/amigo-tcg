@@ -16,7 +16,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -1714,7 +1716,7 @@ test('a second run agrees with the link the first one made and refreshes its ver
     $this->travel(1)->days();
     Cache::forget(SyncTcgcsvPricesJob::BUILD_CACHE_KEY);
     Cache::forget('tcgcsv:group:24451');
-    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::swap(new Factory);
     Http::fake(['tcgcsv.com/last-updated.txt' => Http::response('2026-10-09T20:05:57+0000', 200)]);
     identityFake();
 
@@ -1740,7 +1742,7 @@ test('an identity write that violates uniqueness costs neither the run nor the f
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
     identityFixture();
     identityFake();
-    CardTcgplayerLink::creating(fn () => throw new Illuminate\Database\UniqueConstraintViolationException('pgsql', 'insert', [], new Exception));
+    CardTcgplayerLink::creating(fn () => throw new UniqueConstraintViolationException('pgsql', 'insert', [], new Exception));
 
     runTcgcsvSync();
 
@@ -1758,7 +1760,7 @@ function discordMessages(): array
 /** identityFake() with the product under a name, and a Discord webhook to catch. */
 function identityFakeNamed(string $name, string $build = '2026-10-08T20:05:57+0000'): void
 {
-    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::swap(new Factory);
     Http::fake([
         'tcgcsv.com/last-updated.txt' => Http::response($build, 200),
         'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 709969, 'lowPrice' => 2.0, 'marketPrice' => 2.43, 'subTypeName' => 'Holofoil']]), 200),
