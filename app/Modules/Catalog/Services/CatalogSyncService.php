@@ -6,6 +6,7 @@ namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Contracts\CardCatalogProvider;
 use App\Modules\Catalog\Contracts\CardImageFallback;
+use App\Modules\Catalog\Contracts\LinkedCardImage;
 use App\Modules\Catalog\Data\CardDetailData;
 use App\Modules\Catalog\Exceptions\CatalogIdentityMismatchException;
 use App\Modules\Catalog\Exceptions\DuplicateCardNumberException;
@@ -31,6 +32,7 @@ final class CatalogSyncService
         private readonly CardCatalogProvider $provider,
         private readonly ?CardImageFallback $imageFallback = null,
         private readonly ?TcgcsvFallbackPrices $fallbackPrices = null,
+        private readonly ?LinkedCardImage $linkedImage = null,
     ) {}
 
     public function syncCard(string $tcgdexCardId): Card
@@ -69,7 +71,7 @@ final class CatalogSyncService
 
         $imageUrl = $this->imageUrlFor($cardDetail, $existingCard, $set);
 
-        return DB::transaction(function () use ($cardDetail, $set, $imageUrl, $existingCard): Card {
+        $card = DB::transaction(function () use ($cardDetail, $set, $imageUrl, $existingCard): Card {
             $localId = $this->localIdFor($cardDetail, $set, $existingCard);
 
             $card = Card::updateOrCreate(
@@ -93,6 +95,28 @@ final class CatalogSyncService
             // The row was written inside this transaction, so it exists.
             return $card->fresh(['priceSnapshots']) ?? $card;
         });
+
+        $this->fillImageFromProduct($card);
+
+        return $card;
+    }
+
+    /**
+     * The last resort for a card with no image on tcgdex: its TCGplayer
+     * product's. It runs after the transaction, since it reads the stored
+     * card and asks another host.
+     */
+    private function fillImageFromProduct(Card $card): void
+    {
+        if ((string) $card->official_image_url !== '') {
+            return;
+        }
+
+        $url = ($this->linkedImage ?? app(LinkedCardImage::class))->resolve($card);
+
+        if ($url !== null) {
+            $card->update(['official_image_url' => $url]);
+        }
     }
 
     /**
