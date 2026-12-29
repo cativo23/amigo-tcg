@@ -269,3 +269,9 @@ test('another member’s want cannot be removed', function () {
 
     expect(WishlistItem::withoutGlobalScopes()->count())->toBe(1);
 });
+
+test('the add dialog opens on its search box, not on its close button', function () {
+    $html = $this->actingAs(wishOwner())->get('/carlos/wishlist')->getContent();
+
+    expect($html)->toMatch('/<input type="search" wire:model="cardSearch"[^>]*\bautofocus\b/');
+});

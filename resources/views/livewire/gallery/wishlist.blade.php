@@ -76,7 +76,7 @@
         <form wire:submit="runSearch" class="wl-search">
             <label class="ui-field">
                 <span class="ui-field__label">Search by card name</span>
-                <input type="search" wire:model="cardSearch" maxlength="100" autocomplete="off" spellcheck="false">
+                <input type="search" wire:model="cardSearch" autofocus maxlength="100" autocomplete="off" spellcheck="false">
             </label>
             <button type="submit" class="wl-btn">Search</button>
         </form>
