@@ -178,7 +178,9 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             return;
         }
 
-        [$prices, $fetched, $failedGroups, $partialRetry, $identities] = $this->fetchPrices($client, $build, $identityMode === 'log');
+        [$prices, $fetched, $failedGroups, $partialRetry, $identities] = $this->fetchPrices($client, $build, $identityMode !== 'off');
+        // Writing waits for fill mode: shadow mode writes nothing.
+        $writesIdentity = $identityMode === 'on' && $this->mode() === 'fill';
 
         if ($failedGroups === []) {
             // Every group has this build; recorded before linking, so a
@@ -191,18 +193,25 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
 
         $skipped = 0;
         $identityOutcomes = [];
+        $linked = [];
         $setIds = DB::table('set_tcgplayer_groups')->distinct()->pluck('set_id');
-        Card::whereIn('set_id', $setIds)->chunkById(200, function ($cards) use ($discovery, $matcher, $identityMode, $prices, $identities, &$skipped, &$identityOutcomes) {
+        Card::whereIn('set_id', $setIds)->chunkById(200, function ($cards) use ($discovery, $matcher, $identityMode, $writesIdentity, $prices, $identities, &$skipped, &$identityOutcomes, &$linked) {
             foreach ($cards as $card) {
                 $skipped += $discovery->discover($card, $prices, $identities);
 
                 // After discovery, so a print's existing link is the one just
-                // confirmed. Judges only; nothing it finds is stored.
-                if ($identityMode === 'log') {
+                // confirmed.
+                if ($identityMode !== 'off') {
                     try {
-                        array_push($identityOutcomes, ...$matcher->evaluate($card, $prices, $identities));
+                        foreach ($matcher->evaluate($card, $prices, $identities) as $outcome) {
+                            $outcome = $this->applyIdentity($discovery, $card, $outcome, $writesIdentity);
+                            $identityOutcomes[] = $outcome;
+                            if ($writesIdentity && $outcome->status === IdentityOutcome::NEW) {
+                                $linked[] = $outcome;
+                            }
+                        }
                     } catch (Throwable $e) {
-                        // A report that fails must not cost the day's price fill.
+                        // A matcher that fails must not cost the day's price fill.
                         Log::channel('tcgcsv')->warning('identity matcher failed', ['card' => $card->tcgdex_id, 'error' => class_basename($e)]);
                         $identityOutcomes[] = new IdentityOutcome($card->tcgdex_id, '*', IdentityOutcome::REFUSED, 'matcher-error');
                     }
@@ -242,7 +251,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             'gaps_unverified' => count($unverified),
             'gaps_unverified_prints' => $this->outlierLabels(array_slice($unverified, 0, 10)),
             'gaps_accepted_after_hold' => $this->outlierLabels(array_slice($acceptedAfterHold, 0, 10)),
-            ...($identityMode === 'log' ? ['identity' => $this->identitySummary($identityOutcomes, $partialRetry)] : []),
+            ...($identityMode !== 'off' ? ['identity' => $this->identitySummary($identityOutcomes, $partialRetry, $writesIdentity, $linked)] : []),
             // memory_end_mb is what Horizon's per-worker 'memory' check reads
             // after the job (config/horizon.php). PHP's allocator keeps freed
             // memory, so it stays near the run's peak.
@@ -293,13 +302,39 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
     }
 
     /**
-     * 'log' only when set to exactly that: the identity matcher judges every
-     * base print and reports what it would link, and writes nothing. Anything
-     * else leaves it off, so a typo in the switch fails safe.
+     * 'log' or 'on' only when set to exactly that: the identity matcher judges
+     * every base print and reports what it would link, and `on` also stores
+     * those links. Anything else leaves it off, so a typo in the switch fails
+     * safe.
      */
     private function identityMode(): string
     {
-        return config('tcgcsv.identity_links') === 'log' ? 'log' : 'off';
+        $mode = config('tcgcsv.identity_links');
+
+        return $mode === 'log' || $mode === 'on' ? $mode : 'off';
+    }
+
+    /**
+     * What one match comes to. A new match that must not be stored becomes a
+     * refusal whether or not links are being written, so a log run reports
+     * what `on` would do.
+     */
+    private function applyIdentity(TcgplayerLinkDiscovery $discovery, Card $card, IdentityOutcome $outcome, bool $writes): IdentityOutcome
+    {
+        if ($outcome->status === IdentityOutcome::AGREE && $writes) {
+            $discovery->confirmIdentity($card, $outcome);
+        }
+
+        if ($outcome->status !== IdentityOutcome::NEW) {
+            return $outcome;
+        }
+
+        $reason = $discovery->identityRefusal($card, $outcome);
+        if ($reason === null && $writes && ! $discovery->linkByIdentity($card, $outcome)) {
+            $reason = 'write-refused';
+        }
+
+        return $reason === null ? $outcome : new IdentityOutcome($card->tcgdex_id, $outcome->variant, IdentityOutcome::REFUSED, $reason);
     }
 
     /**
@@ -311,9 +346,10 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      * so its block is not comparable with a full run's.
      *
      * @param  list<IdentityOutcome>  $outcomes
+     * @param  list<IdentityOutcome>  $linked  the new matches stored this run
      * @return array<string, mixed>
      */
-    private function identitySummary(array $outcomes, bool $partialRetry): array
+    private function identitySummary(array $outcomes, bool $partialRetry, bool $writes, array $linked): array
     {
         $named = fn (string $status) => array_values(array_filter($outcomes, fn (IdentityOutcome $o) => $o->status === $status));
         $labels = fn (array $list) => array_map(fn (IdentityOutcome $o) => $o->label(), array_slice($list, 0, 10));
@@ -329,8 +365,10 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
         ksort($reasons);
 
         return [
-            'mode' => 'log',
+            'mode' => $writes ? 'on' : 'log',
             'partial_retry' => $partialRetry,
+            'linked' => count($linked),
+            'linked_prints' => array_map($found, array_slice($linked, 0, 10)),
             'agree' => count($named(IdentityOutcome::AGREE)),
             'different' => count($different),
             'new' => count($new),

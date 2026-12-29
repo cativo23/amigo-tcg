@@ -1253,7 +1253,7 @@ test('with the identity switch off, the set\'s products are not requested and th
     expect(lastTcgcsvSummary())->not->toHaveKey('identity');
 });
 
-test('any value other than log leaves the identity matcher off', function (mixed $value) {
+test('any value other than log or on leaves the identity matcher off', function (mixed $value) {
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => $value]);
     identityFixture();
     identityFake();
@@ -1261,7 +1261,7 @@ test('any value other than log leaves the identity matcher off', function (mixed
     runTcgcsvSync();
 
     expect(lastTcgcsvSummary())->not->toHaveKey('identity');
-})->with(['on', 'true', true, '', 'LOG ']);
+})->with(['ON', 'on ', 'true', true, '', 'LOG ']);
 
 test('refusals are counted by reason and the first ones named', function () {
     config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'log']);
@@ -1679,4 +1679,71 @@ test('a tcgdex id that disagrees with an identity link is counted and sends one 
 
     expect(lastTcgcsvSummary())->toMatchArray(['identity_disagreements' => 1]);
     Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], 'mep-055 holofoil → 111'));
+});
+
+test('with the identity switch on, a new print is linked and priced in the same run', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    $card = identityFixture();
+    identityFake();
+
+    runTcgcsvSync();
+
+    $link = CardTcgplayerLink::where('card_id', $card->id)->sole();
+    expect($link->only(['variant', 'product_id', 'group_id', 'method']))->toBe(['variant' => 'holofoil', 'product_id' => 709969, 'group_id' => 24451, 'method' => 'tcgcsv-identity'])
+        ->and($link->evidence['matcher'])->toBe(1)
+        ->and(CardPriceSnapshot::where('card_id', $card->id)->where('origin', 'tcgcsv')->value('market_minor'))->toBe(243);
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/24451/products'));
+});
+
+test('with the identity switch on in shadow mode no link is written', function () {
+    config(['tcgcsv.mode' => 'shadow', 'tcgcsv.identity_links' => 'on']);
+    identityFixture();
+    identityFake();
+
+    runTcgcsvSync();
+
+    expect(CardTcgplayerLink::count())->toBe(0)
+        ->and(lastTcgcsvSummary()['identity'])->toMatchArray(['mode' => 'log', 'new' => 1]);
+});
+
+test('a second run agrees with the link the first one made and refreshes its verification', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    identityFixture();
+    identityFake();
+    runTcgcsvSync();
+    $this->travel(1)->days();
+    Cache::forget(SyncTcgcsvPricesJob::BUILD_CACHE_KEY);
+    Cache::forget('tcgcsv:group:24451');
+    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::fake(['tcgcsv.com/last-updated.txt' => Http::response('2026-10-09T20:05:57+0000', 200)]);
+    identityFake();
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['agree' => 1, 'new' => 0, 'linked' => 0])
+        ->and(CardTcgplayerLink::sole()->verified_at?->isToday())->toBeTrue();
+});
+
+test('with the switch on an existing link is left as it is when the matcher finds another product', function (string $method) {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    $card = identityFixture();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 111, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => $method]);
+    identityFake();
+
+    runTcgcsvSync();
+
+    expect(CardTcgplayerLink::sole()->only(['product_id', 'method']))->toBe(['product_id' => 111, 'method' => $method])
+        ->and(lastTcgcsvSummary()['identity'])->toMatchArray(['different' => 1, 'linked' => 0]);
+})->with(['admin', 'tcgdex-price', 'tcgdex-thirdparty']);
+
+test('an identity write that violates uniqueness costs neither the run nor the fill', function () {
+    config(['tcgcsv.mode' => 'fill', 'tcgcsv.identity_links' => 'on']);
+    identityFixture();
+    identityFake();
+    CardTcgplayerLink::creating(fn () => throw new Illuminate\Database\UniqueConstraintViolationException('pgsql', 'insert', [], new Exception));
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['new' => 0, 'linked' => 0, 'refused_reasons' => ['write-refused' => 1]])
+        ->and(Cache::get(SyncTcgcsvPricesJob::BUILD_CACHE_KEY))->not->toBeNull();
 });
