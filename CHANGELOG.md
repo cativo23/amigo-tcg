@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-29
+
 ### Added
 
 - The nightly tcgcsv run can link a base print to its TCGplayer product by the
