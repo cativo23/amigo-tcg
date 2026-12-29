@@ -4,8 +4,10 @@ import { leaveGhost } from './exit.js';
 
 /** An element reduced to what the helper touches. */
 class FakeEl extends EventTarget {
-    constructor(attrs = {}, children = []) {
+    constructor(attrs = {}, children = [], tag = 'div') {
         super();
+        this.tag = tag;
+        this.value = '';
         this.attrs = new Map(Object.entries(attrs));
         this.children = children;
         this.style = {};
@@ -17,9 +19,15 @@ class FakeEl extends EventTarget {
     get attributes() { return [...this.attrs].map(([name, value]) => ({ name, value })); }
     setAttribute(name, value) { this.attrs.set(name, value); }
     removeAttribute(name) { this.attrs.delete(name); }
-    querySelectorAll() { return this.children.flatMap((child) => [child, ...child.querySelectorAll()]); }
+    matches(selector) {
+        return selector.split(', ').some((one) => one === '*' || one === this.tag
+            || (this.attrs.get('class') ?? '').split(' ').includes(one.slice(1)));
+    }
+    querySelectorAll(selector) {
+        return this.children.flatMap((child) => [...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)]);
+    }
     cloneNode() {
-        return new FakeEl(Object.fromEntries(this.attrs), this.children.map((child) => child.cloneNode()));
+        return new FakeEl(Object.fromEntries(this.attrs), this.children.map((child) => child.cloneNode()), this.tag);
     }
     getBoundingClientRect() { return { top: 10, left: 20, width: 300 }; }
     remove() { this.removed = true; }
@@ -78,4 +86,29 @@ test('reduced motion leaves no copy', () => {
 
     assert.equal(leaveGhost(new FakeEl(), { doc, reduced: true }), null);
     assert.deepEqual(doc.added, []);
+});
+
+test('what Livewire keeps hidden by its attribute stays hidden in the copy', () => {
+    const spinner = new FakeEl({ 'wire:loading': '', 'wire:target': 'search' });
+    const offline = new FakeEl({ 'wire:offline.class': 'x' });
+    const ghost = leaveGhost(new FakeEl({}, [spinner, offline]), { doc: fakeDoc(), reduced: false });
+
+    assert.deepEqual([...ghost.children[0].attrs.keys()], ['wire:loading']);
+    assert.deepEqual([...ghost.children[1].attrs.keys()], ['wire:offline.class']);
+});
+
+test('the copy shows the option each select had chosen', () => {
+    const select = new FakeEl({}, [], 'select');
+    select.value = 'HP';
+    const ghost = leaveGhost(new FakeEl({}, [select]), { doc: fakeDoc(), reduced: false });
+
+    assert.equal(ghost.children[0].value, 'HP');
+});
+
+test('the centred editor keeps its scroll position too', () => {
+    const panel = new FakeEl({ class: 'nw-card modal-in' });
+    panel.scrollTop = 80;
+    const ghost = leaveGhost(new FakeEl({}, [panel]), { doc: fakeDoc(), reduced: false });
+
+    assert.equal(ghost.children[0].scrollTop, 80);
 });
