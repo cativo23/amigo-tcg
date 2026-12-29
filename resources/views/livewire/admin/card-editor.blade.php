@@ -1,7 +1,7 @@
 <div>
     @php $panel = $presentation === 'panel'; @endphp
     @if ($editingCardId !== null)
-        <div class="{{ $panel ? 'nw-drawer-backdrop' : 'fixed inset-0 z-50 flex items-center justify-center p-4' }}" @unless ($panel) style="background: rgba(20,20,18,.55)" @endunless wire:click.self="closeCardEditor" wire:keydown.escape.window="closeCardEditor">
+        <div class="{{ $panel ? 'nw-drawer-backdrop' : 'nw-editor-modal fixed inset-0 z-50 flex items-center justify-center p-4' }}" data-exit @unless ($panel) style="background: rgba(20,20,18,.55)" @endunless wire:click.self="closeCardEditor" wire:keydown.escape.window="closeCardEditor">
             <div
                 class="nw-card {{ $panel ? 'nw-drawer' : 'modal-in w-full' }}"
                 @unless ($panel) style="max-width: 640px; max-height: 90vh; overflow-y: auto;" @endunless

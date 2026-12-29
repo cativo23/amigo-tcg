@@ -138,6 +138,7 @@ Every amount is US cents and renders through `Money` as US dollars; a total is o
 - **Entrance/hover cascade split.** The outer wrapper (`.col-slot`) owns the entrance animation (`opacity`/`transform`, `animation-fill-mode: forwards`); the inner `.col-card` owns the hover/focus transform. Never both on one element: a finished `forwards` animation pins `transform` above `:hover` in the cascade and silently kills the hover.
 - **Reduced motion** (`prefers-reduced-motion: reduce`, or the `still` class): all durations → 0, entrances and sweeps off, hover collapses to a 2px ink ring.
 - **No count-up.** A headline value renders as its real value; no page animates a number.
+- **Exits mirror entrances.** An overlay that animates in (drawer, sheet, modal, dialog, menu) also animates out: `transform`/`opacity` only, shorter than its entrance, instant under reduced motion. Focus returns to the opener without waiting for the animation.
 
 ## Interaction
 - Primary action: the whole card is the link target.

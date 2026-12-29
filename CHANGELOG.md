@@ -16,6 +16,11 @@ All notable changes to this project are documented here. Format follows
   link is sent to Discord with its price, and a link that stops matching is
   reported and kept.
 
+### Changed
+
+- The card zoom on a deck, the card editor, the set picker and the set grid's
+  toasts now animate when they close, not only when they open.
+
 ### Deploy notes
 
 - One migration, run by hand: it adds the empty `evidence` column to

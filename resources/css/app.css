@@ -1142,6 +1142,19 @@ body::before {
 @keyframes nw-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nw-drawer { animation: none; } }
 
+/* Exits (resources/js/ui/exit.js): the copy left behind runs the entrance in
+   reverse, faster. It takes no clicks, so the page is usable under it. */
+.is-leaving { pointer-events: none; }
+.nw-drawer-backdrop.is-leaving, .nw-editor-modal.is-leaving { animation: nw-fade-out 120ms ease-in forwards; }
+.is-leaving .nw-drawer { animation: nw-drawer-out 120ms ease-in forwards; }
+.is-leaving .modal-in, .nw-toast.is-leaving { animation: modal-out 120ms ease-in forwards; }
+.nw-toast.is-leaving { z-index: 60; }
+@keyframes nw-fade-out { to { opacity: 0; } }
+@keyframes nw-drawer-out { to { transform: translateX(24px); opacity: 0; } }
+@keyframes nw-sheet-out { to { transform: translateY(24px); opacity: 0; } }
+@keyframes modal-out { to { transform: scale(.96) translateY(8px); opacity: 0; } }
+@media (max-width: 720px) { .is-leaving .nw-drawer { animation-name: nw-sheet-out; } }
+
 /* Set picker rows: the drawer's list of tcgdex sets. */
 .nw-pick-list { list-style: none; margin: 0; padding: 0 8px 12px; }
 .nw-pick-row {

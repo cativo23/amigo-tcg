@@ -1,5 +1,6 @@
 import { themeAfterNavigation, themeFromSearch } from './theme-helpers.js';
 import { clearAccountCaches } from './decks/sync.js';
+import { leaveGhost } from './ui/exit.js';
 
 // A card image that fails to load (tcgdex outage, a deleted photo) falls
 // back to design.md's empty-image state instead of a blank frame; a
@@ -542,6 +543,8 @@ const setGridData = () => ({
         const leaving = this.toasts.find((toast) => toast.id === id);
         if (leaving) leaving.dismissing = true;
         this.keepFocus(id);
+        const el = this.$root?.querySelector(`.nw-toasts [data-toast="${Number(id)}"]`);
+        if (el?.getClientRects().length) leaveGhost(el, { pin: true });
         this.toasts = this.toasts.filter((toast) => toast.id !== id);
     },
 });
@@ -553,6 +556,13 @@ if (window.Alpine) {
 } else {
     document.addEventListener('alpine:init', registerSetGrid);
 }
+
+// A dialog Livewire takes out of the page (`data-exit`) leaves a copy behind that animates out.
+document.addEventListener('livewire:init', () => {
+    window.Livewire.hook('morph.removing', ({ el }) => {
+        if (el.matches?.('[data-exit]')) leaveGhost(el);
+    });
+});
 
 // Tab-key focus trap shared by every dialog (modal component, card editor,
 // set picker). Spread into a dialog's x-data and bind the Tab keys on the

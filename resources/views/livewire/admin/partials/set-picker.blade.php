@@ -1,5 +1,5 @@
 @if ($pickerOpen)
-    <div class="nw-drawer-backdrop" wire:click.self="closePicker" wire:keydown.escape.window="closePicker">
+    <div class="nw-drawer-backdrop" data-exit wire:click.self="closePicker" wire:keydown.escape.window="closePicker">
         <div
             class="nw-card nw-drawer nw-pick"
             role="dialog"

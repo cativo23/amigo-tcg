@@ -213,6 +213,10 @@ button.dk-tile-art:focus-visible, button.dk-ed-thumb:focus-visible { outline: 2p
 .dk-zoom { padding: 0; border: 0; background: transparent; color: var(--color-ink); max-width: calc(100vw - 2 * var(--gutter)); max-height: calc(100svh - 24px); overflow: visible; }
 .dk-zoom::backdrop { background: color-mix(in oklch, var(--color-paper) 84%, transparent); backdrop-filter: blur(8px); }
 .dk-zoom[open] { animation: dk-zoom-in var(--dur-base) var(--ease-out); }
+/* The exit: the dialog stays drawn while it fades. A browser without discrete transitions closes it at once. */
+.dk-zoom, .dk-zoom::backdrop { transition: opacity var(--dur-fast) ease-in, transform var(--dur-fast) ease-in, overlay var(--dur-fast) allow-discrete, display var(--dur-fast) allow-discrete; }
+.dk-zoom:not([open]) { opacity: 0; transform: scale(.96); pointer-events: none; }
+.dk-zoom:not([open])::backdrop { opacity: 0; }
 @keyframes dk-zoom-in { from { transform: scale(.96); opacity: 0; } }
 .dk-zoom-grid { display: grid; grid-template-columns: auto auto auto 260px; align-items: center; column-gap: var(--space-md); }
 .dk-zoom-side { margin-left: var(--space-md); }
@@ -275,6 +279,7 @@ button.dk-tile-art:focus-visible, button.dk-ed-thumb:focus-visible { outline: 2p
 @media (prefers-reduced-motion: reduce) {
   .dk-ed-chev, .dk-strip i { transition: none; }
   .dk-tile-badge, .dk-shake, .dk-ed-row--added, .dk-zoom[open] { animation: none; }
+  .dk-zoom, .dk-zoom::backdrop { transition: none; }
   button.dk-tile-art { transition: none; }
 }
 
