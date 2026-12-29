@@ -31,7 +31,7 @@
 .wl-share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-ink-2); }
 .wl-share p { margin: 0; }
 
-.wl-mark-row { display: block; min-height: 24px; padding: 4px 2px 0; }
+.wl-mark-row { display: flex; align-items: flex-end; height: 30px; padding: 0 2px; }
 .wl-mark { display: inline-block; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-stock); font: 700 var(--text-xs)/1.2 var(--font-body); }
 .wl-foot .wl-remove:only-child { margin-right: auto; }
 
