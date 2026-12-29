@@ -17,6 +17,7 @@ export default defineConfig({
                 'resources/css/collection.css',
                 'resources/css/set.css',
                 'resources/css/sets.css',
+                'resources/css/wishlist.css',
                 'resources/js/collection.js',
                 'resources/css/card.css',
                 'resources/js/card.js',

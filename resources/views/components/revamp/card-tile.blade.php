@@ -107,4 +107,6 @@
             </span>
         </span>
     </a>
+    {{-- A page's own controls for this tile, outside the link. --}}
+    {{ $slot ?? '' }}
 </li>

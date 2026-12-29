@@ -16,6 +16,7 @@ use App\Livewire\Gallery\CardShow;
 use App\Livewire\Gallery\Index;
 use App\Livewire\Gallery\Sets;
 use App\Livewire\Gallery\Show;
+use App\Livewire\Gallery\Wishlist;
 use App\Livewire\Home;
 use App\Livewire\Staff\InviteManager;
 use App\Livewire\Staff\MemberManager;
@@ -167,6 +168,9 @@ $publicRead()->group(function () {
     // English UI now, and the old path keeps working for anyone who linked it.
     Route::get('/{username}/movimientos', fn (string $username) => redirect()->route('gallery.activity', ['username' => $username], 301))
         ->name('gallery.movimientos');
+
+    Route::get('/{username}/wishlist', Wishlist::class)
+        ->name('gallery.wishlist');
 
     // Old URL, before the gallery moved from /{username}/gallery to
     // /{username} — keeps working for anyone who linked it. Must also be
