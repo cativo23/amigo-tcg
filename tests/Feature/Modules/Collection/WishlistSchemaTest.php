@@ -63,3 +63,19 @@ test('an empty print key is refused', function () {
 
     expect($insert)->toThrow(QueryException::class, 'wishlist_items_variant_not_empty');
 });
+
+test('a wishlist is private and a want has no target until the member says otherwise', function () {
+    $user = User::factory()->create();
+    wishlistSchemaInsert($user, wishlistSchemaCard(), null)();
+
+    expect($user->fresh()->wishlist_is_public)->toBeFalse()
+        ->and(WishlistItem::withoutGlobalScope(TenantScope::class)->sole()->target_minor)->toBeNull();
+});
+
+test('a target of nothing or less is refused', function (int $target) {
+    $user = User::factory()->create();
+    wishlistSchemaInsert($user, wishlistSchemaCard(), null)();
+
+    expect(fn () => DB::transaction(fn () => DB::table('wishlist_items')->update(['target_minor' => $target])))
+        ->toThrow(QueryException::class, 'wishlist_items_target_positive');
+})->with([0, -100]);

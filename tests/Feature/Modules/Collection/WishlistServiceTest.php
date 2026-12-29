@@ -197,3 +197,27 @@ test('hidden wants cannot pile up without end', function () {
 
     expect(wishlist()->add($this->member->id, wishlistCard('2'), null))->toBe(WishlistAddResult::Full);
 });
+
+test('a target can be set, changed and cleared', function () {
+    wishlist()->add($this->member->id, wishlistCard(), null);
+    $id = WishlistItem::query()->sole()->id;
+
+    wishlist()->setTarget($this->member->id, $id, 1250);
+    expect(WishlistItem::query()->sole()->target_minor)->toBe(1250);
+
+    wishlist()->setTarget($this->member->id, $id, 900);
+    expect(WishlistItem::query()->sole()->target_minor)->toBe(900);
+
+    wishlist()->setTarget($this->member->id, $id, null);
+    expect(WishlistItem::query()->sole()->target_minor)->toBeNull();
+});
+
+test('a target on another member\'s want changes nothing', function () {
+    $other = User::factory()->create();
+    $theirs = WishlistItem::create(['user_id' => $other->id, 'card_id' => wishlistCard()->id]);
+
+    wishlist()->setTarget($other->id, $theirs->id, 500);
+    wishlist()->setTarget($this->member->id, $theirs->id, 500);
+
+    expect(WishlistItem::withoutGlobalScopes()->sole()->target_minor)->toBeNull();
+});
