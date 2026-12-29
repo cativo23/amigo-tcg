@@ -313,7 +313,7 @@ final class TcgplayerLinkDiscovery
             // write leaves the connection usable.
             DB::transaction(fn () => CardTcgplayerLink::updateOrCreate(
                 ['card_id' => $card->id, 'variant' => $variant],
-                ['product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId, 'method' => $method, 'verified_at' => $verified ? now() : null],
+                ['product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId, 'method' => $method, 'verified_at' => $verified ? now() : null, 'evidence' => null],
             ));
         } catch (UniqueConstraintViolationException) {
             // Another writer took the product and subtype after the lookup.

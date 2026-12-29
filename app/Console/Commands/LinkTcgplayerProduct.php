@@ -201,6 +201,7 @@ final class LinkTcgplayerProduct extends Command
                 $values = [
                     'product_id' => $productId, 'sub_type' => $subType, 'group_id' => $groupId,
                     'method' => 'admin', 'verified_at' => $samePrice ? ($locked->verified_at ?? now()) : now(),
+                    'evidence' => null,
                 ];
 
                 // Not updateOrCreate: it answers a lost insert race by

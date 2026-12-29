@@ -619,3 +619,23 @@ test('identity links rank above third-party ids and below a tcgdex price and an 
         ->and($trust['tcgcsv-identity'])->toBeLessThan($trust['tcgdex-price'])
         ->and($trust['tcgdex-price'])->toBeLessThan($trust['admin']);
 });
+
+/** An identity link with its evidence, on a card whose tcgdex third-party id names $thirdParty. */
+function identityLinkedCard(int $linked, int $thirdParty): Card
+{
+    $card = linkCard('me05-116', ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => $thirdParty]]]]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => $linked, 'sub_type' => 'Holofoil', 'group_id' => 24688, 'method' => 'tcgcsv-identity', 'evidence' => ['rule' => 'same-print']]);
+
+    return $card;
+}
+
+test('a tcgdex price replaces an identity link and keeps none of its evidence', function () {
+    $card = identityLinkedCard(704873, 111);
+    expect(CardTcgplayerLink::sole()->evidence)->toBe(['rule' => 'same-print']);
+    CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => 'holofoil', 'captured_on' => today(), 'market_minor' => 1, 'raw' => ['productId' => 111]]);
+
+    app(TcgplayerLinkDiscovery::class)->discover($card, priceIndex(24688, [111 => ['Holofoil'], 704873 => ['Holofoil']]));
+
+    expect(linksOf($card))->toBe([['holofoil', 111, 'Holofoil', 'tcgdex-price', 24688]])
+        ->and(CardTcgplayerLink::sole()->evidence)->toBeNull();
+});

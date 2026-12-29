@@ -265,6 +265,14 @@ test('raises the trust of the same link and keeps when it was verified', functio
         ->and($link->verified_at?->timestamp)->toBe($verified?->timestamp);
 });
 
+test('a hand link over an identity link keeps none of its evidence', function () {
+    storedLink(mepCard(), ['method' => 'tcgcsv-identity', 'evidence' => ['rule' => 'same-print']]);
+
+    $this->artisan('catalog:link-tcgplayer', linkOptions(['--apply' => true]))->assertSuccessful();
+
+    expect(CardTcgplayerLink::sole()->only(['method', 'evidence']))->toBe(['method' => 'admin', 'evidence' => null]);
+});
+
 test('refuses to change an existing link without --replace', function (array $stored) {
     storedLink(mepCard(), $stored);
     $before = storedRows();
