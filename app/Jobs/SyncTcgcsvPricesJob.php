@@ -227,11 +227,16 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
                 }
             }
         });
-        if ($identityMode !== 'off' && ! $partialRetry) {
-            array_push($lost, ...$this->unjudgedIdentityLinks($judged, $unreadable));
-        }
         // Sent before the price work, so a later failure can't swallow it.
         $this->alertLinked($linked, $prices);
+        if ($identityMode !== 'off' && ! $partialRetry) {
+            try {
+                array_push($lost, ...$this->unjudgedIdentityLinks($judged, $unreadable));
+            } catch (QueryException $e) {
+                // Only a report: it must not cost the price fill.
+                report($e);
+            }
+        }
 
         $mode = $this->mode();
         [$comparison, $gaps, $priced] = $this->compare($prices);

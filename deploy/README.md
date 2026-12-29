@@ -500,8 +500,9 @@ as `matcher-error` without touching the price fill.
 A print is refused unless exactly one product in the set's own groups, priced
 or not, has the card's number, the set's total and exactly its name. A match
 is also refused when another print holds its product and subtype
-(`held-by-another-print`), or when the card's only standard print is stamped or
-foiled and nothing confirms the product is that print (`stamped-unconfirmed`).
+(`held-by-another-print`), or when the matched print is stamped or foiled (or
+is the card's only standard one and that one is) and nothing confirms the
+product is that print (`stamped-unconfirmed`).
 
 With `on` and `TCGCSV_MODE=fill` (in `shadow` mode `on` behaves as `log`):
 
