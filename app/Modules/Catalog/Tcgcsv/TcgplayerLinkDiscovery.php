@@ -99,13 +99,12 @@ final class TcgplayerLinkDiscovery
 
     /**
      * Why a new identity match must not be stored, or null when it may be:
-     * another print holds the product and subtype, or the card's only standard
-     * entry is stamped or foiled and nothing confirms the match is that print
-     * (the product may then be the plain print's).
+     * it is stampedUnconfirmed(), or another print holds the product and
+     * subtype.
      */
     public function identityRefusal(Card $card, IdentityOutcome $outcome): ?string
     {
-        if (($outcome->evidence['lone_stamped'] ?? false) !== true && $this->isStampedOnly($card)) {
+        if ($this->stampedUnconfirmed($card, $outcome)) {
             return 'stamped-unconfirmed';
         }
 
@@ -139,6 +138,10 @@ final class TcgplayerLinkDiscovery
             return false;
         }
 
+        Log::channel('tcgcsv')->info('identity link made', [
+            'card' => $card->tcgdex_id, 'variant' => $outcome->variant, 'to' => [$outcome->productId, $outcome->subType],
+        ]);
+
         return true;
     }
 
@@ -149,12 +152,32 @@ final class TcgplayerLinkDiscovery
             ->where('method', CardTcgplayerLink::IDENTITY)->update(['verified_at' => now()]);
     }
 
-    private function isStampedOnly(Card $card): bool
+    /**
+     * Whether the matched print is stamped or foiled and nothing confirms the
+     * product is that print rather than the plain one: every standard entry
+     * behind the variant is stamped or foiled, or the card's only standard
+     * entry is, and the matcher did not judge it as a lone stamped print.
+     */
+    public function stampedUnconfirmed(Card $card, IdentityOutcome $outcome): bool
     {
-        $entries = is_array($card->raw) && is_array($card->raw['variants_detailed'] ?? null) ? $card->raw['variants_detailed'] : [];
-        $standard = array_values(array_filter($entries, fn ($e) => is_array($e) && ($e['size'] ?? 'standard') === 'standard'));
+        if (($outcome->evidence['lone_stamped'] ?? false) === true) {
+            return false;
+        }
 
-        return count($standard) === 1 && (! empty($standard[0]['stamp']) || ! empty($standard[0]['foil']));
+        $raw = is_array($card->raw) ? $card->raw : [];
+        $entries = is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [];
+        $standard = array_filter($entries, fn ($e) => is_array($e) && ($e['size'] ?? 'standard') === 'standard');
+        $plain = fn (array $e) => empty($e['stamp']) && empty($e['foil']);
+
+        if (count($standard) === 1 && ! $plain(array_values($standard)[0])) {
+            return true;
+        }
+
+        // The entries that are products of their own are not this base print.
+        $special = array_column(CardVariants::specialPrints($raw), 'entry');
+        $behind = array_filter($standard, fn (array $e) => CardVariants::baseKey((string) ($e['type'] ?? '')) === $outcome->variant && ! in_array($e, $special, true));
+
+        return $behind !== [] && array_filter($behind, $plain) === [];
     }
 
     /**

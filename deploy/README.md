@@ -545,10 +545,14 @@ docker compose -f compose.prod.yml exec app php artisan prices:refresh-week-base
 ```
 
 A link a tcgdex price or an admin has since taken over is no longer matched by
-that delete; the `TCGplayer link changed` lines in the `horizon` log, `from`
-method `tcgcsv-identity`, name those. A release older than this matcher ranks
-`tcgcsv-identity` below every method, so run the delete before rolling back to
-one if the links were wrong.
+that delete, so the rows it wrote from the old product stay: find those links
+and delete the rows as under "Removing a wrong link". A tcgdex takeover is a
+`TCGplayer link changed` line in the `horizon` log with `from` method
+`tcgcsv-identity`; a hand one is a `TCGplayer link set by hand` line, on the
+stderr of the `catalog:link-tcgplayer` run that made it, so delete the old
+product's rows right after a `--replace`. A release from before the one that
+can write identity links ranks `tcgcsv-identity` below every method, so run the
+delete before rolling back to one if the links were wrong.
 
 ## Acceptance checklist (first deploy)
 - [ ] `.env` on the server has `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true` and `LOG_CHANNEL=daily` (with `stderr`, `storage/logs` stays empty and the logs are lost when a container is recreated, i.e. at every deploy)

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Models\Set;
+use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Catalog\Tcgcsv\IdentityOutcome;
 use App\Modules\Catalog\Tcgcsv\TcgplayerLinkDiscovery;
 
@@ -69,3 +70,32 @@ test('only an identity link has its verification refreshed', function (string $m
 
     expect(CardTcgplayerLink::sole()->verified_at->isToday())->toBe($refreshed);
 })->with([['tcgcsv-identity', true], ['admin', false], ['tcgdex-price', false]]);
+
+// The stamped print stands as the base one when it is on the card's own Cardmarket product.
+test('a base print that is itself stamped is refused on a card with more prints', function (array $entries) {
+    $card = identityLinkCard(raw: [
+        'pricing' => ['cardmarket' => ['idProduct' => 692227]],
+        'variants_detailed' => array_map(fn (array $e) => ['size' => 'standard', ...$e], $entries),
+    ]);
+    expect(CardVariants::available(['holo' => true], $card->raw))->toContain('holofoil');
+
+    expect(app(TcgplayerLinkDiscovery::class)->identityRefusal($card, identityMatch()))->toBe('stamped-unconfirmed');
+})->with([
+    'beside a staff stamp' => [[
+        ['type' => 'holo', 'stamp' => ['set-logo'], 'thirdParty' => ['cardmarket' => 692227]],
+        ['type' => 'holo', 'stamp' => ['set-logo', 'staff'], 'thirdParty' => ['cardmarket' => 761119]],
+    ]],
+    'beside a plain normal' => [[
+        ['type' => 'normal', 'thirdParty' => ['cardmarket' => 111]],
+        ['type' => 'holo', 'stamp' => ['set-logo'], 'thirdParty' => ['cardmarket' => 692227]],
+    ]],
+]);
+
+test('a plain base print beside stamped ones is not refused', function () {
+    $card = identityLinkCard(raw: ['variants_detailed' => [
+        ['type' => 'holo', 'size' => 'standard'],
+        ['type' => 'holo', 'size' => 'standard', 'stamp' => ['staff']],
+    ]]);
+
+    expect(app(TcgplayerLinkDiscovery::class)->identityRefusal($card, identityMatch()))->toBeNull();
+});

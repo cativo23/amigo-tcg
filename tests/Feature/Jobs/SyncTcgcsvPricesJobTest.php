@@ -1824,3 +1824,35 @@ test('nothing is called lost by a retry that re-fetched only some groups', funct
 
     expect(lastTcgcsvSummary()['identity'])->toMatchArray(['partial_retry' => true, 'lost' => 0]);
 });
+
+test('an identity link whose print turns out to be stamped is reported as lost and not confirmed', function () {
+    $card = identityOnWithDiscord();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgcsv-identity', 'verified_at' => now()->subWeek()]);
+    $card->update(['raw' => ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'stamp' => ['staff']]]]]);
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['lost' => 1, 'lost_prints' => ['mep-055 holofoil (stamped-unconfirmed)']])
+        ->and(CardTcgplayerLink::sole()->verified_at?->isToday())->toBeFalse();
+});
+
+test('an identity link whose print is no longer judged is reported as lost', function () {
+    $card = identityOnWithDiscord();
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'normal', 'product_id' => 709969, 'sub_type' => 'Normal', 'group_id' => 24451, 'method' => 'tcgcsv-identity']);
+    identityFakeNamed('Treecko - 055');
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary()['identity'])->toMatchArray(['lost' => 1, 'lost_prints' => ['mep-055 normal (not-judged)']]);
+});
+
+test('each new identity link is logged as it is written', function () {
+    identityOnWithDiscord();
+    identityFakeNamed('Treecko - 055');
+    $log = tcgcsvLog();
+
+    runTcgcsvSync();
+
+    $log->shouldHaveReceived('info')->withArgs(fn (string $m, array $c) => $m === 'identity link made' && $c['card'] === 'mep-055' && $c['to'] === [709969, 'Holofoil']);
+});
