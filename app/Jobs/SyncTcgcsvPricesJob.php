@@ -230,6 +230,8 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             'link_conflicts_prints' => array_slice($discovery->conflicts(), 0, 10),
             'link_conflicts_cross_card' => count($discovery->crossCardConflicts()),
             'link_conflicts_cross_card_prints' => array_slice($discovery->crossCardConflicts(), 0, 10),
+            'identity_disagreements' => count($discovery->disagreements()),
+            'identity_disagreements_prints' => array_slice($discovery->disagreements(), 0, 10),
             ...$comparison,
             'gaps_filled' => $filled,
             'fallback_kept' => $kept,
@@ -251,6 +253,9 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
         Log::channel('tcgcsv')->info('tcgcsv sync', $summary);
         if ($summary['link_conflicts_cross_card'] > 0) {
             app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv refused {$summary['link_conflicts_cross_card']} link(s) on a product another print holds — check them: ".implode(', ', $summary['link_conflicts_cross_card_prints']));
+        }
+        if ($summary['identity_disagreements'] > 0) {
+            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgdex names another product for {$summary['identity_disagreements']} identity link(s), which were kept — check them: ".implode(', ', $summary['identity_disagreements_prints']));
         }
         if ($implausibleCount > 0) {
             app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv held back {$implausibleCount} implausible TCGplayer price(s) — check their links: ".implode(', ', $summary['gaps_implausible']));

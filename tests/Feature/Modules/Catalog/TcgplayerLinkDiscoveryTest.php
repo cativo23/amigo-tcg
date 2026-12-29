@@ -639,3 +639,22 @@ test('a tcgdex price replaces an identity link and keeps none of its evidence', 
     expect(linksOf($card))->toBe([['holofoil', 111, 'Holofoil', 'tcgdex-price', 24688]])
         ->and(CardTcgplayerLink::sole()->evidence)->toBeNull();
 });
+
+test('a third-party id that disagrees with an identity link is reported and the link kept', function () {
+    $card = identityLinkedCard(704873, 111);
+    $discovery = app(TcgplayerLinkDiscovery::class);
+
+    $discovery->discover($card, priceIndex(24688, [111 => ['Holofoil'], 704873 => ['Holofoil']]));
+
+    expect(linksOf($card)[0][1])->toBe(704873)
+        ->and($discovery->disagreements())->toBe(['me05-116 holofoil → 111 Holofoil (identity link: 704873 Holofoil)']);
+});
+
+test('a third-party id that names the identity link\'s product is no disagreement', function () {
+    $card = identityLinkedCard(111, 111);
+    $discovery = app(TcgplayerLinkDiscovery::class);
+
+    $discovery->discover($card, priceIndex(24688, [111 => ['Holofoil']]));
+
+    expect($discovery->disagreements())->toBe([]);
+});

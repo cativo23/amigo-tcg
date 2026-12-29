@@ -36,6 +36,9 @@ final class TcgplayerLinkDiscovery
     /** @var list<string> links refused because a print of another card holds the product and subtype */
     private array $crossCardConflicts = [];
 
+    /** @var list<string> identity links a less trusted method names another product or subtype for */
+    private array $disagreements = [];
+
     /**
      * @param  array<int, array<int, array<string, TcgcsvPriceRow>>>  $prices  groupId → productId → subType → row
      * @param  array<int, array<int, array{name: string, number: ?string}>>  $identities  groupId → productId → name and printed number, for the extra groups
@@ -86,6 +89,12 @@ final class TcgplayerLinkDiscovery
     public function crossCardConflicts(): array
     {
         return $this->crossCardConflicts;
+    }
+
+    /** @return list<string> the disagreements seen so far, as "card variant → product subtype (identity link: ...)" */
+    public function disagreements(): array
+    {
+        return $this->disagreements;
     }
 
     /**
@@ -287,6 +296,10 @@ final class TcgplayerLinkDiscovery
         $existing = CardTcgplayerLink::where('card_id', $card->id)->where('variant', $variant)->first();
 
         if ($existing !== null && (CardTcgplayerLink::TRUST[$existing->method] ?? 0) > CardTcgplayerLink::TRUST[$method]) {
+            if ($existing->method === CardTcgplayerLink::IDENTITY && ($existing->product_id !== $productId || $existing->sub_type !== $subType)) {
+                $this->disagreements[] = "{$card->tcgdex_id} {$variant} → {$productId} {$subType} (identity link: {$existing->product_id} {$existing->sub_type})";
+            }
+
             return;
         }
 

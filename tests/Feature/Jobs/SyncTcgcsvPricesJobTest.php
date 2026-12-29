@@ -1663,3 +1663,20 @@ test('a link of an unknown method stays unverified without price history', funct
 
     expect($verdict->invoke(new SyncTcgcsvPricesJob, new CardTcgplayerLink(['method' => 'x', 'group_id' => 1]), 100, null, null, null))->toBe('unverified');
 });
+
+test('a tcgdex id that disagrees with an identity link is counted and sends one Discord line', function () {
+    config(['tcgcsv.mode' => 'fill', 'services.discord.alert_webhook_url' => 'https://discord.com/api/webhooks/test']);
+    $card = identityFixture();
+    $card->update(['raw' => ['variants_detailed' => [['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 111]]]]]);
+    CardTcgplayerLink::create(['card_id' => $card->id, 'variant' => 'holofoil', 'product_id' => 709969, 'sub_type' => 'Holofoil', 'group_id' => 24451, 'method' => 'tcgcsv-identity']);
+    Http::fake([
+        'tcgcsv.com/last-updated.txt' => Http::response('2026-10-08T20:05:57+0000', 200),
+        'tcgcsv.com/tcgplayer/3/24451/prices' => Http::response(tcgcsvPricesResponse([['productId' => 111, 'lowPrice' => 1.0, 'marketPrice' => 1.0, 'subTypeName' => 'Holofoil']]), 200),
+        'discord.com/*' => Http::response('', 204),
+    ]);
+
+    runTcgcsvSync();
+
+    expect(lastTcgcsvSummary())->toMatchArray(['identity_disagreements' => 1]);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'discord.com') && str_contains($request['content'], 'mep-055 holofoil → 111'));
+});
