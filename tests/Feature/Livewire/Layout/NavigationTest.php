@@ -64,3 +64,20 @@ test('the My sets nav link is marked active on the My sets page', function () {
     expect($html)->toMatch($activeLink('inline-flex'))
         ->and($html)->toMatch($activeLink('block'));
 });
+
+test('the wishlist tab shows only to an owner who has a wishlist', function () {
+    $owner = User::factory()->create(['username' => 'carlos']);
+    $tab = 'href="'.url('/carlos/wishlist').'"';
+
+    $this->get('/carlos')->assertDontSee($tab, false);
+    $this->actingAs($owner)->get('/carlos')->assertDontSee($tab, false);
+
+    test()->seed(PermissionSeeder::class);
+    $owner->assignRole('user');
+    $this->actingAs($owner->fresh())->get('/carlos')->assertSee($tab, false);
+
+    $owner->forceFill(['email_verified_at' => null])->save();
+    $this->actingAs($owner->fresh())->get('/carlos')->assertDontSee($tab, false);
+
+    $this->actingAs(User::factory()->create())->get('/carlos')->assertDontSee($tab, false);
+});

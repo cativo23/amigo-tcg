@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Models\WishlistItem;
 use App\Support\AccountDeleter;
 use Illuminate\Support\Facades\Storage;
 
@@ -46,4 +47,17 @@ test('deleting an account with nobody signed in still removes its photos', funct
     app(AccountDeleter::class)->delete($member);
 
     expect(Storage::disk('collection-photos')->exists('member.jpg'))->toBeFalse();
+});
+
+test('deleting an account removes its wants and leaves another member’s', function () {
+    Storage::fake('collection-photos');
+    $member = memberWithPhoto('member.jpg');
+    $other = memberWithPhoto('other.jpg');
+    $card = Card::where('tcgdex_id', 'me05-116')->sole();
+    WishlistItem::create(['user_id' => $member->id, 'card_id' => $card->id]);
+    WishlistItem::create(['user_id' => $other->id, 'card_id' => $card->id]);
+
+    app(AccountDeleter::class)->delete($member);
+
+    expect(WishlistItem::withoutGlobalScopes()->pluck('user_id')->all())->toBe([$other->id]);
 });

@@ -15,8 +15,11 @@ use App\Modules\Catalog\Support\Rarity;
 use App\Modules\Catalog\Support\StripScale;
 use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\Valuation;
+use App\Modules\Collection\Services\WishlistAddResult;
+use App\Modules\Collection\Services\WishlistService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -71,6 +74,37 @@ final class Show extends Component
         }
 
         $this->set = $set;
+    }
+
+    /** What the last pocket tap has to say when it changed nothing. */
+    public string $wantNotice = '';
+
+    public function toggleWant(int $cardId, WishlistService $wishlist): void
+    {
+        abort_unless($this->canKeepWishlist(), 404);
+        $card = $this->set->cards()->findOrFail($cardId);
+        $userId = $this->targetUser->id;
+        $this->wantNotice = '';
+
+        // Taking a want back is never limited: only adding can grow anything.
+        if (isset($wishlist->wantedAmong($userId, [$card->id])[$card->id])) {
+            $wishlist->removeCard($userId, $card->id);
+
+            return;
+        }
+
+        // Counted and checked in one step, so parallel requests cannot all pass.
+        if (RateLimiter::hit("wishlist-add:{$userId}", 60) > Wishlist::ADD_LIMIT_PER_MINUTE) {
+            $this->wantNotice = Wishlist::TOO_MANY;
+
+            return;
+        }
+
+        $this->wantNotice = match ($wishlist->add($userId, $card, null)) {
+            WishlistAddResult::Owned => 'You already have this card.',
+            WishlistAddResult::Full => Wishlist::FULL,
+            default => '',
+        };
     }
 
     public function sortBy(string $sort): void
@@ -208,7 +242,13 @@ final class Show extends Component
 
         $name = $this->collectorName();
 
+        // Null for everyone but the owner, whose pockets then carry no control at all.
+        $wanted = $this->canKeepWishlist()
+            ? app(WishlistService::class)->wantedAmong($this->targetUser->id, $cards->modelKeys())
+            : null;
+
         return view('livewire.gallery.show', [
+            'wanted' => $wanted,
             'entries' => $sorted,
             'ownedCount' => $ownedCount,
             'totalCount' => $totalCount,

@@ -8,6 +8,7 @@
     // Built here rather than with @if inside the elements: Livewire's morph markers
     // would land inside the markup a test (and the page) reads as one string.
     $setNumber = '#'.$card->local_id.($card->set->card_count ? '/'.$card->set->card_count : '');
+    $setName = $setLinked ? '<a href="'.e($setUrl).'">'.e($card->set->name).'</a>' : e($card->set->name);
     $seriesHtml = $card->set->series ? '<span class="crd-sep" aria-hidden="true">·</span>'.e($card->set->series) : '';
 @endphp
 
@@ -15,7 +16,7 @@
     <nav class="crd-crumbs" aria-label="Breadcrumb">
         <ol>
             <li><a href="{{ route('gallery.index', ['username' => $targetUser->username]) }}">Collection</a></li>
-            <li><a href="{{ $setUrl }}">{{ $card->set->name }}</a></li>
+            <li>{!! $setName !!}</li>
             <li aria-current="page"><span class="crd-mono">#{{ $card->local_id }}</span></li>
         </ol>
     </nav>
@@ -39,7 +40,7 @@
             </div>
 
             <h1 id="crd-name" class="crd-name">{{ $card->name }}</h1>
-            <p class="crd-setline"><a href="{{ $setUrl }}">{{ $card->set->name }}</a><span class="crd-sep" aria-hidden="true">·</span><span class="crd-mono">{{ $setNumber }}</span>{!! $seriesHtml !!}</p>
+            <p class="crd-setline">{!! $setName !!}<span class="crd-sep" aria-hidden="true">·</span><span class="crd-mono">{{ $setNumber }}</span>{!! $seriesHtml !!}</p>
 
             <div class="crd-share">
                 <button type="button" class="crd-copy" data-crd-copy wire:ignore>

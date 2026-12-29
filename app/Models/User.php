@@ -72,6 +72,12 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /** Whether this member has a wishlist: they may keep a collection and have verified their email. */
+    public function canKeepWishlist(): bool
+    {
+        return $this->can('use-collection') && $this->hasVerifiedEmail();
+    }
+
     /** Staff have blocked this account; it can't sign in and its page is hidden. */
     public function isSuspended(): bool
     {

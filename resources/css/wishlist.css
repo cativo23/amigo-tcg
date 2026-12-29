@@ -1,0 +1,31 @@
+/* the wishlist (/{username}/wishlist). Loaded after revamp.css, collection.css and ui.css; the tiles, grid and
+   toolbar are the collection's (.col-), the sheet is here. */
+
+.wl-head { padding: clamp(24px, 4vw, 48px) var(--gutter) 0; }
+.wl-title { margin: 0 0 8px; font: 800 clamp(2.2rem, 5vw, 3.6rem)/1 var(--font-display); font-variation-settings: "wdth" 70; }
+.wl-body { padding: clamp(20px, 3vw, 36px) var(--gutter) var(--space-2xl); }
+.wl-sheet { background: var(--color-binder-page); border-radius: 3px; box-shadow: var(--shadow-sheet); padding: var(--space-lg) var(--col-sheet-pad) var(--col-sheet-pad); }
+
+.wl-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--color-rule-2); border-radius: var(--radius-pill); background: var(--color-paper); color: var(--color-ink);
+  font: 600 var(--text-sm)/1 var(--font-body); white-space: nowrap;
+}
+.wl-btn:hover { border-color: var(--color-ink); }
+.wl-btn:focus-visible, .wl-remove:focus-visible, .wl-result:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wl-btn--solid { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-stock); }
+
+.wl-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 0; font-size: var(--text-xs); color: var(--color-muted); }
+.wl-remove { min-height: 32px; padding: 0; border: 0; background: none; color: var(--color-ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.wl-search { display: flex; gap: 8px; }
+.wl-search .ui-field { flex: 1; min-width: 0; }
+.wl-search .wl-btn { align-self: end; min-height: 44px; }
+.wl-results { list-style: none; margin: 0; padding: 0; max-height: 34dvh; overflow-y: auto; }
+.wl-result { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
+.wl-result[aria-pressed="true"] { border-color: var(--color-ink); }
+.wl-result img { width: 44px; border-radius: 3px; }
+.wl-result b { display: block; }
+.wl-result small { font-size: var(--text-xs); color: var(--color-muted); }
+
+@media (pointer: coarse) { .wl-btn, .wl-remove { min-height: 44px; } }

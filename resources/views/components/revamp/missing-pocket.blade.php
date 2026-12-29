@@ -6,6 +6,7 @@
     'snapshot' => null,  // ?CardPriceSnapshot — what the card costs, on the pocket's slip
     'href',
     'index' => 0,        // entrance stagger
+    'wanted' => null,    // ?bool — the owner's want state; null renders no control
 ])
 
 @php
@@ -32,4 +33,7 @@
             <span class="col-sub"><span class="col-mono">#{{ $card->local_id }}</span><span>missing</span></span>
         </span>
     </a>
+    @if ($wanted !== null)
+        <button type="button" class="set-want" wire:click="toggleWant({{ $card->id }})" aria-pressed="{{ $wanted ? 'true' : 'false' }}" aria-label="{{ $wanted ? 'Remove '.$card->name.' from wishlist' : 'Add '.$card->name.' to wishlist' }}">{{ $wanted ? 'Wanted ✓' : 'Want' }}</button>
+    @endif
 </li>

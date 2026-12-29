@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 8 | Wishlist, the core (F2) | M | med | heavy | Minor | F |
 | 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor | F |
 | 10 | Larastan level 9 (E5) | M | low | medium | none | L |
 | 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor | L |
@@ -148,17 +147,9 @@ nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
 
-## Session 8 — Wishlist, the core (F2)
-
-`M · med` · spec `phase-09-wishlist.md`. A private list of wanted cards (card
-plus an optional print), added from the set page's missing pockets and by
-search, owner only; its own page with current prices. Open: the name
-("Wishlist" or "Want list"), the tile link for a want's set. Copy first, then
-a local mockup. 🚀 **Minor** (migration).
-
 ## Session 9 — Wishlist targets and sharing (F3)
 
-`M · med` · same spec. A target price per want (with a non-colour "below
+`M · med` · spec `phase-09-wishlist.md`. A target price per want (with a non-colour "below
 target" marker) and an optional public wishlist page. Open: where the public
 flag lives (decide with H2 in session 14). 🚀 **Minor** (migration).
 

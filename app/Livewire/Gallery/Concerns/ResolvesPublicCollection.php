@@ -55,4 +55,14 @@ trait ResolvesPublicCollection
     {
         return auth()->check() && auth()->id() === $this->targetUser->id;
     }
+
+    /**
+     * Whether the viewer is this collector and has a wishlist. The gate for
+     * everything about wants: a Livewire update does not rerun mount, so each
+     * action asks again.
+     */
+    protected function canKeepWishlist(): bool
+    {
+        return $this->isOwnerViewing() && auth()->user()?->canKeepWishlist() === true;
+    }
 }

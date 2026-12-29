@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Wishlist: a private list of the cards you are looking for, at
+  `/your-username/wishlist`, with each card's current price and the cost of one
+  of each. Add a card from a set page's missing pockets or by searching, for any
+  print or one in particular. A card you already have a copy of stops showing.
+
+### Operations
+
+- One migration (`wishlist_items`): run it by hand before the new image starts.
+
 ## [2.5.1] - 2026-12-29
 
 ### Changed

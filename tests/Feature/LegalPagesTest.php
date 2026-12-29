@@ -203,3 +203,7 @@ test('the terms say prices are TCGplayer market prices in US dollars', function 
         ->assertSee('Market prices are TCGplayer’s, in US dollars, read through tcgdex and tcgcsv or entered by hand', escape: false)
         ->assertDontSee('Cardmarket');
 });
+
+test('the privacy policy names the wishlist and who sees it', function () {
+    $this->get('/privacy')->assertSee('the cards you mark as wanted and the print you chose. Only you can see it.');
+});
