@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Catalog\Contracts\CardCatalogProvider;
+use App\Modules\Catalog\Contracts\CardImageFallback;
 use App\Modules\Catalog\Contracts\LinkedCardImage;
 use App\Modules\Catalog\Data\CardDetailData;
 use App\Modules\Catalog\Data\PriceEntryData;
@@ -75,4 +76,36 @@ test('syncing a card tcgdex sends no image for stores the TCGplayer one', functi
 
     expect($card->official_image_url)->toBe(CATALOG_PRODUCT_IMAGE)
         ->and($card->fresh()->official_image_url)->toBe(CATALOG_PRODUCT_IMAGE);
+});
+
+function syncedImagelessCard(int $productId): Card
+{
+    $provider = Mockery::mock(CardCatalogProvider::class);
+    $provider->shouldReceive('findCard')->andReturn(new CardDetailData(
+        tcgdexId: 'svp-211', setTcgdexId: 'svp', localId: '211', name: 'Gothitelle', rarity: 'Promo',
+        variants: ['holo' => true], officialImageUrl: null,
+        prices: new DataCollection(PriceEntryData::class, []),
+        raw: ['variants_detailed' => [productEntry($productId)]],
+    ));
+
+    return (new CatalogSyncService($provider))->syncCard('svp-211');
+}
+
+test('a later sync replaces the TCGplayer image once tcgdex hosts its own', function () {
+    unlinkedCard($this->set, [])->update(['official_image_url' => CATALOG_PRODUCT_IMAGE]);
+    $this->app->instance(CardImageFallback::class, new class implements CardImageFallback
+    {
+        public function resolve(string $setTcgdexId, string $localId): ?string
+        {
+            return 'https://assets.tcgdex.net/en/sv/svp/211/high.webp';
+        }
+    });
+
+    expect(syncedImagelessCard(647306)->official_image_url)->toBe('https://assets.tcgdex.net/en/sv/svp/211/high.webp');
+});
+
+test('a later sync follows the product when the card turns out to be another one', function () {
+    unlinkedCard($this->set, [])->update(['official_image_url' => 'https://tcgplayer-cdn.tcgplayer.com/product/111_in_1000x1000.jpg']);
+
+    expect(syncedImagelessCard(647306)->official_image_url)->toBe(CATALOG_PRODUCT_IMAGE);
 });

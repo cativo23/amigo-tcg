@@ -16,6 +16,7 @@ use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Catalog\Tcgcsv\TcgcsvFallbackPrices;
+use App\Modules\Catalog\Tcgcsv\TcgplayerProductImage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
@@ -103,18 +104,20 @@ final class CatalogSyncService
 
     /**
      * The last resort for a card with no image on tcgdex: its TCGplayer
-     * product's. It runs after the transaction, since it reads the stored
+     * product's, asked again on each sync in case the card's product was
+     * corrected. It runs after the transaction, since it reads the stored
      * card and asks another host.
      */
     private function fillImageFromProduct(Card $card): void
     {
-        if ((string) $card->official_image_url !== '') {
+        $stored = (string) $card->official_image_url;
+        if ($stored !== '' && ! TcgplayerProductImage::isProductImage($stored)) {
             return;
         }
 
         $url = ($this->linkedImage ?? app(LinkedCardImage::class))->resolve($card);
 
-        if ($url !== null) {
+        if ($url !== null && $url !== $stored) {
             $card->update(['official_image_url' => $url]);
         }
     }
@@ -148,8 +151,9 @@ final class CatalogSyncService
      * tcgdex's own image when it sends one; otherwise the image already
      * stored, so a day when the asset check fails can't erase it; only
      * then the fallback, which looks the file up on tcgdex's asset server.
-     * Done here, the one place the image is saved, so screens that call
-     * findCard() without storing anything pay nothing for it.
+     * A stored TCGplayer image is a stand-in, so the asset server is still
+     * asked first. Done here, the one place the image is saved, so screens
+     * that call findCard() without storing anything pay nothing for it.
      */
     private function imageUrlFor(CardDetailData $cardDetail, ?Card $existingCard, Set $set): ?string
     {
@@ -159,11 +163,14 @@ final class CatalogSyncService
 
         // Kept even if tcgdex stops sending an image it used to: rare, and
         // better than an image that disappears whenever the check fails.
-        if ($existingCard !== null && (string) $existingCard->official_image_url !== '') {
-            return $existingCard->official_image_url;
+        $stored = (string) $existingCard?->official_image_url;
+        if ($stored !== '' && ! TcgplayerProductImage::isProductImage($stored)) {
+            return $stored;
         }
 
-        return ($this->imageFallback ?? app(CardImageFallback::class))->resolve($set->tcgdex_id, $cardDetail->localId);
+        $asset = ($this->imageFallback ?? app(CardImageFallback::class))->resolve($set->tcgdex_id, $cardDetail->localId);
+
+        return $asset ?? ($stored !== '' ? $stored : null);
     }
 
     /**
