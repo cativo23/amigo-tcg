@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-29
+
 ### Changed
 
 - The card zoom on a deck, the card editor, the set picker and the set grid's
