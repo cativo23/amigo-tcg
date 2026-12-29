@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Services\CatalogSyncService;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Scopes\TenantScope;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -17,7 +18,8 @@ use Throwable;
 
 /**
  * Creates or tops up the public example collection described by
- * config('amigotcg.demo'). Idempotent: re-running adds any newly listed
+ * config('amigotcg.demo'), and publishes its wishlist. Idempotent: re-running
+ * adds any newly listed
  * card and changes nothing else. Cards missing from the Catalog are
  * pulled from tcgdex, which also puts them on the daily price refresh.
  */
@@ -66,6 +68,8 @@ final class SeedDemoGallery extends Command
         );
         $collection->update(['is_public' => true]);
 
+        $demo->forceFill(['wishlist_is_public' => true])->save();
+
         $failed = [];
 
         foreach (config('amigotcg.demo.cards', []) as $tcgdexId) {
@@ -85,6 +89,20 @@ final class SeedDemoGallery extends Command
                 ],
                 ['card_tcgdex_id' => $card->tcgdex_id, 'quantity' => 1],
             );
+        }
+
+        foreach (config('amigotcg.demo.wants', []) as $tcgdexId) {
+            try {
+                $card = Card::where('tcgdex_id', $tcgdexId)->first() ?? $sync->syncCard($tcgdexId);
+            } catch (Throwable $e) {
+                $failed[] = $tcgdexId;
+                $this->warn("Skipped [{$tcgdexId}]: {$e->getMessage()}");
+
+                continue;
+            }
+
+            WishlistItem::withoutGlobalScope(TenantScope::class)
+                ->firstOrCreate(['user_id' => $demo->id, 'card_id' => $card->id, 'variant' => null]);
         }
 
         $this->info("Example collection at /{$username} has {$collection->items()->count()} card(s).");
