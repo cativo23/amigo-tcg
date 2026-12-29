@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Catalog\Models\Card;
+use App\Modules\Catalog\Models\Set;
+use App\Modules\Collection\Models\Collection;
+use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Models\WishlistItem;
+use App\Modules\Collection\Services\PublicCollection;
+use App\Modules\Collection\Services\WishlistAddResult;
+use App\Modules\Collection\Services\WishlistService;
+
+function wishlistCard(string $localId = '116'): Card
+{
+    $set = Set::firstOrCreate(['tcgdex_id' => 'me05'], ['name' => 'Pitch Black']);
+
+    return Card::firstOrCreate(['tcgdex_id' => "me05-{$localId}"], ['set_id' => $set->id, 'local_id' => $localId, 'name' => "Card {$localId}"]);
+}
+
+function wishlistCopy(User $user, Card $card, ?string $variant = null, bool $public = false): CollectionItem
+{
+    $collection = Collection::withoutGlobalScopes()->firstOrCreate(
+        ['user_id' => $user->id, 'slug' => $public ? 'shown' : 'hidden'],
+        ['name' => 'C', 'is_public' => $public],
+    );
+
+    return CollectionItem::create([
+        'collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id,
+        'variant' => $variant, 'condition' => 'NM', 'quantity' => 1,
+    ]);
+}
+
+function wishlist(): WishlistService
+{
+    return app(WishlistService::class);
+}
+
+/** @return list<string> */
+function visibleWants(User $user): array
+{
+    return wishlist()->visible($user->id)->map(fn (WishlistItem $w) => $w->card->local_id.':'.($w->variant ?? 'any'))->values()->all();
+}
+
+beforeEach(function () {
+    $this->member = User::factory()->create();
+    $this->actingAs($this->member);
+});
+
+test('adding a want stores it once', function () {
+    $card = wishlistCard();
+
+    expect(wishlist()->add($this->member->id, $card, null))->toBe(WishlistAddResult::Added)
+        ->and(wishlist()->add($this->member->id, $card, null))->toBe(WishlistAddResult::Exists)
+        ->and(WishlistItem::query()->count())->toBe(1);
+});
+
+test('a card or print already owned is not added', function () {
+    $card = wishlistCard();
+    wishlistCopy($this->member, $card, 'normal');
+
+    expect(wishlist()->add($this->member->id, $card, null))->toBe(WishlistAddResult::Owned)
+        ->and(wishlist()->add($this->member->id, $card, 'normal'))->toBe(WishlistAddResult::Owned)
+        ->and(wishlist()->add($this->member->id, $card, 'holofoil'))->toBe(WishlistAddResult::Added);
+});
+
+test('a full list refuses another want', function () {
+    foreach (range(1, WishlistService::MAX_ITEMS) as $n) {
+        WishlistItem::create(['user_id' => $this->member->id, 'card_id' => wishlistCard('1')->id, 'variant' => "holofoil:{$n}"]);
+    }
+
+    expect(wishlist()->add($this->member->id, wishlistCard('2'), null))->toBe(WishlistAddResult::Full)
+        ->and(WishlistItem::query()->count())->toBe(WishlistService::MAX_ITEMS);
+});
+
+test('an insert that loses the race reads as already on the list', function () {
+    $card = wishlistCard();
+    // The other request's row lands between this one's lookup and its insert.
+    WishlistItem::creating(function (WishlistItem $want): void {
+        WishlistItem::query()->insert(['user_id' => $want->user_id, 'card_id' => $want->card_id]);
+    });
+
+    expect(wishlist()->add($this->member->id, $card, null))->toBe(WishlistAddResult::Exists);
+});
+
+test('removing takes only the member’s own want', function () {
+    $other = User::factory()->create();
+    WishlistItem::create(['user_id' => $other->id, 'card_id' => wishlistCard()->id]);
+    $theirs = WishlistItem::withoutGlobalScopes()->sole();
+
+    expect(wishlist()->remove($this->member->id, $theirs->id))->toBeFalse()
+        ->and(wishlist()->remove($other->id, $theirs->id))->toBeFalse()
+        ->and(WishlistItem::withoutGlobalScopes()->count())->toBe(1);
+});
+
+test('removing a card takes every print of it and nothing else', function () {
+    $card = wishlistCard();
+    wishlist()->add($this->member->id, $card, null);
+    wishlist()->add($this->member->id, $card, 'holofoil');
+    wishlist()->add($this->member->id, wishlistCard('2'), null);
+
+    wishlist()->removeCard($this->member->id, $card->id);
+
+    expect(visibleWants($this->member))->toBe(['2:any']);
+});
+
+test('wants list newest first', function () {
+    wishlist()->add($this->member->id, wishlistCard('1'), null);
+    $this->travel(1)->minutes();
+    wishlist()->add($this->member->id, wishlistCard('2'), null);
+
+    expect(visibleWants($this->member))->toBe(['2:any', '1:any']);
+});
+
+test('an owned want is hidden until the copy goes, private copies included', function () {
+    $card = wishlistCard();
+    wishlist()->add($this->member->id, $card, null);
+    $copy = wishlistCopy($this->member, $card);
+
+    expect(visibleWants($this->member))->toBe([]);
+
+    $copy->delete();
+
+    expect(visibleWants($this->member))->toBe(['116:any']);
+});
+
+test('a want for a print hides only when that print is owned', function (?string $owned, array $expected) {
+    $card = wishlistCard();
+    wishlist()->add($this->member->id, $card, 'holofoil');
+    wishlistCopy($this->member, $card, $owned);
+
+    expect(visibleWants($this->member))->toBe($expected);
+})->with([
+    'that print' => ['holofoil', []],
+    'another print' => ['normal', ['116:holofoil']],
+    'print not recorded' => [null, ['116:holofoil']],
+]);
+
+test('another member’s copy hides nothing', function () {
+    $card = wishlistCard();
+    wishlist()->add($this->member->id, $card, null);
+    wishlistCopy(User::factory()->create(), $card, null, public: true);
+
+    expect(visibleWants($this->member))->toBe(['116:any']);
+});
+
+test('a want never counts as owned', function () {
+    $card = wishlistCard();
+    wishlist()->add($this->member->id, $card, null);
+    Collection::factory()->for($this->member)->create(['is_public' => true]);
+
+    $public = PublicCollection::for($this->member);
+
+    expect($public->ownsSet($card->set))->toBeFalse()
+        ->and($public->cardsQuery()->count())->toBe(0)
+        ->and(CollectionItem::query()->count())->toBe(0);
+});
