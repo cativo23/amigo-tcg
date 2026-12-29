@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Models;
 
-use App\Modules\Catalog\Providers\TcgdexCardCatalogProvider;
+use App\Modules\Catalog\Support\SetLogo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -32,14 +32,15 @@ final class Set extends Model
     }
 
     /**
-     * The stored logo url when it is on the tcgdex assets host, else null, so
-     * a row written before that host check never renders a foreign image.
+     * The logo to render: never one stored from a host other than tcgdex's
+     * assets host, so a row written before that host check can't show a
+     * foreign image.
      */
     public function getSafeLogoUrlAttribute(): ?string
     {
         $logo = $this->logo_url;
 
-        return is_string($logo) && str_starts_with($logo, TcgdexCardCatalogProvider::LOGO_URL_PREFIX) ? $logo : null;
+        return SetLogo::url((string) ($this->attributes['tcgdex_id'] ?? ''), is_string($logo) ? $logo : null);
     }
 
     /**

@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A card tcgdex has no image for now takes its TCGplayer product's image as soon
+  as it is added, without waiting for a TCGplayer link.
+- 30th Celebration, 30th Classic Collection and Delta Reign show a set logo.
+
+### Operations
+
+- Run `php artisan catalog:backfill-images` once (`--dry-run` first) to fill in
+  cards already stored without an image.
+
 ## [2.6.0] - 2026-12-29
 
 ### Added

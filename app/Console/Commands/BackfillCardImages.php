@@ -11,10 +11,9 @@ use Illuminate\Console\Command;
 
 /**
  * Fills in images for cards stored without one: tcgdex's asset server where
- * its API leaves the image out, then the image of the TCGplayer product the
- * card is linked to. New syncs use the asset server on their own; this
- * covers cards synced before and the cards only TCGplayer has a picture
- * for. Safe to run again: a card only gets an image once the file is
+ * its API leaves the image out, then the image of the card's TCGplayer
+ * product. New syncs do both on their own; this covers cards synced before
+ * and pictures published since. Safe to run again: a card only gets an image once the file is
  * confirmed to exist. `--dry-run` lists what would be set and writes
  * nothing.
  */

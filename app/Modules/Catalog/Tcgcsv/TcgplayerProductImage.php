@@ -17,10 +17,13 @@ use Illuminate\Support\Facades\Http;
  * for. The product is the one the card's links agree on: only the plain
  * prints' links count (a stamped print's product shows a different card
  * face), the most trusted method decides, and a card whose remaining links
- * name more than one product gets none rather than a guess. A link only
- * tcgdex's third-party ids vouch for is enough: unlike a price, a picture
- * is not held against another source, so those cards' names should be
- * compared with their products' before the backfill is written.
+ * name more than one product gets none rather than a guess. A card with no
+ * such link takes the product tcgdex names for its plain standard entries,
+ * again only when they name exactly one.
+ *
+ * tcgdex's third-party ids alone are enough: unlike a price, a picture is
+ * not held against another source. A wrong one is corrected by the sync,
+ * which asks again for as long as the stored image is a product's.
  *
  * The address is built from the integer product id alone and is only
  * returned after a HEAD request confirms the CDN serves an image there (a
@@ -30,9 +33,17 @@ use Illuminate\Support\Facades\Http;
  */
 final class TcgplayerProductImage implements LinkedCardImage
 {
-    private const IMAGE_URL = 'https://tcgplayer-cdn.tcgplayer.com/product/%d_in_1000x1000.jpg';
+    private const IMAGE_HOST = 'https://tcgplayer-cdn.tcgplayer.com/';
+
+    private const IMAGE_URL = self::IMAGE_HOST.'product/%d_in_1000x1000.jpg';
 
     private const TIMEOUT_SECONDS = 5;
+
+    /** Whether a stored image is one of these, and so gives way to tcgdex's own. */
+    public static function isProductImage(string $url): bool
+    {
+        return str_starts_with($url, self::IMAGE_HOST);
+    }
 
     public function resolve(Card $card): ?string
     {
@@ -57,11 +68,43 @@ final class TcgplayerProductImage implements LinkedCardImage
         $links = CardTcgplayerLink::where('card_id', $card->id)->get(['variant', 'product_id', 'method'])
             ->reject(fn (CardTcgplayerLink $link) => CardVariants::isSpecial($link->variant));
 
+        if ($links->isEmpty()) {
+            return $this->single($this->catalogProducts($card));
+        }
+
         $trust = $links->max(fn (CardTcgplayerLink $link) => CardTcgplayerLink::TRUST[$link->method] ?? 0);
         $products = $links->filter(fn (CardTcgplayerLink $link) => (CardTcgplayerLink::TRUST[$link->method] ?? 0) === $trust)
-            ->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values();
+            ->pluck('product_id')->map(fn ($id) => (int) $id);
 
-        return $products->count() === 1 && $products[0] > 0 ? $products[0] : null;
+        return $this->single($products->values()->all());
+    }
+
+    /** @return list<int> the product each plain standard `variants_detailed` entry names */
+    private function catalogProducts(Card $card): array
+    {
+        $entries = is_array($card->raw) ? ($card->raw['variants_detailed'] ?? null) : null;
+        $products = [];
+
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            if (! is_array($entry) || ($entry['size'] ?? 'standard') !== 'standard' || ! empty($entry['foil']) || ! empty($entry['stamp'])) {
+                continue;
+            }
+
+            $productId = $entry['thirdParty']['tcgplayer'] ?? null;
+            if (is_int($productId)) {
+                $products[] = $productId;
+            }
+        }
+
+        return $products;
+    }
+
+    /** @param  array<int, int>  $products */
+    private function single(array $products): ?int
+    {
+        $distinct = array_values(array_unique($products));
+
+        return count($distinct) === 1 && $distinct[0] > 0 ? $distinct[0] : null;
     }
 
     private function http(): PendingRequest
