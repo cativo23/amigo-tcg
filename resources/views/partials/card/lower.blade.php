@@ -25,7 +25,7 @@
         @endif
 
         @if (! $owned)
-            <p class="crd-note-text">This card is in <a href="{{ $setUrl }}">{{ $card->set->name }}</a>, but not in {{ $targetUser->username }}'s collection yet.</p>
+            <p class="crd-note-text">This card is in {!! $setName !!}, but not in {{ $targetUser->username }}'s collection yet.</p>
         @elseif ($switcher && $items->isEmpty())
             <p class="crd-note-text crd-note-text--muted">No {{ $selected['label'] }} copies. {{ $targetUser->username }} holds other variants of this card.</p>
         @else

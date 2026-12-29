@@ -16,10 +16,12 @@ use App\Modules\Catalog\Support\PriceChart;
 use App\Modules\Catalog\Support\Rarity;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
 use App\Support\DayLabel;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -1509,4 +1511,22 @@ test('a grid tile of tcgdex art carries both sizes and says how wide it shows', 
     $html = $this->get('/carlos')->assertOk()->getContent();
 
     expect($html)->toContain('src="https://assets.tcgdex.net/en/me/me05/004/low.webp" srcset="https://assets.tcgdex.net/en/me/me05/004/low.webp 245w, https://assets.tcgdex.net/en/me/me05/004/high.webp 600w" sizes="');
+});
+
+test('the owner can open the card page of a wanted card their public collection has nothing from', function () {
+    test()->seed(PermissionSeeder::class);
+    $owner = User::factory()->create(['username' => 'carlos']);
+    $owner->assignRole('user');
+    $set = Set::create(['tcgdex_id' => 'sv1', 'name' => 'Scarlet Base']);
+    $wanted = Card::create(['tcgdex_id' => 'sv1-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Sprigatito']);
+    Card::create(['tcgdex_id' => 'sv1-2', 'set_id' => $set->id, 'local_id' => '2', 'name' => 'Floragato']);
+    WishlistItem::create(['user_id' => $owner->id, 'card_id' => $wanted->id]);
+    $other = User::factory()->create();
+
+    $this->get('/carlos/sv1/1')->assertNotFound();
+    $this->actingAs($other)->get('/carlos/sv1/1')->assertNotFound();
+    $this->actingAs($owner)->get('/carlos/sv1/2')->assertNotFound();
+    $this->actingAs($owner)->get('/carlos/sv1/1')->assertOk()
+        ->assertSee('Sprigatito')->assertSee('Scarlet Base')
+        ->assertDontSee('href="'.url('/carlos/sv1').'"', false);
 });

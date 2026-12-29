@@ -19,12 +19,14 @@ use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
+use App\Modules\Collection\Services\WishlistService;
 use App\Modules\Collection\Support\VariantChips;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -75,6 +77,10 @@ final class CardShow extends Component
     #[Url(as: 'range', except: '1m', history: true)]
     public string|array|null $range = '1m';
 
+    /** Whether the set has a page: a wanted card can come from a set this collector shows nothing from. */
+    #[Locked]
+    public bool $setLinked = true;
+
     public function selectRange(mixed $key): void
     {
         if (is_string($key)) {
@@ -88,13 +94,13 @@ final class CardShow extends Component
 
         $set = Set::where('tcgdex_id', $setTcgdexId)->first();
 
-        if ($set === null || ! $this->publicCollection()->ownsSet($set)) {
-            throw new NotFoundHttpException;
-        }
+        $card = $set?->cards()->where('local_id', $localId)->first();
 
-        $card = $set->cards()->where('local_id', $localId)->first();
+        // The owner also opens any card on their wishlist. Every refusal is the same 404.
+        $this->setLinked = $set !== null && $this->publicCollection()->ownsSet($set);
 
-        if ($card === null) {
+        if ($set === null || $card === null || ! ($this->setLinked
+            || ($this->canKeepWishlist() && app(WishlistService::class)->wants($this->targetUser->id, $card->id)))) {
             throw new NotFoundHttpException;
         }
 
