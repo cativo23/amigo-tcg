@@ -108,7 +108,7 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
-| 7 | The identity matcher writes links (C3) | M | med | medium | Minor | F |
+| 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
 | 8 | Wishlist, the core (F2) | M | med | heavy | Minor | F |
 | 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor | F |
 | 10 | Larastan level 9 (E5) | M | low | medium | none | L |
@@ -139,18 +139,14 @@ at level F.
 
 ---
 
-## Session 7 — The identity matcher writes links (C3)
+## Session 7 — Switch the identity matcher on (C3)
 
-`M · med` · specs `phase-03-tcgplayer-links-and-csv-source.md`,
-`phase-06-price-link-integrity.md`; plan
-`.superpowers/roadmap/refs/price-link-redesign/FINAL.md`. The matcher has agreed with every existing
-link in log mode since v1.6.12 and `TCGCSV_IDENTITY_LINKS` knows only `log`
-and off. Cross-card guard, trust level, `tcgcsv-identity` method with its
-evidence (additive migration). 🚀 **Minor**. Then two full nightly runs with
-the switch still on `log`, and ✋ switch `TCGCSV_IDENTITY_LINKS=on` (`.env` +
-recreate) in a short follow-up session.
-`on` must keep pulling every group's products, as `log` does:
-`catalog:link-tcgplayer` reads them.
+`S · med`, light; waits for two full nightly runs of the release that writes.
+The code is in; production runs it in `log`. Check those two runs against
+`deploy/README.md`, "Identity matcher" (`different` 0, `new` naming only the
+nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
+(`.env` + recreate), and the next morning check the links, their prices and
+that `lost` is empty.
 
 ## Session 8 — Wishlist, the core (F2)
 

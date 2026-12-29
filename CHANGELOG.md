@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- The nightly tcgcsv run can link a base print to its TCGplayer product by the
+  product's printed number and name, for cards tcgdex gives no product id
+  (`TCGCSV_IDENTITY_LINKS=on`; off or `log` until it is switched). Each new
+  link is sent to Discord with its price, and a link that stops matching is
+  reported and kept.
+
+### Deploy notes
+
+- One migration, run by hand: it adds the empty `evidence` column to
+  `card_tcgplayer_links`.
+- `TCGCSV_IDENTITY_LINKS` stays at `log`; turning it `on` is a separate step
+  (`deploy/README.md`, "Identity matcher").
+
 ## [2.4.0] - 2026-12-28
 
 ### Added

@@ -18,7 +18,8 @@ return [
     // 'log' makes the run judge every base print by its product's printed
     // number and name and report what it would link (the run summary's
     // `identity` block), asking tcgcsv for each mapped group's products too.
-    // It writes nothing; any other value leaves it off.
+    // 'on' also stores those links, in fill mode. Any other value leaves it
+    // off.
     'identity_links' => env('TCGCSV_IDENTITY_LINKS'),
 
     // TCGplayer groups whose products belong to many sets, so no set maps
