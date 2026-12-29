@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\WishlistItem;
+use App\Modules\Collection\Services\CollectionCsvExporter;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\WishlistAddResult;
 use App\Modules\Collection\Services\WishlistService;
@@ -164,4 +165,14 @@ test('a want that is owned is not reported as wanted, and adding it again says i
 
     expect(wishlist()->wantedAmong($this->member->id, [$card->id]))->toBe([])
         ->and(wishlist()->add($this->member->id, $card, null))->toBe(WishlistAddResult::Owned);
+});
+
+test('a want is not in the CSV export', function () {
+    wishlist()->add($this->member->id, wishlistCard(), null);
+    $out = fopen('php://memory', 'r+');
+
+    app(CollectionCsvExporter::class)->write($out);
+    rewind($out);
+
+    expect(stream_get_contents($out))->not->toContain('Card 116');
 });

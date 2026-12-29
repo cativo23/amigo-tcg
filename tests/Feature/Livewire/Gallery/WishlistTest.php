@@ -275,3 +275,15 @@ test('the add dialog opens on its search box, not on its close button', function
 
     expect($html)->toMatch('/<input type="search" wire:model="cardSearch"[^>]*\bautofocus\b/');
 });
+
+test('a full list renders every want', function () {
+    $owner = wishOwner();
+    $card = wishCard('1');
+    foreach (range(1, 500) as $n) {
+        want($owner, $card, "holofoil:{$n}");
+    }
+
+    $html = $this->actingAs($owner)->get('/carlos/wishlist')->assertOk()->getContent();
+
+    expect(substr_count($html, 'class="wl-remove"'))->toBe(500);
+});
