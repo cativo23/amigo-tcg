@@ -173,7 +173,7 @@ its CHANGELOG "Deploy notes" or the situation calls for it:
 | `php artisan prices:refresh-week-baselines` | After the migration that creates `card_price_week_baselines`, a restore, or any write outside the app to past price rows. It also runs nightly at 04:15 UTC. |
 | `php artisan prices:bump-version` | After any write to a `card_price_snapshots` row dated before today made outside the app's own price writes (psql, tinker, a data migration, a hand-added price): the gallery and the Activity chart would keep serving the cached prices. Exits non-zero if the cache didn't take it; run it again once the cache is back. |
 | `php artisan gallery:warm-value-series --sync` | After a release that changes the Activity chart's cache key (the key prefix starts cold); the hourly schedule would get there on its own. |
-| `php artisan demo:seed-gallery` | When the demo collection's card list (`config/amigotcg.php`, `demo`) changes. Calls tcgdex for any card not yet in the catalog. |
+| `php artisan demo:seed-gallery` | When the demo's card or wishlist lists (`config/amigotcg.php`, `demo`) change. Calls tcgdex for any card not yet in the catalog. |
 | `php artisan catalog:backfill-images` | After new cards of sets tcgdex has no images for (MEP, MEE, 30th Classic Collection) are synced and linked: takes the image of the card's TCGplayer product. `--dry-run` lists first. |
 | `php artisan catalog:link-tcgplayer` | To link a print the nightly run does not link on its own; a dry run without `--apply` (see "Linking a print to a TCGplayer product by hand"). |
 | `php artisan photos:strip-metadata` | Only for photos stored before uploads were stripped on the way in (already run in production). |

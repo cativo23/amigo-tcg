@@ -10,7 +10,7 @@
     <ul>
         <li><strong>Your account:</strong> name, username, email address, and your password (stored only as a one-way hash, never readable). Name, email and password are needed to have an account.</li>
         <li><strong>Your collection:</strong> the cards you add and everything you enter about them — variant, condition, grade, quantity, notes and photos. Location and other details your phone embeds in a photo (such as the device and when it was taken) are removed before the photo is stored; only its rotation and colour profile are kept.</li>
-        <li><strong>Your wishlist:</strong> the cards you mark as wanted and the print you chose. Only you can see it.</li>
+        <li><strong>Your wishlist:</strong> the cards you mark as wanted, the print you chose and any target price you set.</li>
         <li><strong>Invites:</strong> the email address an invite was created for, and who created, accepted or revoked it. The invited address receives the invite by email, once when it is created and again only if staff resend it; nothing else is sent to it unless an account is created.</li>
         <li><strong>Terms acceptance:</strong> which version of the terms of use you accepted, when, and whether at signup or by notice (members who joined earlier accept a new version by its email notice).</li>
         <li><strong>Reports about content:</strong> when anyone (with or without an account) reports something to admin@cativo.dev, the report as sent: usually a name, an email address, the web address reported and the reason. When I remove something of yours, the email I send you about it and your reply.</li>
@@ -35,6 +35,7 @@
     <h2>Public and private</h2>
     <p>Every account with a username has a page at <code>/your-username</code>. Your collection starts <strong>private</strong>: the page then shows only your username and name, and no cards. If you switch it to <strong>public</strong> (on My Collection), anyone can see your cards, their values and your activity there. You can switch back to private at any time.</p>
     <p>Card photos are stored at long, unguessable web addresses. They are only linked from your page while your collection is public, but anyone who already has a photo’s exact address could still open it.</p>
+    <p>Your wishlist is private unless you publish it on the Wishlist page. A published one shows anyone each card you are still looking for, its print, its current price and the total. Target prices are never shown to anyone else. You can make it private again at any time.</p>
 
     <h2>Where your data lives, and who else touches it</h2>
     <ul>

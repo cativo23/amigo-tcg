@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Wishlist target prices: set what you would pay for a card, and the list marks
+  it "At your target" when the price gets there. Only you see your targets.
+- A wishlist can be made public. Visitors see each card you are still looking
+  for, its print, price and the total, and can open each card's page. It stays
+  private until you publish it.
+
+### Operations
+
+- One migration (`users.wishlist_is_public`, `wishlist_items.target_minor`):
+  run it by hand before the new image starts.
+- `demo:seed-gallery` now publishes the demo account's wishlist and adds four
+  cards to it.
+
 ## [2.6.0] - 2026-12-29
 
 ### Added
