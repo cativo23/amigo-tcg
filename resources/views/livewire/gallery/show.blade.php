@@ -123,6 +123,10 @@
                 </div>
             </div>
 
+            @if ($wanted !== null)
+                <p class="set-want-note" role="status">{{ $wantNotice }}</p>
+            @endif
+
             @if ($entries->isEmpty())
                 <div class="col-empty">
                     <div class="col-pockets" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -148,7 +152,7 @@
                                 :href="$href"
                             />
                         @else
-                            <x-revamp.missing-pocket :card="$entry['card']" :snapshot="$entry['snapshot']" :index="min($loop->index, 24)" :href="$href" />
+                            <x-revamp.missing-pocket :card="$entry['card']" :snapshot="$entry['snapshot']" :index="min($loop->index, 24)" :href="$href" :wanted="$wanted === null ? null : isset($wanted[$entry['card']->id])" />
                         @endif
                     @endforeach
                 </ol>

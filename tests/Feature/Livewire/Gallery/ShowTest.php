@@ -11,6 +11,7 @@ use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Services\WeekBaselines;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\PublicCollection;
 use Database\Seeders\PermissionSeeder;
@@ -909,4 +910,66 @@ test('states no share when the set is the whole collection', function () {
     seedOwnedSetWorth([50, 10]);
 
     expect($this->get('/carlos/me05')->getContent())->not->toContain('set-share');
+});
+
+/** @return array{0: User, 1: Card, 2: Card} the owner of /carlos/me05, the card owned and the card missing */
+function setWithOneMissing(): array
+{
+    test()->seed(PermissionSeeder::class);
+    $user = User::factory()->create(['username' => 'carlos']);
+    $user->assignRole('user');
+    $collection = Collection::factory()->for($user)->create(['is_public' => true, 'slug' => 'main']);
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black', 'card_count' => 2]);
+    $owned = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
+    $missing = Card::create(['tcgdex_id' => 'me05-003', 'set_id' => $set->id, 'local_id' => '003', 'name' => 'Fomantis']);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $owned->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
+
+    return [$user, $owned, $missing];
+}
+
+test('the owner can want a missing card from its pocket and take it back', function () {
+    [$user, , $missing] = setWithOneMissing();
+    WishlistItem::create(['user_id' => $user->id, 'card_id' => $missing->id, 'variant' => 'holofoil']);
+
+    Livewire::actingAs($user)->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])
+        ->set('showMissing', true)
+        ->assertSee('Wanted ✓')
+        ->call('toggleWant', $missing->id)->assertDontSee('Wanted ✓')
+        ->call('toggleWant', $missing->id)->assertSee('Wanted ✓');
+
+    expect(WishlistItem::withoutGlobalScopes()->pluck('variant')->all())->toBe([null]);
+});
+
+test('nobody but the owner sees a trace of wants on a set page or can set one', function () {
+    [$user, , $missing] = setWithOneMissing();
+    WishlistItem::create(['user_id' => $user->id, 'card_id' => $missing->id]);
+    $other = User::factory()->create();
+    $other->assignRole('user');
+
+    $anonymous = $this->get('/carlos/me05?missing=1')->assertSee('Fomantis')->assertDontSee('set-want', false)->assertDontSee('Wanted');
+    Livewire::actingAs($other)->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])
+        ->set('showMissing', true)->assertDontSee('Wanted')
+        ->call('toggleWant', $missing->id)->assertStatus(404);
+
+    expect(WishlistItem::withoutGlobalScopes()->count())->toBe(1);
+});
+
+test('a card of another set cannot be wanted through this page', function () {
+    [$user] = setWithOneMissing();
+    $elsewhere = Card::create(['tcgdex_id' => 'sv1-1', 'set_id' => Set::create(['tcgdex_id' => 'sv1', 'name' => 'Base'])->id, 'local_id' => '1', 'name' => 'Sprigatito']);
+
+    Livewire::actingAs($user)->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])
+        ->call('toggleWant', $elsewhere->id)->assertStatus(404);
+
+    expect(WishlistItem::withoutGlobalScopes()->count())->toBe(0);
+});
+
+test('a card owned only privately says so instead of being wanted', function () {
+    [$user, , $missing] = setWithOneMissing();
+    $private = Collection::factory()->for($user)->create(['is_public' => false, 'slug' => 'box']);
+    CollectionItem::create(['collection_id' => $private->id, 'card_id' => $missing->id, 'card_tcgdex_id' => 'me05-003', 'condition' => 'NM', 'quantity' => 1]);
+
+    Livewire::actingAs($user)->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => 'me05'])
+        ->set('showMissing', true)->call('toggleWant', $missing->id)
+        ->assertSee('You already have this card.')->assertDontSee('Wanted ✓');
 });

@@ -148,3 +148,16 @@
 .set-figure { margin: var(--space-sm) 0 0; white-space: nowrap; font: 820 min(var(--text-figure), 18vw)/.9 var(--font-display); font-variation-settings: "wdth" 62; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .set-callout { margin: var(--space-2xs) 0 var(--space-sm); font-size: var(--text-md); color: var(--color-ink); }
 .set-share { margin: var(--space-2xs) 0 0; font: 600 var(--text-sm)/1.4 var(--font-mono); font-variation-settings: "wdth" 87.5; color: var(--color-muted); }
+
+/* the owner's Want pill, in the pocket's corner; filled ink once wanted */
+.set-miss { position: relative; }
+.set-want {
+  position: absolute; top: 8px; right: 8px; z-index: 3; min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--color-rule-2); border-radius: var(--radius-pill); background: var(--color-stock); color: var(--color-ink);
+  box-shadow: 0 1px 2px var(--shadow-contact); font: 600 var(--text-xs)/1 var(--font-body); cursor: pointer;
+}
+.set-want[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-stock); }
+.set-want:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.set-want-note { margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--color-ink-2); }
+.set-want-note:empty { margin: 0; }
+@media (pointer: coarse) { .set-want { min-height: 44px; } }
