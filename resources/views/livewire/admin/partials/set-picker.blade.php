@@ -48,11 +48,12 @@
             @else
                 <ul class="nw-pick-list" x-on:click.capture="if ($el.querySelector('[aria-disabled]')) { $event.preventDefault(); $event.stopPropagation() }">
                     @foreach ($picker['sets'] as $candidate)
+                        @php $logo = \App\Modules\Catalog\Support\SetLogo::url($candidate->tcgdexId, $candidate->logoUrl); @endphp
                         <li wire:key="pick-{{ $candidate->tcgdexId }}">
                             <button type="button" class="nw-pick-row" wire:click="chooseSet(@js($candidate->tcgdexId))" wire:loading.class="is-busy" wire:loading.attr="aria-disabled" wire:target="chooseSet">
                                 <span class="logo">
-                                    @if ($candidate->logoUrl)
-                                        <img src="{{ $candidate->logoUrl }}" alt="" loading="lazy" decoding="async" data-optional>
+                                    @if ($logo)
+                                        <img src="{{ $logo }}" alt="" loading="lazy" decoding="async" data-optional>
                                     @endif
                                     <span class="placeholder">{{ Str::upper($candidate->tcgdexId) }}</span>
                                 </span>
