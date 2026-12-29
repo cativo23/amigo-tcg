@@ -31,12 +31,13 @@ final class WishlistService
                 // Serializes one member's adds, so two at once cannot pass the cap.
                 User::query()->whereKey($userId)->lockForUpdate()->first();
 
-                if ($this->query($userId)->where('card_id', $card->id)->where('variant', $variant)->exists()) {
-                    return WishlistAddResult::Exists;
-                }
-
+                // Owned first: an owned want is hidden, so "already on your list" would point at nothing.
                 if (self::isOwned($this->ownedPrints($userId, [$card->id]), $card->id, $variant)) {
                     return WishlistAddResult::Owned;
+                }
+
+                if ($this->query($userId)->where('card_id', $card->id)->where('variant', $variant)->exists()) {
+                    return WishlistAddResult::Exists;
                 }
 
                 if ($this->query($userId)->count() >= self::MAX_ITEMS) {
@@ -74,12 +75,14 @@ final class WishlistService
 
     /**
      * @param  array<int, int>  $cardIds
-     * @return array<int, true> keyed by the ids among them that are on the list
+     * @return array<int, bool> true under each id among them with a want still to find
      */
     public function wantedAmong(int $userId, array $cardIds): array
     {
-        return $this->query($userId)->whereIn('card_id', $cardIds)->pluck('card_id')
-            ->mapWithKeys(fn ($id): array => [(int) $id => true])->all();
+        $wants = $this->query($userId)->whereIn('card_id', $cardIds)->get();
+
+        return $this->stillWanted($userId, $wants)
+            ->mapWithKeys(fn (WishlistItem $want): array => [$want->card_id => true])->all();
     }
 
     /**
@@ -89,7 +92,15 @@ final class WishlistService
      */
     public function visible(int $userId): EloquentCollection
     {
-        $wants = $this->query($userId)->with('card.set')->orderByDesc('created_at')->orderByDesc('id')->get();
+        return $this->stillWanted($userId, $this->query($userId)->with('card.set')->orderByDesc('created_at')->orderByDesc('id')->get());
+    }
+
+    /**
+     * @param  EloquentCollection<int, WishlistItem>  $wants
+     * @return EloquentCollection<int, WishlistItem> those not already owned
+     */
+    private function stillWanted(int $userId, EloquentCollection $wants): EloquentCollection
+    {
         $owned = $this->ownedPrints($userId, $wants->pluck('card_id')->all());
 
         return $wants->reject(fn (WishlistItem $want): bool => self::isOwned($owned, $want->card_id, $want->variant))->values();

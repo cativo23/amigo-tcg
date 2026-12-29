@@ -156,3 +156,12 @@ test('a want never counts as owned', function () {
         ->and($public->cardsQuery()->count())->toBe(0)
         ->and(CollectionItem::query()->count())->toBe(0);
 });
+
+test('a want that is owned is not reported as wanted, and adding it again says it is owned', function () {
+    $card = wishlistCard();
+    wishlist()->add($this->member->id, $card, null);
+    wishlistCopy($this->member, $card);
+
+    expect(wishlist()->wantedAmong($this->member->id, [$card->id]))->toBe([])
+        ->and(wishlist()->add($this->member->id, $card, null))->toBe(WishlistAddResult::Owned);
+});
