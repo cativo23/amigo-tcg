@@ -23,6 +23,8 @@ All notable changes to this project are documented here. Format follows
 - After a quick add, your set page redraws again when something else asks it
   to (an import finishing, an Undo): a finished add was still counted as in
   flight.
+- A Hyper rare that tcgdex also lists as a gold print is offered once, as
+  Holofoil. The extra "gold" choice had no TCGplayer price.
 
 ## [2.8.0] - 2026-12-30
 
