@@ -89,3 +89,10 @@ test('copies that fill no pocket are reported per card', function () {
 
     expect(MasterBinder::of([$card], 1)->unfilled)->toBe([$card->id => 2]);
 });
+
+test('merged copies that fill no pocket are counted one by one', function () {
+    $card = binderBudew(['holofoil:cosmos']);
+    $card->collectionItems->first()->update(['quantity' => 3]);
+
+    expect(MasterBinder::of([$card], 1)->unfilled)->toBe([$card->id => 3]);
+});

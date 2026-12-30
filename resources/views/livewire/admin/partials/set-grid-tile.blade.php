@@ -22,7 +22,7 @@
             @endif
         </div>
 
-        <button type="button" @if ($firstOfCard) id="card-editor-trigger-{{ $card->id }}" @endif class="nw-tile-image"
+        <button type="button" id="card-editor-trigger-{{ $card->id }}{{ $firstOfCard ? '' : '-'.$version }}" class="nw-tile-image"
             wire:click="$dispatch('open-card-editor', { cardId: {{ $card->id }}, allowEmpty: true })"
             aria-label="Edit copies of {{ $named }}, number {{ $card->local_id }}">
             <x-card-image :url="$imageUrl" :name="$named.' #'.$card->local_id" :eager="$index < 6" />
@@ -38,7 +38,7 @@
                 <span class="mono" data-tile-qty style="color: var(--ink)" @if ($entry['quantity'] < 1) hidden @endif>×{{ $entry['quantity'] }}</span>
                 <span data-tile-missing @if ($entry['quantity'] > 0) hidden @endif>Not owned</span>
             </div>
-            @if ($entry['unfilled'] > 0)
+            @if ($firstOfCard && $entry['unfilled'] > 0)
                 <p class="cset">{{ $entry['unfilled'] }} {{ $entry['unfilled'] === 1 ? 'copy fills' : 'copies fill' }} no pocket: no version set, or a version that packs don't give.</p>
             @endif
         </div>

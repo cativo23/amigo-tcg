@@ -98,3 +98,11 @@ test('a gold or rainbow holo comes out of packs and keeps its pocket', function 
 
     expect($keys)->toBe(['normal', 'holofoil']);
 })->with(['gold', 'rainbow']);
+
+test('a pattern reverse keeps a reverse pocket when it is the only reverse listed', function () {
+    $keys = MasterPockets::keys(['normal' => true, 'reverse' => true], pocketRaw([
+        ['type' => 'normal'], ['type' => 'reverse', 'foil' => 'energy'],
+    ]));
+
+    expect($keys)->toBe(['normal', 'reverse-holofoil']);
+});

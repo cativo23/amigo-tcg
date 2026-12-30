@@ -71,7 +71,9 @@ final class MasterPockets
 
         return $entries === [] || array_any(
             $entries,
-            fn (array $e): bool => empty($e['stamp']) && (empty($e['foil']) || in_array($e['foil'], self::PACK_FOILS, true)),
+            // A lone pattern is reported as the plain reverse, and comes out of packs all the same.
+            fn (array $e): bool => empty($e['stamp']) && (empty($e['foil']) || in_array($e['foil'], self::PACK_FOILS, true)
+                || ($key === 'reverse-holofoil' && in_array($e['foil'], self::PATTERN_FOILS, true))),
         );
     }
 

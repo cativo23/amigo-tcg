@@ -1097,7 +1097,7 @@ test('hiding missing hides unfilled pockets, and a copy that fills none is noted
 
     Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
         ->assertSeeInOrder(['1 copy fills no pocket: no version set, or a version that packs don\'t give.'])
-        ->assertViewHas('entries', fn ($e) => $e->pluck('unfilled')->all() === [1, 0, 0, 0])
+        ->assertViewHas('entries', fn ($e) => $e->pluck('unfilled')->all() === [1, 1, 1, 1])
         ->call('toggleMissing')
         ->assertViewHas('entries', fn ($e) => $e->count() === 1);
 });
@@ -1111,4 +1111,26 @@ test('a set one short of complete never reads 100%', function () {
     }
 
     Livewire::test(SetGrid::class, ['setTcgdexId' => 'big'])->assertSee('99% of the set collected');
+});
+
+test('hiding missing keeps the note, and a card held only as copies that fill no pocket', function (array $held, int $tiles) {
+    [$user, $card] = masterGridFixture($held);
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
+        ->call('toggleMissing')
+        ->assertViewHas('entries', fn ($e) => $e->count() === $tiles)
+        ->assertSee('1 copy fills no pocket');
+})->with([
+    'the first pocket is empty' => [['reverse-holofoil', null], 1],
+    'no pocket is filled' => [[null], 1],
+]);
+
+test('every pocket has its own editor trigger id', function () {
+    [$user, $card] = masterGridFixture();
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
+        ->assertSeeHtml('id="card-editor-trigger-'.$card->id.'"')
+        ->assertSeeHtml('id="card-editor-trigger-'.$card->id.'-reverse-holofoil:pokeball"');
 });

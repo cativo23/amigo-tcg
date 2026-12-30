@@ -433,8 +433,13 @@ final class SetGrid extends Component
         }
 
         if ($this->hideMissing) {
+            // A card whose copies fill no pocket keeps one tile, which says so:
+            // the collector does own it.
+            $held = $entries->filter(fn (array $entry): bool => $entry['owned'])->keyBy(fn (array $entry): int => $entry['card']->id);
+            $loose = $entries->filter(fn (array $entry): bool => $entry['unfilled'] > 0 && ! $held->has($entry['card']->id))
+                ->unique(fn (array $entry): int => $entry['card']->id);
             /** @var SupportCollection<int, Entry> $entries */
-            $entries = $entries->filter(fn (array $entry): bool => $entry['owned']);
+            $entries = $entries->filter(fn (array $entry): bool => $entry['owned'])->concat($loose);
         }
 
         $entries = $this->sortEntries($entries);
@@ -481,15 +486,15 @@ final class SetGrid extends Component
 
     /**
      * A master set's tiles, one per pocket. A card with several pockets offers
-     * only the pocket's version on each, and its first pocket carries the count
-     * of copies that fill none; a card with one pocket reads as it always does.
+     * only the pocket's version on each; every tile carries the card's count of
+     * copies that fill none, and the grid says it on the first one it shows. A
+     * card with one pocket reads as it always does.
      *
      * @param  array<int, array<string, string>>  $images  see PocketImages::for()
      * @return SupportCollection<int, Entry>
      */
     private function pocketEntries(MasterBinder $binder, array $images): SupportCollection
     {
-        $unfilled = $binder->unfilled;
         $entries = [];
 
         foreach ($binder->pockets as $pocket) {
@@ -509,9 +514,8 @@ final class SetGrid extends Component
                 'label' => $pocket['label'],
                 'image' => $images[$card->id][$pocket['variant'] ?? ''] ?? null,
                 'items' => $pocket['items'],
-                'unfilled' => $unfilled[$card->id] ?? 0,
+                'unfilled' => $binder->unfilled[$card->id] ?? 0,
             ];
-            unset($unfilled[$card->id]);
         }
 
         return collect($entries);

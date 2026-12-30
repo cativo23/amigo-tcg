@@ -69,14 +69,14 @@ final readonly class MasterBinder
             $single = count($prints) < 2;
             $copies = array_values($card->collectionItems->all());
             $filled = MasterPockets::filled($prints, array_map(fn (CollectionItem $item): ?string => $item->variant, $copies));
-            $placed = 0;
+            $placed = [];
 
             foreach ($filled as $position => $isFilled) {
                 $variant = $prints[$position] ?? null;
                 $items = $single
                     ? $copies
                     : array_values(array_filter($copies, fn (CollectionItem $item): bool => $item->variant === $variant));
-                $placed += count($items);
+                $placed = [...$placed, ...$items];
 
                 $snapshot = match (true) {
                     ! $priced => null,
@@ -101,8 +101,10 @@ final readonly class MasterBinder
                 $byNumber[self::numberKey((string) $card->local_id)][] = $pocket;
             }
 
-            if (count($copies) > $placed) {
-                $unfilled[$card->id] = count($copies) - $placed;
+            // Identical copies share a row, so copies are counted by quantity.
+            $loose = self::quantity($copies) - self::quantity($placed);
+            if ($loose > 0) {
+                $unfilled[$card->id] = $loose;
             }
 
             $imported[] = ['number' => (string) $card->local_id, 'owned' => false];
@@ -157,6 +159,12 @@ final readonly class MasterBinder
         }
 
         return [...$slots, ...array_fill(0, $absent - $used, $grey)];
+    }
+
+    /** @param  array<int, CollectionItem>  $items */
+    private static function quantity(array $items): int
+    {
+        return array_sum(array_map(fn (CollectionItem $item): int => $item->quantity ?? 1, $items));
     }
 
     /** The short name collectors use for a version: the pattern's own, else the base print's. */

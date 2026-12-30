@@ -170,6 +170,8 @@ const setGridData = () => ({
     unhookMorph: null,
     refreshQueued: false,
     component: null,
+    // The tile that opened the editor, so focus goes back to that one.
+    opener: null,
 
     init() {
         // Kept from here: a redraw can be asked for from a toast's Undo, which

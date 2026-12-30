@@ -94,8 +94,9 @@ final class MasterSets
 
     /**
      * Each set's cards with their pocket keys. Working them out means decoding
-     * every card's catalogue payload, so it is kept until the set gains a card
-     * or one of its cards changes.
+     * every card's catalogue payload, so it is kept under a name made of every
+     * card's row version: any insert or update in the set, however it lands,
+     * gives a new name.
      *
      * @param  list<int>  $setIds
      * @return array<int, array<int, array{0: string, 1: list<string>}>> set id => card id => [number, keys]
@@ -104,9 +105,10 @@ final class MasterSets
     {
         $names = [];
         foreach (Card::query()->whereIn('set_id', $setIds)->groupBy('set_id')
-            ->selectRaw('set_id, count(*) as cards, max(updated_at) as changed')->toBase()->get() as $row) {
+            ->selectRaw("set_id, md5(string_agg(id || ':' || xmin::text || ':' || coalesce(updated_at::text, ''), ',' order by id)) as version")
+            ->toBase()->get() as $row) {
             $names[Cast::int($row->set_id)] = implode(':', [
-                'master-pockets', self::LAYOUT_VERSION, Cast::int($row->set_id), Cast::int($row->cards), Cast::string($row->changed),
+                'master-pockets', self::LAYOUT_VERSION, Cast::int($row->set_id), Cast::string($row->version),
             ]);
         }
 
