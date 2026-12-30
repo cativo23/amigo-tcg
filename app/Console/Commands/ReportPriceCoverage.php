@@ -81,7 +81,7 @@ final class ReportPriceCoverage extends Command
         }
 
         if ($lines !== []) {
-            $alerter->send('⚠️ '.config('brand.name')." price coverage:\n".implode("\n", $lines));
+            $alerter->send('⚠️ '.config()->string('brand.name')." price coverage:\n".implode("\n", $lines));
 
             // DiscordAlerter logs a failed post instead of throwing, so a
             // delivery failure cannot be told apart from a sent message here.
@@ -105,7 +105,7 @@ final class ReportPriceCoverage extends Command
         $previous = Cache::get(self::UNCONFIRMED_SEEN_KEY);
         Cache::forever(self::UNCONFIRMED_SEEN_KEY, $current);
 
-        return is_array($previous) ? array_values(array_diff($previous, $current)) : [];
+        return is_array($previous) ? array_values(array_diff(array_filter($previous, is_string(...)), $current)) : [];
     }
 
     /**

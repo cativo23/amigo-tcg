@@ -213,7 +213,7 @@ final class CollectionValueSeries
         $cached = Cache::get($key);
 
         if (is_array($cached)) {
-            $this->earliest[$this->idArray($cards)] = $cached['earliest'];
+            $this->earliest[$this->idArray($cards)] = is_string($cached['earliest'] ?? null) ? $cached['earliest'] : null;
 
             /** @var list<array{date: string, minor: int, priced: int}> $points */
             $points = $cached['points'];
@@ -330,7 +330,7 @@ final class CollectionValueSeries
             ->whereNotNull('market_minor')
             ->min('captured_on');
 
-        $this->earliest[$memo] = $min === null ? null : CarbonImmutable::parse($min)->toDateString();
+        $this->earliest[$memo] = ! is_string($min) ? null : CarbonImmutable::parse($min)->toDateString();
 
         return $this->earliest[$memo] === null ? null : CarbonImmutable::parse($this->earliest[$memo]);
     }

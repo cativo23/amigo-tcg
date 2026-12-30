@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Services;
 
+use App\Support\Cast;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -41,7 +42,7 @@ final class PriceDataVersion
             $version = Cache::get(self::KEY);
         }
 
-        return (int) $version;
+        return Cast::int($version);
     }
 
     /**

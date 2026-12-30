@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Models;
 
 use App\Modules\Catalog\Support\SetLogo;
+use App\Support\Cast;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -40,7 +41,7 @@ final class Set extends Model
     {
         $logo = $this->logo_url;
 
-        return SetLogo::url((string) ($this->attributes['tcgdex_id'] ?? ''), is_string($logo) ? $logo : null);
+        return SetLogo::url(Cast::string($this->attributes['tcgdex_id'] ?? null), is_string($logo) ? $logo : null);
     }
 
     /**

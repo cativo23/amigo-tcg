@@ -18,6 +18,7 @@ use App\Modules\Collection\Services\CollectionCover;
 use App\Modules\Collection\Services\CollectionValueSeries;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
+use App\Support\Cast;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -196,7 +197,7 @@ final class Activity extends Component
         // only possible in the types (captured_on is NOT NULL, every copy
         // gets created_at); it groups at the epoch, last, where the sort put it.
         $days = $feed
-            ->groupBy(fn (array $entry): string => (string) ($entry['at'] ?? CarbonImmutable::createFromTimestamp(0))->toDateString())
+            ->groupBy(fn (array $entry): string => ActivityFeedGrouper::dayOf($entry)->toDateString())
             ->map(fn (Collection $entries, string|int $day) => ['date' => CarbonImmutable::parse((string) $day), 'entries' => $entries->values()])
             ->values();
 
@@ -218,7 +219,7 @@ final class Activity extends Component
             // moves could read "0 price moves" directly above a feed
             // showing real "Added <card>" entries. This is what's
             // actually listed below.
-            'feedCount' => (int) $feed->sum(fn (array $row) => $row['type'] === 'group' ? $row['count'] : 1),
+            'feedCount' => Cast::int($feed->sum(fn (array $row): int => $row['type'] === 'group' ? Cast::int($row['count']) : 1)),
             'openGroups' => $this->openGroups,
             'days' => $days,
             'updatedAt' => $updatedAt,

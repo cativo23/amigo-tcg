@@ -7,6 +7,7 @@ namespace App\Modules\Collection\Support;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Support\Cast;
 use Illuminate\Support\Collection;
 
 /**
@@ -28,7 +29,7 @@ final class VariantChips
 
         $perVariant = $items
             ->groupBy(fn (CollectionItem $item): string => (string) $item->variant)
-            ->map(fn ($group): int => (int) $group->sum('quantity'));
+            ->map(fn (Collection $group): int => Cast::int($group->sum('quantity')));
 
         $unspecified = (int) ($perVariant[''] ?? 0);
 

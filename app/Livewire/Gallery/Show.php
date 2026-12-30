@@ -17,6 +17,7 @@ use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\Valuation;
 use App\Modules\Collection\Services\WishlistAddResult;
 use App\Modules\Collection\Services\WishlistService;
+use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
@@ -236,7 +237,8 @@ final class Show extends Component
         // tcgdex's literal "None" (promos, unrated prints) is not a rarity
         // anyone can pick; the rest follow the printed ladder.
         $rarities = $cards->pluck('rarity')->unique()
-            ->filter(fn (?string $rarity) => Rarity::label($rarity) !== '')
+            ->map(fn (mixed $rarity): string => Cast::string($rarity))
+            ->filter(fn (string $rarity) => Rarity::label($rarity) !== '')
             ->sort(fn (string $a, string $b) => Rarity::rank($a) <=> Rarity::rank($b) ?: strcmp($a, $b))
             ->values();
 

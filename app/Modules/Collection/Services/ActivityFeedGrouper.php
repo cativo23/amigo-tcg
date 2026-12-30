@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Collection\Services;
 
+use App\Modules\Catalog\Models\Card;
+use App\Modules\Catalog\Models\CardPriceSnapshot;
+use App\Support\Cast;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -76,18 +80,24 @@ final class ActivityFeedGrouper
     {
         $snapshot = $entry['snapshot'] ?? null;
 
-        if (($entry['kind'] ?? null) !== 'added' || $snapshot === null || $snapshot->market_minor === null || $snapshot->market_minor >= $thresholdMinor) {
+        if (($entry['kind'] ?? null) !== 'added' || ! $snapshot instanceof CardPriceSnapshot || $snapshot->market_minor === null || $snapshot->market_minor >= $thresholdMinor) {
             return null;
         }
 
         return self::dayOf($entry)->toDateString();
     }
 
-    /** @param  array<string, mixed>  $entry */
-    private static function dayOf(array $entry): CarbonImmutable
+    /**
+     * The calendar day an entry falls on; one without a time falls on the epoch.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public static function dayOf(array $entry): CarbonImmutable
     {
         // The entry's time is whatever Carbon the model carries; the day is its calendar date.
-        return CarbonImmutable::parse(($entry['at'] ?? CarbonImmutable::createFromTimestamp(0))->toDateString());
+        $at = $entry['at'] ?? null;
+
+        return CarbonImmutable::parse(($at instanceof CarbonInterface ? $at : CarbonImmutable::createFromTimestamp(0))->toDateString());
     }
 
     /**
@@ -107,7 +117,7 @@ final class ActivityFeedGrouper
             'at' => $first['at'],
             'day' => self::dayOf($first),
             'count' => $members->count(),
-            'maxMinor' => (int) $members->max(fn (array $m): int => $m['snapshot']->market_minor),
+            'maxMinor' => Cast::int($members->max(fn (array $m): int => $m['snapshot'] instanceof CardPriceSnapshot ? (int) $m['snapshot']->market_minor : 0)),
             'setName' => self::setNameOf($members->all()),
             'entries' => $members,
         ];
@@ -121,7 +131,7 @@ final class ActivityFeedGrouper
      */
     private static function setNameOf(array $members): string
     {
-        $counts = array_count_values(array_map(fn (array $m): string => (string) $m['card']?->set?->name, $members));
+        $counts = array_count_values(array_map(fn (array $m): string => $m['card'] instanceof Card ? $m['card']->set->name : '', $members));
         arsort($counts);
         $top = array_key_first($counts);
 

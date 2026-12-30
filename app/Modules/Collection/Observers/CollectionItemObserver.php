@@ -6,6 +6,7 @@ namespace App\Modules\Collection\Observers;
 
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\ValueSeriesWarmup;
+use App\Support\Cast;
 
 /**
  * Warms the owner's Activity chart when a copy in a public collection is
@@ -42,7 +43,7 @@ final class CollectionItemObserver
 
         // A copy moved out of a public collection leaves that page's holdings too.
         if ($item->wasChanged('collection_id')) {
-            $this->warmOwnerOf((int) $item->getOriginal('collection_id'));
+            $this->warmOwnerOf(Cast::int($item->getOriginal('collection_id')));
         }
     }
 

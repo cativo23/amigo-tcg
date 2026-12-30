@@ -106,7 +106,10 @@ final class CardPriceSnapshot extends Model
      */
     public function capturedOnKey(): string
     {
-        return substr((string) $this->attributes['captured_on'], 0, 10);
+        /** @var string $day card_price_snapshots.captured_on is a non-null date column */
+        $day = $this->attributes['captured_on'];
+
+        return substr($day, 0, 10);
     }
 
     /** The first day of the recent window: RECENT_DAYS before today, so the window holds RECENT_DAYS + 1 days. */

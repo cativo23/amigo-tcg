@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 10 | Larastan level 9 (E5) | M | low | medium | none | L |
 | 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor | L |
 | 12 | Master set mode, the build (F5) | L | med | heavy | Minor | F |
 | 13 | Sales and trades log (H5) | L | low | heavy | Minor | F |
@@ -145,13 +144,6 @@ The code is in; production runs it in `log`. Check those two runs against
 nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
-
-## Session 10 — Larastan level 9 (E5)
-
-`M · low` · spec `phase-17-larastan-level-9.md`. Level is 8 with no baseline.
-A typed parsing layer for tcgdex's JSON, then the other errors file by file.
-Re-count the errors first: the USD-only release removed part of the spec's
-201. No release (internal); ships with the next one.
 
 ## Session 11 — Owner stats (H6) and the master set spec (F4)
 

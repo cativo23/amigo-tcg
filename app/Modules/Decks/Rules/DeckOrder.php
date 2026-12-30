@@ -15,7 +15,9 @@ use RuntimeException;
  * deck is listed the same way on both sides.
  *
  * @phpstan-type Entry array{s: string, c: string, q: int}
- * @phpstan-type Card array<string, mixed>
+ *
+ * @phpstan-import-type Card from DeckRules
+ *
  * @phpstan-type Resolved array{entry: Entry, card: Card}
  * @phpstan-type Line array{root: string, items: list<Resolved>}
  * @phpstan-type Sorted array{pokemon: list<Entry>, trainer: list<Entry>, energy: list<Entry>, unavailable: list<Entry>}
@@ -26,7 +28,7 @@ final class DeckOrder
 
     /**
      * @param  list<Entry>  $deck
-     * @param  callable(string, string): (array<string, mixed>|null)  $lookup
+     * @param  callable(string, string): (Card|null)  $lookup
      * @return Sorted
      */
     public static function sort(array $deck, callable $lookup): array
@@ -40,7 +42,7 @@ final class DeckOrder
 
                 continue;
             }
-            $groups[(string) $card['k']][] = ['entry' => $entry, 'card' => $card];
+            $groups[$card['k']][] = ['entry' => $entry, 'card' => $card];
         }
 
         return [
@@ -70,7 +72,7 @@ final class DeckOrder
     {
         $present = [];
         foreach ($items as $item) {
-            $present[(string) $item['card']['n']] = true;
+            $present[$item['card']['n']] = true;
         }
 
         $firstOf = function (string $name) use ($items): ?array {
@@ -116,7 +118,7 @@ final class DeckOrder
         $members = [];
         $position = [];
         foreach ($items as $item) {
-            $root = $rootOf((string) $item['card']['n']);
+            $root = $rootOf($item['card']['n']);
             if (! isset($position[$root])) {
                 $position[$root] = count($roots);
                 $roots[] = $root;
@@ -134,7 +136,7 @@ final class DeckOrder
 
         $out = [];
         foreach ($lines as $line) {
-            $line = self::stable($line['items'], fn (array $a, array $b): int => ($depthOf((string) $a['card']['n']) <=> $depthOf((string) $b['card']['n'])) ?: $byName($a, $b));
+            $line = self::stable($line['items'], fn (array $a, array $b): int => ($depthOf($a['card']['n']) <=> $depthOf($b['card']['n'])) ?: $byName($a, $b));
             array_push($out, ...self::entries($line));
         }
 
@@ -151,7 +153,7 @@ final class DeckOrder
     {
         $totals = [];
         foreach ($items as $item) {
-            $name = (string) $item['card']['n'];
+            $name = $item['card']['n'];
             $totals[$name] = ($totals[$name] ?? 0) + $item['entry']['q'];
         }
 
@@ -166,11 +168,11 @@ final class DeckOrder
      */
     private static function byQuantityThenName(array $totals): callable
     {
-        return fn (array $a, array $b): int => (($totals[(string) $b['card']['n']] ?? 0) <=> ($totals[(string) $a['card']['n']] ?? 0))
-            ?: self::compare((string) $a['card']['n'], (string) $b['card']['n'])
+        return fn (array $a, array $b): int => (($totals[$b['card']['n']] ?? 0) <=> ($totals[$a['card']['n']] ?? 0))
+            ?: self::compare($a['card']['n'], $b['card']['n'])
             ?: ($b['entry']['q'] <=> $a['entry']['q'])
-            ?: self::compare((string) $a['card']['s'], (string) $b['card']['s'])
-            ?: self::compare((string) $a['card']['c'], (string) $b['card']['c']);
+            ?: self::compare($a['card']['s'], $b['card']['s'])
+            ?: self::compare($a['card']['c'], $b['card']['c']);
     }
 
     /**

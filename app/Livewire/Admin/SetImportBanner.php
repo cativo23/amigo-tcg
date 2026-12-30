@@ -88,7 +88,7 @@ final class SetImportBanner extends Component
         // The stall clock starts at the newest card already stored, not at
         // this visit, so a set that stopped growing long ago is stalled at once.
         $newest = Set::where('tcgdex_id', $setTcgdexId)->first()?->cards()->max('created_at');
-        $this->lastProgressAt = $newest !== null ? Carbon::parse($newest)->getTimestamp() : now()->getTimestamp();
+        $this->lastProgressAt = is_string($newest) ? Carbon::parse($newest)->getTimestamp() : now()->getTimestamp();
         $this->announcedAt = now()->getTimestamp();
         $this->mountedAt = now()->getTimestamp();
         $this->sawImport = $progress['missing'] > 0;

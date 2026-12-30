@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Middleware;
 
+use App\Support\Cast;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Cache\RateLimiting\Unlimited;
@@ -70,11 +71,15 @@ final class WaitForRateLimit
             return $next($job);
         }
 
-        $key = md5($this->limiterName.$limit->key);
+        $key = md5($this->limiterName.Cast::string($limit->key));
         $giveUpAt = Carbon::now()->addSeconds($this->maxWaitSeconds);
 
         while (RateLimiter::hit($key, $limit->decaySeconds) > $limit->maxAttempts) {
             if (Carbon::now()->greaterThanOrEqualTo($giveUpAt)) {
+                if (! is_object($job) || ! method_exists($job, 'release')) {
+                    throw new LogicException("Rate limiter [{$this->limiterName}] was given a job that cannot be released.");
+                }
+
                 $job->release(RateLimiter::availableIn($key) + 1);
 
                 return null;

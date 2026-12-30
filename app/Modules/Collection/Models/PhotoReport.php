@@ -88,6 +88,6 @@ final class PhotoReport extends Model
     /** @return Builder<self> */
     public function prunable(): Builder
     {
-        return self::query()->where('resolved_at', '<', now()->subDays((int) config('amigotcg.moderation.keep_days')));
+        return self::query()->where('resolved_at', '<', now()->subDays(config()->integer('amigotcg.moderation.keep_days')));
     }
 }

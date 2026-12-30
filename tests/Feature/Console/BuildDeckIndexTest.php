@@ -193,3 +193,17 @@ test('writing the index leaves no temporary file behind', function () {
 
     expect($files)->toBe(['index-meta.json', 'set-rules.json', 'standard-index.json']);
 });
+
+test('a tcgdex entry without an id stops the build and says which field is missing', function () {
+    TcgdexSlice::fake(['/sets' => function (array $sets): array {
+        unset($sets[0]['id']);
+
+        return $sets;
+    }]);
+
+    $this->artisan('decks:build-index')
+        ->expectsOutputToContain('tcgdex sent no "id"')
+        ->assertExitCode(1);
+
+    expect(builtFiles($this->dataPath))->toBe(['index' => null, 'meta' => null]);
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Models\CardPriceSnapshot;
+use App\Support\Cast;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ final class PriceCoverage
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('card_tcgplayer_links as l')->whereColumn('l.card_id', 'c.id'))
             ->orderBy('c.tcgdex_id')
             ->pluck('c.tcgdex_id')
-            ->map(fn ($id) => (string) $id)
+            ->map(fn (mixed $id): string => Cast::string($id))
             ->all());
     }
 
@@ -47,7 +48,7 @@ final class PriceCoverage
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('set_tcgplayer_groups as g')->whereColumn('g.set_id', 's.id'))
             ->orderBy('s.tcgdex_id')
             ->pluck('s.tcgdex_id')
-            ->map(fn ($id) => (string) $id)
+            ->map(fn (mixed $id): string => Cast::string($id))
             ->all());
     }
 
@@ -66,7 +67,7 @@ final class PriceCoverage
             ->orderBy('s.tcgdex_id')
             ->selectRaw('s.tcgdex_id, COUNT(*) AS cards')
             ->pluck('cards', 'tcgdex_id')
-            ->map(fn ($count) => (int) $count)
+            ->map(fn (mixed $count): int => Cast::int($count))
             ->all();
     }
 

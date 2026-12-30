@@ -34,11 +34,11 @@ final class TcgdexSource
     public static function fromConfig(?string $cacheDir = null): self
     {
         return new self(
-            rtrim((string) config('tcgdex.base_url'), '/'),
-            $cacheDir ?? (string) config('decks.cache_path'),
-            (int) config('decks.concurrency'),
-            (int) config('decks.attempts'),
-            (int) config('decks.backoff_ms'),
+            rtrim(config()->string('tcgdex.base_url'), '/'),
+            $cacheDir ?? config()->string('decks.cache_path'),
+            config()->integer('decks.concurrency'),
+            config()->integer('decks.attempts'),
+            config()->integer('decks.backoff_ms'),
         );
     }
 

@@ -18,6 +18,7 @@ use App\Modules\Catalog\Tcgcsv\TcgcsvGroupLookup;
 use App\Modules\Catalog\Tcgcsv\TcgcsvPriceRow;
 use App\Modules\Catalog\Tcgcsv\TcgplayerIdentityMatcher;
 use App\Modules\Catalog\Tcgcsv\TcgplayerLinkDiscovery;
+use App\Support\Cast;
 use App\Support\DiscordAlerter;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -280,21 +281,22 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
 
         Log::channel('tcgcsv')->info('tcgcsv sync', $summary);
         if ($summary['link_conflicts_cross_card'] > 0) {
-            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv refused {$summary['link_conflicts_cross_card']} link(s) on a product another print holds — check them: ".implode(', ', $summary['link_conflicts_cross_card_prints']));
+            app(DiscordAlerter::class)->send('⚠️ '.config()->string('brand.name').": tcgcsv refused {$summary['link_conflicts_cross_card']} link(s) on a product another print holds — check them: ".implode(', ', $summary['link_conflicts_cross_card_prints']));
         }
         if ($summary['identity_disagreements'] > 0) {
-            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgdex names another product for {$summary['identity_disagreements']} identity link(s), which were kept — check them: ".implode(', ', $summary['identity_disagreements_prints']));
+            app(DiscordAlerter::class)->send('⚠️ '.config()->string('brand.name').": tcgdex names another product for {$summary['identity_disagreements']} identity link(s), which were kept — check them: ".implode(', ', $summary['identity_disagreements_prints']));
         }
         $this->alertIdentity($summary['identity'] ?? null);
         if ($implausibleCount > 0) {
-            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv held back {$implausibleCount} implausible TCGplayer price(s) — check their links: ".implode(', ', $summary['gaps_implausible']));
+            app(DiscordAlerter::class)->send('⚠️ '.config()->string('brand.name').": tcgcsv held back {$implausibleCount} implausible TCGplayer price(s) — check their links: ".implode(', ', $summary['gaps_implausible']));
         }
         if ($acceptedAfterHold !== []) {
-            app(DiscordAlerter::class)->send('ℹ️ '.config('brand.name').': tcgcsv wrote '.count($acceptedAfterHold).' TCGplayer price(s) after a hold expired — check their links if nobody did: '.implode(', ', $summary['gaps_accepted_after_hold']));
+            app(DiscordAlerter::class)->send('ℹ️ '.config()->string('brand.name').': tcgcsv wrote '.count($acceptedAfterHold).' TCGplayer price(s) after a hold expired — check their links if nobody did: '.implode(', ', $summary['gaps_accepted_after_hold']));
         }
         // Kept for reviewing tcgcsv against tcgdex even after logs rotate.
         $day = 'tcgcsv:shadow:'.now()->toDateString();
-        Cache::put($day, [...Cache::get($day, []), $summary], now()->addDays(30));
+        $earlier = Cache::get($day);
+        Cache::put($day, [...(is_array($earlier) ? $earlier : []), $summary], now()->addDays(30));
 
         if ($failedGroups !== []) {
             // Some groups are missing from this build; try them again later.
@@ -407,12 +409,14 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             $market = $prices[$o->groupId][$o->productId][$o->subType]->marketMinor ?? null;
             $price = $market === null ? 'no market price' : '$'.number_format($market / 100, 2);
 
-            return "{$o->cardId} {$o->variant} → {$o->evidence['name']} (#{$o->productId}) {$o->subType}, {$price}";
+            $name = Cast::string($o->evidence['name'] ?? null);
+
+            return "{$o->cardId} {$o->variant} → {$name} (#{$o->productId}) {$o->subType}, {$price}";
         }, $linked);
 
         // Ten to a message keeps each within Discord's length limit.
         foreach (array_chunk($lines, 10) as $chunk) {
-            app(DiscordAlerter::class)->send('ℹ️ '.config('brand.name').": tcgcsv linked by identity — check them:\n".implode("\n", $chunk));
+            app(DiscordAlerter::class)->send('ℹ️ '.config()->string('brand.name').": tcgcsv linked by identity — check them:\n".implode("\n", $chunk));
         }
     }
 
@@ -420,7 +424,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      * Discord lines for a print the matcher would give another product, and for
      * links of its own it no longer finds.
      *
-     * @param  array<string, mixed>|null  $summary  the run summary's identity block
+     * @param  array{mode: string, partial_retry: bool, linked: int, linked_prints: list<string>, lost: int, lost_prints: list<string>, agree: int, different: int, new: int, refused: int, refused_reasons: array<string, int>, new_prints: list<string>, different_prints: list<string>, refused_prints: list<string>}|null  $summary  the run summary's identity block
      */
     private function alertIdentity(?array $summary): void
     {
@@ -428,7 +432,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             return;
         }
 
-        $brand = config('brand.name');
+        $brand = config()->string('brand.name');
         if ($summary['different'] > 0) {
             app(DiscordAlerter::class)->send("⚠️ {$brand}: the identity matcher finds another product for {$summary['different']} linked print(s): ".implode(', ', $summary['different_prints']));
         }
@@ -448,12 +452,12 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      * @param  list<IdentityOutcome>  $outcomes
      * @param  list<IdentityOutcome>  $linked  the new matches stored this run
      * @param  list<IdentityOutcome>  $lost  outcomes of identity links that no longer match
-     * @return array<string, mixed>
+     * @return array{mode: string, partial_retry: bool, linked: int, linked_prints: list<string>, lost: int, lost_prints: list<string>, agree: int, different: int, new: int, refused: int, refused_reasons: array<string, int>, new_prints: list<string>, different_prints: list<string>, refused_prints: list<string>}
      */
     private function identitySummary(array $outcomes, bool $partialRetry, bool $writes, array $linked, array $lost): array
     {
         $named = fn (string $status) => array_values(array_filter($outcomes, fn (IdentityOutcome $o) => $o->status === $status));
-        $labels = fn (array $list) => array_map(fn (IdentityOutcome $o) => $o->label(), array_slice($list, 0, 10));
+        $labels = fn (array $list) => array_values(array_map(fn (IdentityOutcome $o) => $o->label(), array_slice($list, 0, 10)));
         $found = fn (IdentityOutcome $o) => "{$o->cardId} {$o->variant} → {$o->productId} {$o->subType}";
         $new = $named(IdentityOutcome::NEW);
         $different = $named(IdentityOutcome::DIFFERENT);
@@ -517,7 +521,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
         $all = DB::table('set_tcgplayer_groups')->distinct()->pluck('group_id')
             ->merge(CardTcgplayerLink::whereNotNull('group_id')->distinct()->pluck('group_id'))
             ->merge($extraGroups)
-            ->map(fn ($g) => (int) $g)->unique()->sort()->values();
+            ->map(fn (mixed $g): int => Cast::int($g))->unique()->sort()->values();
         $groups = $all->reject(fn (int $g) => Cache::get("tcgcsv:group:{$g}") === $build)->values();
 
         $prices = [];
@@ -611,7 +615,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      * fetched.
      *
      * @param  array<int, array<int, array<string, TcgcsvPriceRow>>>  $prices
-     * @return array{array<string, mixed>, list<array{CardTcgplayerLink, TcgcsvPriceRow}>, list<array{CardTcgplayerLink, TcgcsvPriceRow}>}
+     * @return array{array{compared: int, within_2_percent: int, median_diff_percent: float|null, over_25_percent_count: int, over_25_percent: list<string>, linked_without_tcgdex_price: int}, list<array{CardTcgplayerLink, TcgcsvPriceRow}>, list<array{CardTcgplayerLink, TcgcsvPriceRow}>}
      */
     private function compare(array $prices): array
     {
@@ -902,7 +906,8 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
      */
     private function outlierLabels(array $outliers): array
     {
-        $ids = Card::whereIn('id', array_column($outliers, 0))->pluck('tcgdex_id', 'id');
+        /** @var array<int, string> $ids cards.tcgdex_id is a non-null string column */
+        $ids = Card::whereIn('id', array_column($outliers, 0))->pluck('tcgdex_id', 'id')->all();
 
         return array_map(fn (array $o) => ($ids[$o[0]] ?? "card {$o[0]}")." {$o[1]}", $outliers);
     }

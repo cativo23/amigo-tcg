@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Services;
 
+use App\Support\Cast;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 
@@ -44,38 +45,41 @@ final class ImportBudget
     {
         [$countKey, $startedKey] = $this->keys($userId, $setTcgdexId);
 
-        return ! Cache::has($startedKey) && (int) Cache::get($countKey, 0) >= self::DAILY_LIMIT;
+        return ! Cache::has($startedKey) && Cast::int(Cache::get($countKey)) >= self::DAILY_LIMIT;
     }
 
     public function tryStart(int $userId, string $setTcgdexId): ImportBudgetResult
     {
         [$countKey, $startedKey] = $this->keys($userId, $setTcgdexId);
 
+        $lock = Cache::lock("import-budget:lock:{$userId}", self::LOCK_SECONDS);
+
         try {
-            return Cache::lock("import-budget:lock:{$userId}", self::LOCK_SECONDS)->block(
-                self::LOCK_WAIT_SECONDS,
-                function () use ($countKey, $startedKey): ImportBudgetResult {
-                    if (Cache::has($startedKey)) {
-                        return ImportBudgetResult::Started;
-                    }
-
-                    $count = (int) Cache::get($countKey, 0);
-
-                    if ($count >= self::DAILY_LIMIT) {
-                        return ImportBudgetResult::Exhausted;
-                    }
-
-                    // The keys carry the date, so the extra hour only keeps
-                    // today's keys alive until the day has fully ended.
-                    $expiresAt = now()->utc()->endOfDay()->addHour();
-                    Cache::put($countKey, $count + 1, $expiresAt);
-                    Cache::put($startedKey, true, $expiresAt);
-
-                    return ImportBudgetResult::Started;
-                },
-            );
+            $lock->block(self::LOCK_WAIT_SECONDS);
         } catch (LockTimeoutException) {
             return ImportBudgetResult::Busy;
+        }
+
+        try {
+            if (Cache::has($startedKey)) {
+                return ImportBudgetResult::Started;
+            }
+
+            $count = Cast::int(Cache::get($countKey));
+
+            if ($count >= self::DAILY_LIMIT) {
+                return ImportBudgetResult::Exhausted;
+            }
+
+            // The keys carry the date, so the extra hour only keeps
+            // today's keys alive until the day has fully ended.
+            $expiresAt = now()->utc()->endOfDay()->addHour();
+            Cache::put($countKey, $count + 1, $expiresAt);
+            Cache::put($startedKey, true, $expiresAt);
+
+            return ImportBudgetResult::Started;
+        } finally {
+            $lock->release();
         }
     }
 

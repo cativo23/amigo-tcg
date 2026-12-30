@@ -11,6 +11,7 @@ use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Scopes\TenantScope;
+use App\Support\Cast;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -31,7 +32,7 @@ final class SeedDemoGallery extends Command
 
     public function handle(CatalogSyncService $sync): int
     {
-        $username = config('amigotcg.demo.username');
+        $username = Cast::string(config('amigotcg.demo.username'));
         $email = config('amigotcg.demo.email');
 
         // The email is the demo account's identity, so changing
@@ -72,7 +73,7 @@ final class SeedDemoGallery extends Command
 
         $failed = [];
 
-        foreach (config('amigotcg.demo.cards', []) as $tcgdexId) {
+        foreach (array_filter(config()->array('amigotcg.demo.cards', []), is_string(...)) as $tcgdexId) {
             try {
                 $card = Card::where('tcgdex_id', $tcgdexId)->first() ?? $sync->syncCard($tcgdexId);
             } catch (Throwable $e) {
@@ -91,7 +92,7 @@ final class SeedDemoGallery extends Command
             );
         }
 
-        foreach (config('amigotcg.demo.wants', []) as $tcgdexId) {
+        foreach (array_filter(config()->array('amigotcg.demo.wants', []), is_string(...)) as $tcgdexId) {
             try {
                 $card = Card::where('tcgdex_id', $tcgdexId)->first() ?? $sync->syncCard($tcgdexId);
             } catch (Throwable $e) {

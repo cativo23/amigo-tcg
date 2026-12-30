@@ -10,6 +10,7 @@ use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\PhotoReport;
 use App\Modules\Collection\Scopes\TenantScope;
 use App\Modules\Collection\Services\PhotoModeration;
+use DateTimeInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Gate;
@@ -116,7 +117,7 @@ final class PhotoReports extends Component
         $open = PhotoReport::query()->open()->oldest()->orderBy('id')->get();
         $decided = PhotoReport::query()
             ->whereNotNull('resolved_at')
-            ->where('resolved_at', '>=', now()->subDays((int) config('amigotcg.moderation.keep_days')))
+            ->where('resolved_at', '>=', now()->subDays(config()->integer('amigotcg.moderation.keep_days')))
             ->latest('resolved_at')
             ->orderBy('id')
             ->get();
@@ -127,6 +128,7 @@ final class PhotoReports extends Component
             ->get()
             ->keyBy('id');
         // Staff read other members' collections, which the tenant scope hides.
+        /** @var SupportCollection<int, int> $ownerOf collections.id and collections.user_id are integer columns */
         $ownerOf = Collection::withoutGlobalScope(TenantScope::class)
             ->whereIn('id', $items->pluck('collection_id'))
             ->pluck('user_id', 'id');
@@ -155,10 +157,14 @@ final class PhotoReports extends Component
         return view('livewire.staff.photo-reports', [
             'open' => $open->groupBy('collection_item_id')
                 ->map($entry)
-                ->sortBy(fn (array $e) => [
-                    $e['reports']->contains('reason', 'minor') ? 0 : 1,
-                    $e['reports']->min('created_at')?->getTimestamp(),
-                ])
+                ->sortBy(function (array $e): array {
+                    $oldest = $e['reports']->min('created_at');
+
+                    return [
+                        $e['reports']->contains('reason', 'minor') ? 0 : 1,
+                        $oldest instanceof DateTimeInterface ? $oldest->getTimestamp() : null,
+                    ];
+                })
                 ->values(),
             'decided' => $decided->groupBy(fn (PhotoReport $r) => $r->collection_item_id.'|'.$r->resolved_at?->toIso8601String())
                 ->map($entry)

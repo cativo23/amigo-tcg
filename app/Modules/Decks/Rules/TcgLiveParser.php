@@ -10,8 +10,8 @@ namespace App\Modules\Decks\Rules;
  * back in `lines`, matched or with the reason it was not.
  *
  * @phpstan-import-type Entry from DeckRules
+ * @phpstan-import-type Card from DeckRules
  *
- * @phpstan-type Card array<string, mixed>
  * @phpstan-type Line array{raw: string, name: string, requested: int, accepted: int, via: 'set'|'name'|null, card?: Card, reason?: string}
  * @phpstan-type Preview array{error?: 'empty'|'too-large'|'no-cards', lines: list<Line>, deck: list<Entry>, requestedTotal: int, acceptedTotal: int}
  */
@@ -56,7 +56,7 @@ final class TcgLiveParser
         foreach ($cards as $card) {
             $bySet[$card['s'].'-'.$card['c']] = $card;
             $best = $byName[$card['f']] ?? null;
-            if ($best === null || strcmp((string) ($card['m'] ?? ''), (string) ($best['m'] ?? '')) >= 0) {
+            if ($best === null || strcmp($card['m'] ?? '', $best['m'] ?? '') >= 0) {
                 $byName[$card['f']] = $card;
             }
         }

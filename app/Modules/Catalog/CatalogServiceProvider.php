@@ -30,21 +30,21 @@ final class CatalogServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             CardImageFallback::class,
-            fn () => new TcgdexImageFallback((string) config('tcgdex.base_url')),
+            fn () => new TcgdexImageFallback(config()->string('tcgdex.base_url')),
         );
 
         $this->app->singleton(LinkedCardImage::class, TcgplayerProductImage::class);
 
         $this->app->singleton(
             CardCatalogProvider::class,
-            fn () => new TcgdexCardCatalogProvider(config('tcgdex.base_url')),
+            fn () => new TcgdexCardCatalogProvider(config()->string('tcgdex.base_url')),
         );
 
         $this->app->singleton(
             TcgcsvClient::class,
             fn () => new TcgcsvClient(
-                (string) config('tcgcsv.base_url'),
-                (string) config('tcgcsv.user_agent'),
+                config()->string('tcgcsv.base_url'),
+                config()->string('tcgcsv.user_agent'),
                 new TcgcsvPriceParser,
             ),
         );

@@ -29,7 +29,7 @@ final class SignupGuard
 
         // Counted before compared, which the cache store does atomically, so
         // parallel requests cannot pass the limit together.
-        if (RateLimiter::hit($key, 3600) > (int) config('amigotcg.signup.attempts_per_ip_hour')) {
+        if (RateLimiter::hit($key, 3600) > config()->integer('amigotcg.signup.attempts_per_ip_hour')) {
             $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
 
             throw ValidationException::withMessages([
@@ -37,7 +37,7 @@ final class SignupGuard
             ]);
         }
 
-        $tooFast = now()->getTimestamp() - $formStartedAt < (int) config('amigotcg.signup.min_fill_seconds');
+        $tooFast = now()->getTimestamp() - $formStartedAt < config()->integer('amigotcg.signup.min_fill_seconds');
 
         if ($honeypot !== '' || $tooFast) {
             throw ValidationException::withMessages([

@@ -43,7 +43,7 @@ final class InviteSent extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'You’re invited to '.config('brand.name').'');
+        return new Envelope(subject: 'You’re invited to '.config()->string('brand.name').'');
     }
 
     public function content(): Content

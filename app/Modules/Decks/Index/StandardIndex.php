@@ -17,12 +17,12 @@ final class StandardIndex
 
     public function path(): string
     {
-        return rtrim((string) config('decks.data_path'), '/').'/'.self::FILE;
+        return rtrim(config()->string('decks.data_path'), '/').'/'.self::FILE;
     }
 
     public function metaPath(): string
     {
-        return rtrim((string) config('decks.data_path'), '/').'/'.self::META_FILE;
+        return rtrim(config()->string('decks.data_path'), '/').'/'.self::META_FILE;
     }
 
     public function exists(): bool

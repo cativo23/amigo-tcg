@@ -69,3 +69,12 @@ test('scalar reads any single value', function (mixed $data, int|float|string|bo
     'an array' => [['k' => [1]], null],
     'missing' => [[], null],
 ]);
+
+test('required reads a single value as text', function () {
+    expect(TcgdexPayload::required(['k' => 7], 'k'))->toBe('7')
+        ->and(TcgdexPayload::required(['k' => '007'], 'k'))->toBe('007');
+});
+
+test('required refuses a missing or compound value, naming the field', function (mixed $data) {
+    expect(fn () => TcgdexPayload::required($data, 'k'))->toThrow(RuntimeException::class, 'tcgdex sent no "k"');
+})->with(['missing' => [[]], 'an array' => [['k' => [1]]], 'not an object' => ['x']]);

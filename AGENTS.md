@@ -24,7 +24,7 @@ this file is what an agent needs before making changes.
 
 ## CI/CD
 - **CI** (`.github/workflows/ci.yml`), on every push and PR to `master`:
-  Composer and npm audit (fail on high/critical), Pint, Larastan level 8,
+  Composer and npm audit (fail on high/critical), Pint, Larastan level 9,
   `npm run build`, the JS tests, Pest against a Postgres service, and a
   production image build (retried once). A same-repo `release/*` PR skips
   `test` and `image` (a job-level `if`, so the required checks report

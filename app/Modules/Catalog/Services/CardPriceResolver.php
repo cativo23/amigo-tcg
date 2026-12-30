@@ -730,6 +730,7 @@ final class CardPriceResolver
      */
     public function weekDeltaFor(Card $card, ?CardPriceSnapshot $latest): ?PriceDelta
     {
+        /** @var array{id?: mixed, week_anchor_on?: string|null, week_baseline_minor?: int|string|null} $attributes */
         $attributes = $latest?->getAttributes() ?? [];
         $id = $attributes['id'] ?? null;
 
@@ -771,6 +772,7 @@ final class CardPriceResolver
         $latestKey = $latest->capturedOnKey();
         $attributes = $latest->getAttributes();
         $anchor = $attributes['week_anchor_on'] ?? null;
+        /** @var int|string|null $minor a market_minor value WeekBaselines attaches to the row */
         $minor = $attributes['week_baseline_minor'] ?? null;
 
         if (! is_string($anchor) || substr($anchor, 0, 10) !== $latestKey || $minor === null) {

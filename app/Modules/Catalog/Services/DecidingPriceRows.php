@@ -90,7 +90,7 @@ class DecidingPriceRows
             return $cards;
         }
 
-        $ids = $cards->map(fn (Card $card): int => (int) $card->getKey())->unique()->sort()->values()->all();
+        $ids = $cards->map(fn (Card $card): int => $card->id)->unique()->sort()->values()->all();
         $idList = implode(',', $ids);
         $from = CardPriceSnapshot::recentFrom()->toDateString();
         // Read before the rows: a write that commits after this bumps past it.
@@ -126,7 +126,7 @@ class DecidingPriceRows
         }
 
         foreach ($cards as $card) {
-            $card->setRelation('priceSnapshots', new EloquentCollection($byCard[$card->getKey()] ?? []));
+            $card->setRelation('priceSnapshots', new EloquentCollection($byCard[$card->id] ?? []));
         }
 
         return $cards;

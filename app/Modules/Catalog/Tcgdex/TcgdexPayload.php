@@ -6,6 +6,7 @@ namespace App\Modules\Catalog\Tcgdex;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Typed reads over decoded tcgdex JSON, whether it just arrived or was stored
@@ -34,6 +35,22 @@ final class TcgdexPayload
         $value = self::value($data, $key);
 
         return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value)) ? $value : null;
+    }
+
+    /**
+     * A value the caller cannot do without, as text.
+     *
+     * @throws RuntimeException when the field is missing or not a single value
+     */
+    public static function required(mixed $data, string $key): string
+    {
+        $value = self::scalar($data, $key);
+
+        if ($value === null) {
+            throw new RuntimeException("tcgdex sent no \"{$key}\".");
+        }
+
+        return (string) $value;
     }
 
     /** A single value of any scalar type, for a field tcgdex sends as text or as a number. */

@@ -17,6 +17,7 @@ use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Services\PublicWishlist;
 use App\Modules\Collection\Services\WishlistAddResult;
 use App\Modules\Collection\Services\WishlistService;
+use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\RateLimiter;
@@ -350,7 +351,7 @@ final class Wishlist extends Component
             'entries' => $query === '' ? $entries : $entries->filter(fn (array $e) => str_contains(Str::lower($e['card']->name), $query)),
             'count' => $entries->count(),
             'priced' => $prices->count(),
-            'total' => (int) $prices->sum(),
+            'total' => Cast::int($prices->sum()),
             // Told apart so an all-found list does not read as one never started.
             'hasHidden' => $owner && $entries->isEmpty() && WishlistItem::query()->where('user_id', $this->targetUser->id)->exists(),
             'owner' => $owner,
@@ -395,8 +396,11 @@ final class Wishlist extends Component
      */
     private static function setNamesFor(array $cards): array
     {
-        return Set::whereIn('tcgdex_id', array_map(fn (CardSummaryData $r) => $r->setTcgdexId, $cards))
+        /** @var array<string, string> $names sets.tcgdex_id and sets.name are non-null string columns */
+        $names = Set::whereIn('tcgdex_id', array_map(fn (CardSummaryData $r) => $r->setTcgdexId, $cards))
             ->pluck('name', 'tcgdex_id')->all();
+
+        return $names;
     }
 
     /** @return list<string> */

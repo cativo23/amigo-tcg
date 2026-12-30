@@ -8,6 +8,7 @@ use App\Modules\Catalog\Contracts\LinkedCardImage;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Support\CardVariants;
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -74,7 +75,7 @@ final class TcgplayerProductImage implements LinkedCardImage
 
         $trust = $links->max(fn (CardTcgplayerLink $link) => CardTcgplayerLink::TRUST[$link->method] ?? 0);
         $products = $links->filter(fn (CardTcgplayerLink $link) => (CardTcgplayerLink::TRUST[$link->method] ?? 0) === $trust)
-            ->pluck('product_id')->map(fn ($id) => (int) $id);
+            ->map(fn (CardTcgplayerLink $link): int => $link->product_id);
 
         return $this->single($products->values()->all());
     }
@@ -90,8 +91,8 @@ final class TcgplayerProductImage implements LinkedCardImage
                 continue;
             }
 
-            $productId = $entry['thirdParty']['tcgplayer'] ?? null;
-            if (is_int($productId)) {
+            $productId = TcgdexPayload::int(TcgdexPayload::map($entry, 'thirdParty'), 'tcgplayer');
+            if ($productId !== null) {
                 $products[] = $productId;
             }
         }

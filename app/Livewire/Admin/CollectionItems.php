@@ -11,6 +11,7 @@ use App\Modules\Catalog\Support\CardKind;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -226,13 +227,13 @@ final class CollectionItems extends Component
 
             $pricedItems = $valued->filter(fn (CollectionItem $i) => $i->getAttribute('_valueMinor') !== null);
             $totalValueMinor = $pricedItems->isNotEmpty()
-                ? (int) $pricedItems->sum(fn (CollectionItem $i) => $i->getAttribute('_valueMinor') * $i->quantity)
+                ? Cast::int($pricedItems->sum(fn (CollectionItem $i): int => Cast::int($i->getAttribute('_valueMinor')) * $i->quantity))
                 : null;
 
             return (object) [
                 'card' => $valued->firstOrFail()->card,
                 'items' => $valued->sortBy('variant')->values(),
-                'totalQuantity' => (int) $valued->sum('quantity'),
+                'totalQuantity' => Cast::int($valued->sum('quantity')),
                 'totalValueMinor' => $totalValueMinor,
                 'needsReview' => $valued->contains(fn (CollectionItem $i) => $i->needs_variant_review),
                 'newestAt' => $valued->max('created_at'),
@@ -274,10 +275,10 @@ final class CollectionItems extends Component
                 ->distinct()
                 ->orderBy('variant')
                 ->pluck('variant')
-                ->filter(fn (string $v) => CardVariants::isValid($v))
+                ->filter(fn (mixed $v): bool => is_string($v) && CardVariants::isValid($v))
                 ->values(),
             'totalCards' => $groups->count(),
-            'totalCopies' => (int) $groups->sum('totalQuantity'),
+            'totalCopies' => Cast::int($groups->sum('totalQuantity')),
             'possiblyTruncated' => $possiblyTruncated,
         ]);
     }

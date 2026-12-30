@@ -2,7 +2,7 @@ includes:
     - vendor/larastan/larastan/extension.neon
 
 parameters:
-    level: 8
+    level: 9
     paths:
         - app
     # Models declare casts in a casts() method returning a plain `array`;

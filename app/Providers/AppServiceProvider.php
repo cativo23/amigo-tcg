@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Support\Captcha\CaptchaVerifier;
 use App\Support\Captcha\PassThroughCaptchaVerifier;
 use App\Support\Captcha\TurnstileVerifier;
+use App\Support\Cast;
 use App\Support\PhpRedisMemory;
 use App\Support\RedisMemory;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -68,7 +69,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('tcgdex-imports', fn () => Limit::perSecond(1));
 
         // The account deck endpoints, per signed-in user.
-        RateLimiter::for('deck-sync', fn (Request $request) => Limit::perMinute((int) config('decks.limits.per_minute'))
+        RateLimiter::for('deck-sync', fn (Request $request) => Limit::perMinute(config()->integer('decks.limits.per_minute'))
             ->by((string) ($request->user()->id ?? $request->ip())));
 
         if ($this->app->isProduction()) {
@@ -77,13 +78,13 @@ class AppServiceProvider extends ServiceProvider
             // spoofed request Host header — closes the host-header
             // injection half of the trustProxies finding independent of
             // whatever else shares the Traefik network.
-            URL::forceRootUrl(config('app.url'));
+            URL::forceRootUrl(config()->string('app.url'));
             URL::forceScheme('https');
         }
 
         // The reset email in the app's own branded layout. The link is the
         // one Laravel builds by default, so the reset flow is unchanged.
-        ResetPassword::toMailUsing(function (object $notifiable, string $token): MailMessage {
+        ResetPassword::toMailUsing(function (mixed $notifiable, string $token): MailMessage {
             /** @var CanResetPassword $notifiable */
             $url = url(route('password.reset', [
                 'token' => $token,
@@ -91,22 +92,22 @@ class AppServiceProvider extends ServiceProvider
             ], false));
             $data = [
                 'url' => $url,
-                'minutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire') ?? 60,
+                'minutes' => Cast::int(config('auth.passwords.'.config()->string('auth.defaults.passwords').'.expire'), 60),
             ];
 
             return (new MailMessage)
-                ->subject('Reset your '.config('brand.name').' password')
+                ->subject('Reset your '.config()->string('brand.name').' password')
                 ->view(['mail.reset-password', 'mail.reset-password-text'], $data);
         });
 
         // The verification email in the same branded layout. The link is the
         // signed one Laravel builds by default.
-        VerifyEmail::toMailUsing(function (object $notifiable, string $url): MailMessage {
+        VerifyEmail::toMailUsing(function (mixed $notifiable, string $url): MailMessage {
             return (new MailMessage)
-                ->subject('Confirm your '.config('brand.name').' email address')
+                ->subject('Confirm your '.config()->string('brand.name').' email address')
                 ->view(['mail.verify-email', 'mail.verify-email-text'], [
                     'url' => $url,
-                    'minutes' => (int) config('auth.verification.expire', 60),
+                    'minutes' => Cast::int(config('auth.verification.expire'), 60),
                 ]);
         });
 

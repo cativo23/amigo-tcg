@@ -36,6 +36,7 @@ final class WarmValueSeries extends Command
 
     public function handle(): int
     {
+        /** @var \Illuminate\Support\Collection<int, int> $ids users.id is an integer column */
         $ids = User::query()
             ->whereNull('suspended_at')
             ->whereIn('id', Collection::withoutGlobalScope(TenantScope::class)->where('is_public', true)->select('user_id'))
