@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- A Stats page for the platform owner (`/staff/stats`): members, verified
+  members, public collections, and sign-ups and new collection entries per day
+  for the last 30 days.
+
 ### Changed
 
 - Static analysis in CI is Larastan level 9, with no baseline and no ignored
