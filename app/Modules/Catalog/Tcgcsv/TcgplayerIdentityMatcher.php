@@ -7,6 +7,7 @@ namespace App\Modules\Catalog\Tcgcsv;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Support\CardVariants;
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -217,12 +218,12 @@ class TcgplayerIdentityMatcher
 
         $entry = $standard[0];
         $plain = empty($entry['foil']) && empty($entry['stamp']);
-        $key = CardVariants::baseKey((string) ($entry['type'] ?? ''));
-        $cardmarket = $entry['thirdParty']['cardmarket'] ?? null;
-        $main = $raw['pricing']['cardmarket']['idProduct'] ?? null;
+        $key = CardVariants::baseKey(TcgdexPayload::string($entry, 'type') ?? '');
+        $cardmarket = TcgdexPayload::int(TcgdexPayload::map($entry, 'thirdParty'), 'cardmarket');
+        $main = TcgdexPayload::int(TcgdexPayload::map(TcgdexPayload::map($raw, 'pricing'), 'cardmarket'), 'idProduct');
 
         return ! $plain && ! in_array($entry, array_column(CardVariants::specialPrints($raw), 'entry'), true)
-            && in_array($key, ['normal', 'holofoil'], true) && is_int($cardmarket) && is_int($main) && $cardmarket === $main
+            && in_array($key, ['normal', 'holofoil'], true) && $cardmarket !== null && $cardmarket === $main
             ? $key
             : null;
     }
@@ -243,8 +244,13 @@ class TcgplayerIdentityMatcher
     /** @return array<int, int> */
     private function groupsOf(Card $card): array
     {
-        return $this->setGroups[$card->set_id] ??= DB::table('set_tcgplayer_groups')->where('set_id', $card->set_id)
-            ->pluck('group_id')->map(fn ($g) => (int) $g)->all();
+        if (! isset($this->setGroups[$card->set_id])) {
+            /** @var list<int> $ids set_tcgplayer_groups.group_id is an integer column */
+            $ids = DB::table('set_tcgplayer_groups')->where('set_id', $card->set_id)->pluck('group_id')->all();
+            $this->setGroups[$card->set_id] = $ids;
+        }
+
+        return $this->setGroups[$card->set_id];
     }
 
     /**

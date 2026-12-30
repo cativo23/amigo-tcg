@@ -6,24 +6,20 @@ namespace App\Modules\Catalog\Providers;
 
 use App\Modules\Catalog\Contracts\CardCatalogProvider;
 use App\Modules\Catalog\Data\CardDetailData;
-use App\Modules\Catalog\Data\CardSummaryData;
-use App\Modules\Catalog\Data\PriceEntryData;
 use App\Modules\Catalog\Data\SetSummaryData;
 use App\Modules\Catalog\Exceptions\CardNotFoundException;
 use App\Modules\Catalog\Exceptions\CatalogUnavailableException;
 use App\Modules\Catalog\Exceptions\InvalidTcgdexIdException;
 use App\Modules\Catalog\Exceptions\MalformedCatalogResponseException;
 use App\Modules\Catalog\Exceptions\SetNotFoundException;
-use App\Modules\Catalog\Support\CardVariants;
-use App\Modules\Catalog\Tcgcsv\TcgcsvPriceParser;
-use Carbon\CarbonImmutable;
+use App\Modules\Catalog\Tcgdex\TcgdexCardParser;
+use App\Modules\Catalog\Tcgdex\TcgdexSetParser;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Spatie\LaravelData\DataCollection;
 
 final class TcgdexCardCatalogProvider implements CardCatalogProvider
 {
@@ -78,7 +74,15 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
     /** How long the last good list is kept as a fallback for an outage. */
     private const SET_LIST_STALE_SECONDS = 2592000;
 
-    public function __construct(private readonly string $baseUrl) {}
+    private readonly TcgdexCardParser $cards;
+
+    private readonly TcgdexSetParser $sets;
+
+    public function __construct(private readonly string $baseUrl)
+    {
+        $this->cards = new TcgdexCardParser;
+        $this->sets = new TcgdexSetParser;
+    }
 
     /**
      * api.tcgdex.net's DNS record resolves to an IPv6 address, but the
@@ -111,24 +115,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
         $response->throw();
 
-        $json = $response->json();
-
-        $this->assertValidCardShape($tcgdexId, $json);
-
-        return new CardDetailData(
-            tcgdexId: $json['id'],
-            setTcgdexId: $json['set']['id'],
-            localId: $json['localId'], // never cast to int — zero-padding must survive
-            name: $json['name'],
-            rarity: $json['rarity'] ?? null,
-            variants: $json['variants'] ?? [],
-            officialImageUrl: isset($json['image']) ? "{$json['image']}/high.webp" : null,
-            prices: new DataCollection(PriceEntryData::class, [
-                ...$this->extractPrices($tcgdexId, $json),
-                ...$this->extractSpecialPrintPrices($tcgdexId, $json),
-            ]),
-            raw: $json,
-        );
+        return $this->cards->parse($tcgdexId, $response->json());
     }
 
     public function findSet(string $tcgdexId): SetSummaryData
@@ -143,61 +130,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
         $response->throw();
 
-        $json = $response->json();
-
-        $this->assertValidSetShape($tcgdexId, $json);
-
-        return new SetSummaryData(
-            tcgdexId: $json['id'],
-            name: $json['name'],
-            series: $json['serie']['name'] ?? null,
-            releasedOn: isset($json['releaseDate']) ? CarbonImmutable::parse($json['releaseDate']) : null,
-            // 'total' includes secret rares (this app already imports
-            // them in full via ImportSetJob) — 'official' is only the
-            // set's PRINTED checklist number (every card, secrets
-            // included, still prints e.g. "116/084" on itself), which
-            // undercounts what's actually collectible and would let a
-            // collector hit "100%" while missing every secret rare.
-            cardCount: $json['cardCount']['total'] ?? $json['cardCount']['official'] ?? null,
-            logoUrl: $this->logoUrl($json['logo'] ?? null),
-            // The collector shorthand printed on the card itself and used
-            // across the hobby (e.g. "ASC" for Ascended Heroes) — not every
-            // set has one (older/promo sets), so this stays null rather
-            // than falling back to a made-up abbreviation.
-            abbreviation: $json['abbreviation']['official'] ?? null,
-            variantCounts: $this->variantCounts($json['cardCount'] ?? null),
-        );
-    }
-
-    /**
-     * The set's print counts when the payload carries normal, holo and reverse
-     * as non-negative integers, else null: a missing count is unknown, never
-     * zero. Zero for all three is how tcgdex marks a set it has not filled in.
-     *
-     * @return array{normal: int, holo: int, reverse: int, firstEd: int}|null
-     */
-    private function variantCounts(mixed $cardCount): ?array
-    {
-        if (! is_array($cardCount)) {
-            return null;
-        }
-
-        $counts = [];
-
-        foreach (['normal', 'holo', 'reverse'] as $key) {
-            $value = $cardCount[$key] ?? null;
-
-            if (! is_int($value) || $value < 0) {
-                return null;
-            }
-
-            $counts[$key] = $value;
-        }
-
-        $firstEd = $cardCount['firstEd'] ?? 0;
-        $counts['firstEd'] = is_int($firstEd) && $firstEd >= 0 ? $firstEd : 0;
-
-        return $counts;
+        return $this->sets->set($tcgdexId, $response->json());
     }
 
     public function listSets(): array
@@ -210,9 +143,10 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
         // Concurrent misses queue behind one fetch instead of each calling
         // tcgdex; whoever waits reads the copy the first one stored.
+        $lock = Cache::lock(self::SET_LIST_REFRESH_LOCK, self::SET_LIST_REFRESH_LOCK_SECONDS);
+
         try {
-            return Cache::lock(self::SET_LIST_REFRESH_LOCK, self::SET_LIST_REFRESH_LOCK_SECONDS)
-                ->block(self::SET_LIST_REFRESH_WAIT_SECONDS, fn (): array => $this->refreshSetList());
+            $lock->block(self::SET_LIST_REFRESH_WAIT_SECONDS);
         } catch (LockTimeoutException $e) {
             $stale = $this->cachedSetRows(self::SET_LIST_STALE_KEY);
 
@@ -223,6 +157,12 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
             // Another request holds the refresh and is already fetching, so
             // this wait is not a new outage for callers to report.
             throw CatalogUnavailableException::forSetListingBackoff();
+        }
+
+        try {
+            return $this->refreshSetList();
+        } finally {
+            $lock->release();
         }
     }
 
@@ -317,50 +257,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
         $response = $this->http(self::REQUEST_TIMEOUT)->get('sets');
         $response->throw();
 
-        $json = $response->json();
-
-        if (! is_array($json) || ! array_is_list($json)) {
-            throw MalformedCatalogResponseException::forSetListing('response body is not a JSON array.');
-        }
-
-        $rows = [];
-
-        foreach ($json as $entry) {
-            if (! is_array($entry) || ! is_string($entry['id'] ?? null) || ! is_string($entry['name'] ?? null)) {
-                continue;
-            }
-
-            $counts = is_array($entry['cardCount'] ?? null) ? $entry['cardCount'] : [];
-            $total = $counts['total'] ?? $counts['official'] ?? null;
-
-            $rows[] = [
-                'id' => $entry['id'],
-                'name' => $entry['name'],
-                'cardCount' => is_int($total) ? $total : null,
-                'logoUrl' => $this->logoUrl($entry['logo'] ?? null),
-            ];
-        }
-
-        if ($rows === []) {
-            throw MalformedCatalogResponseException::forSetListing('no usable set entries.');
-        }
-
-        return $rows;
-    }
-
-    /**
-     * The png logo url for tcgdex's extension-less logo path, or null when
-     * it is missing or not on tcgdex's own assets host: the value ends up
-     * in an image src and a stored column, so a foreign host or scheme is
-     * never passed along.
-     */
-    private function logoUrl(mixed $logo): ?string
-    {
-        if (! is_string($logo) || ! str_starts_with($logo, self::LOGO_URL_PREFIX)) {
-            return null;
-        }
-
-        return "{$logo}.png";
+        return $this->sets->listing($response->json());
     }
 
     /**
@@ -397,9 +294,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
         $response->throw();
 
-        $cards = $response->json('cards', []);
-
-        return array_map(static fn (array $card): string => $card['id'], $cards);
+        return $this->sets->cardIds($setTcgdexId, $response->json());
     }
 
     public function searchCardsByName(string $query, ?string $setTcgdexId = null, int $page = 1): array
@@ -421,163 +316,7 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
 
         $response->throw();
 
-        $json = $response->json();
-
-        $this->assertValidSearchShape($query, $json);
-
-        return array_map(
-            fn (array $card): CardSummaryData => new CardSummaryData(
-                tcgdexId: $card['id'],
-                setTcgdexId: explode('-', $card['id'])[0],
-                localId: $card['localId'],
-                name: $card['name'],
-                imageUrl: isset($card['image']) ? "{$card['image']}/high.webp" : null,
-            ),
-            $json,
-        );
-    }
-
-    /**
-     * @param  array<string, mixed>  $json  the card's full tcgdex payload
-     * @return array<int, PriceEntryData>
-     */
-    private function extractPrices(string $tcgdexId, array $json): array
-    {
-        $entries = [];
-        $pricing = is_array($json['pricing'] ?? null) ? $json['pricing'] : [];
-
-        if (isset($pricing['tcgplayer'])) {
-            $tp = $pricing['tcgplayer'];
-            $updated = isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null;
-            if (! $this->isUsd($tcgdexId, $tp)) {
-                return $entries;
-            }
-
-            foreach ($tp as $variantKey => $variantData) {
-                if (! is_array($variantData) || ! isset($variantData['marketPrice'])) {
-                    continue; // skip 'unit' / 'updated' scalar keys
-                }
-
-                $key = (string) $variantKey;
-                $raw = $variantData;
-                $print = $this->printOfLabel($key, $variantData, $tp, $json);
-                if ($print !== null) {
-                    // The label is TCGplayer's subtype, not this app's print:
-                    // the price is filed under the print and the subtype kept.
-                    $raw['subType'] = TcgcsvPriceParser::subTypeFor($key) ?? $key;
-                    $key = $print;
-                }
-
-                $entries[] = new PriceEntryData(
-                    source: 'tcgplayer',
-                    variant: $key,
-                    marketMinor: $this->toMinorUnits($variantData['marketPrice']),
-                    lowMinor: $this->toMinorUnits($variantData['lowPrice'] ?? null),
-                    sourceUpdatedAt: $updated,
-                    raw: $raw,
-                );
-            }
-        }
-
-        return $entries;
-    }
-
-    /**
-     * The print a price label really prices, when it is not one the card
-     * offers. TCGplayer sells some prints under the one subtype its product
-     * has — a stamped normal as Holofoil, a stamped holo promo as Normal —
-     * and tcgdex passes that subtype on as the price's key. The label is
-     * read as the print only when the card has no print of that key and
-     * exactly one standard, non-special entry of `variants_detailed` carries
-     * the priced product, as the only label of the pricing block with it.
-     * Anything less certain keeps the label as tcgdex sent it.
-     *
-     * @param  array<string, mixed>  $data  the priced label's block
-     * @param  array<string, mixed>  $tp  the card's whole tcgplayer pricing block
-     * @param  array<string, mixed>  $json  the card's full tcgdex payload
-     */
-    private function printOfLabel(string $label, array $data, array $tp, array $json): ?string
-    {
-        $offered = CardVariants::available(is_array($json['variants'] ?? null) ? $json['variants'] : [], $json);
-        $productId = $data['productId'] ?? null;
-
-        if (in_array($label, $offered, true) || ! is_int($productId)) {
-            return null;
-        }
-
-        $labelsOnProduct = array_filter($tp, fn (mixed $v) => is_array($v) && ($v['productId'] ?? null) === $productId);
-        if (count($labelsOnProduct) !== 1) {
-            return null;
-        }
-
-        $print = CardVariants::printOfProduct(is_array($json['variants'] ?? null) ? $json['variants'] : [], $json, $productId);
-
-        // Never onto a print this block already prices under its own label.
-        return $print !== null && ! isset($tp[$print]) ? $print : null;
-    }
-
-    /**
-     * Prices for the prints only `variants_detailed` can tell apart — a
-     * Poké Ball/Master Ball pattern reverse, a cosmos holo, a stamped
-     * promo. Each is its own product with its own `pricing`, stored
-     * under its CardVariants key so it never borrows the base print's
-     * price (a Master Ball reverse sells for ten times the plain one).
-     * Base prints — including one tcgdex files with its foil or stamp,
-     * see CardVariants::specialPrints() — are skipped: the top-level
-     * `pricing` already covers them.
-     *
-     * @param  array<string, mixed>  $json  the card's full tcgdex payload
-     * @return array<int, PriceEntryData>
-     */
-    private function extractSpecialPrintPrices(string $tcgdexId, array $json): array
-    {
-        $entries = [];
-
-        foreach (CardVariants::specialPrints($json) as ['key' => $key, 'entry' => $entry]) {
-            if (! is_array($entry['pricing'] ?? null)) {
-                continue;
-            }
-
-            $pricing = $entry['pricing'];
-
-            if (is_array($pricing['tcgplayer'] ?? null)) {
-                $tp = $pricing['tcgplayer'];
-                if (! $this->isUsd($tcgdexId, $tp)) {
-                    continue;
-                }
-
-                // tcgplayer files the product under whichever printing
-                // label it uses ('holofoil' for a pattern reverse); the
-                // entry is one product, so its first priced label is it.
-                $priced = collect($tp)->first(fn (mixed $v) => is_array($v) && isset($v['marketPrice']));
-
-                if ($priced !== null) {
-                    $entries[] = new PriceEntryData(
-                        source: 'tcgplayer',
-                        variant: $key,
-                        marketMinor: $this->toMinorUnits($priced['marketPrice']),
-                        lowMinor: $this->toMinorUnits($priced['lowPrice'] ?? null),
-                        sourceUpdatedAt: isset($tp['updated']) ? CarbonImmutable::parse($tp['updated']) : null,
-                        raw: $priced,
-                    );
-                }
-            }
-        }
-
-        return $entries;
-    }
-
-    private function toMinorUnits(int|float|string|null $amount): ?int
-    {
-        if ($amount === null) {
-            return null;
-        }
-
-        if (! is_numeric($amount)) {
-            return null;
-        }
-
-        return (int) round((float) $amount * 100);
+        return $this->sets->search($query, $response->json());
     }
 
     private function assertValidTcgdexId(string $id): void
@@ -592,97 +331,5 @@ final class TcgdexCardCatalogProvider implements CardCatalogProvider
         if (! preg_match('/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/i', $id)) {
             throw InvalidTcgdexIdException::forId($id);
         }
-    }
-
-    private function assertValidCardShape(string $tcgdexId, mixed $json): void
-    {
-        if (! is_array($json)) {
-            throw MalformedCatalogResponseException::forCard($tcgdexId, 'response body is not a JSON object.');
-        }
-
-        if (! isset($json['id']) || ! is_string($json['id'])) {
-            throw MalformedCatalogResponseException::forCard($tcgdexId, 'missing or non-string "id".');
-        }
-
-        if (! isset($json['name']) || ! is_string($json['name'])) {
-            throw MalformedCatalogResponseException::forCard($tcgdexId, 'missing or non-string "name".');
-        }
-
-        if (! isset($json['localId']) || ! is_string($json['localId'])) {
-            throw MalformedCatalogResponseException::forCard($tcgdexId, 'missing or non-string "localId".');
-        }
-
-        if (! isset($json['set']['id']) || ! is_string($json['set']['id'])) {
-            throw MalformedCatalogResponseException::forCard($tcgdexId, 'missing or non-string "set.id".');
-        }
-    }
-
-    private function assertValidSetShape(string $tcgdexId, mixed $json): void
-    {
-        if (! is_array($json)) {
-            throw MalformedCatalogResponseException::forSet($tcgdexId, 'response body is not a JSON object.');
-        }
-
-        if (! isset($json['id']) || ! is_string($json['id'])) {
-            throw MalformedCatalogResponseException::forSet($tcgdexId, 'missing or non-string "id".');
-        }
-
-        if (! isset($json['name']) || ! is_string($json['name'])) {
-            throw MalformedCatalogResponseException::forSet($tcgdexId, 'missing or non-string "name".');
-        }
-    }
-
-    private function assertValidSearchShape(string $query, mixed $json): void
-    {
-        if (! is_array($json) || ! array_is_list($json)) {
-            throw MalformedCatalogResponseException::forSearch($query, 'response body is not a JSON array.');
-        }
-
-        foreach ($json as $card) {
-            if (! is_array($card)) {
-                throw MalformedCatalogResponseException::forSearch($query, 'a result entry is not a JSON object.');
-            }
-
-            if (! isset($card['id']) || ! is_string($card['id'])) {
-                throw MalformedCatalogResponseException::forSearch($query, 'a result is missing a non-string "id".');
-            }
-
-            if (! isset($card['localId']) || ! is_string($card['localId'])) {
-                throw MalformedCatalogResponseException::forSearch($query, 'a result is missing a non-string "localId".');
-            }
-
-            if (! isset($card['name']) || ! is_string($card['name'])) {
-                throw MalformedCatalogResponseException::forSearch($query, 'a result is missing a non-string "name".');
-            }
-
-            if (isset($card['image']) && ! is_string($card['image'])) {
-                throw MalformedCatalogResponseException::forSearch($query, 'a result has a non-string "image".');
-            }
-        }
-    }
-
-    /**
-     * Whether a tcgplayer pricing block is in US dollars: a missing unit means
-     * USD, and a block in any other unit is dropped (false) with a warning,
-     * since prices are stored in US dollars only. Never throws: a foreign unit
-     * must not fail the card's import.
-     *
-     * @param  array<string, mixed>  $tcgplayer
-     */
-    private function isUsd(string $tcgdexId, array $tcgplayer): bool
-    {
-        $unit = $tcgplayer['unit'] ?? 'USD';
-
-        if ($unit === 'USD') {
-            return true;
-        }
-
-        Log::warning(sprintf(
-            'tcgdex card [%s] has tcgplayer prices in [%s], not USD; skipping them.',
-            $tcgdexId,
-            is_scalar($unit) ? (string) $unit : get_debug_type($unit),
-        ));
-
-        return false;
     }
 }

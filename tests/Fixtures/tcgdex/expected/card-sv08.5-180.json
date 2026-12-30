@@ -1,0 +1,174 @@
+{
+    "tcgdexId": "sv08.5-180",
+    "setTcgdexId": "sv08.5",
+    "localId": "180",
+    "name": "Terapagos ex",
+    "rarity": "Hyper rare",
+    "variants": {
+        "firstEdition": false,
+        "holo": true,
+        "normal": false,
+        "reverse": false,
+        "wPromo": false
+    },
+    "officialImageUrl": "https://assets.tcgdex.net/en/sv/sv08.5/180/high.webp",
+    "prices": [
+        {
+            "source": "tcgplayer",
+            "variant": "holofoil",
+            "marketMinor": 836,
+            "lowMinor": 667,
+            "sourceUpdatedAt": "2026-12-29T14:34:08+00:00",
+            "raw": {
+                "productId": 610535,
+                "lowPrice": 6.67,
+                "midPrice": 9.75,
+                "highPrice": 500,
+                "marketPrice": 8.36,
+                "directLowPrice": null
+            }
+        }
+    ],
+    "raw": {
+        "category": "Pokemon",
+        "id": "sv08.5-180",
+        "illustrator": "5ban Graphics",
+        "image": "https://assets.tcgdex.net/en/sv/sv08.5/180",
+        "localId": "180",
+        "name": "Terapagos ex",
+        "rarity": "Hyper rare",
+        "set": {
+            "cardCount": {
+                "official": 131,
+                "total": 180
+            },
+            "id": "sv08.5",
+            "logo": "https://assets.tcgdex.net/en/sv/sv08.5/logo",
+            "name": "Prismatic Evolutions"
+        },
+        "variants": {
+            "firstEdition": false,
+            "holo": true,
+            "normal": false,
+            "reverse": false,
+            "wPromo": false
+        },
+        "variants_detailed": [
+            {
+                "type": "holo",
+                "size": "standard",
+                "foil": "gold",
+                "thirdParty": {
+                    "cardmarket": 805574,
+                    "tcgplayer": 610535
+                },
+                "variantId": "8ebbnojbbdlcw08zyl",
+                "pricing": {
+                    "cardmarket": {
+                        "updated": "2026-12-29T14:33:53.412Z",
+                        "unit": "EUR",
+                        "idProduct": 805574,
+                        "avg": 9.96,
+                        "low": 3.95,
+                        "trend": 10.82,
+                        "avg1": 7.95,
+                        "avg7": 12.26,
+                        "avg30": 9.82,
+                        "avg-holo": null,
+                        "low-holo": null,
+                        "trend-holo": 0,
+                        "avg1-holo": null,
+                        "avg7-holo": null,
+                        "avg30-holo": null
+                    },
+                    "tcgplayer": {
+                        "unit": "USD",
+                        "updated": "2026-12-29T14:34:08.013Z",
+                        "holofoil": {
+                            "productId": 610535,
+                            "lowPrice": 6.67,
+                            "midPrice": 9.75,
+                            "highPrice": 500,
+                            "marketPrice": 8.36,
+                            "directLowPrice": null
+                        }
+                    }
+                }
+            }
+        ],
+        "dexId": [
+            1024
+        ],
+        "hp": 230,
+        "types": [
+            "Colorless"
+        ],
+        "stage": "Basic",
+        "suffix": "ex",
+        "attacks": [
+            {
+                "cost": [
+                    "Colorless",
+                    "Colorless"
+                ],
+                "name": "Unified Beatdown",
+                "effect": "If you go second, you can't use this attack during your first turn. This attack does 30 damage for each of your Benched Pokémon.",
+                "damage": "30×"
+            },
+            {
+                "cost": [
+                    "Grass",
+                    "Water",
+                    "Lightning"
+                ],
+                "name": "Crown Opal",
+                "effect": "During your opponent's next turn, prevent all damage done to this Pokémon by attacks from Basic non-{C} Pokémon.",
+                "damage": 180
+            }
+        ],
+        "weaknesses": [
+            {
+                "type": "Fighting",
+                "value": "×2"
+            }
+        ],
+        "retreat": 2,
+        "regulationMark": "H",
+        "legal": {
+            "standard": true,
+            "expanded": true
+        },
+        "updated": "2026-06-14T19:08:43+01:00",
+        "pricing": {
+            "cardmarket": {
+                "updated": "2026-12-29T14:33:53.412Z",
+                "unit": "EUR",
+                "idProduct": 805574,
+                "avg": 9.96,
+                "low": 3.95,
+                "trend": 10.82,
+                "avg1": 7.95,
+                "avg7": 12.26,
+                "avg30": 9.82,
+                "avg-holo": null,
+                "low-holo": null,
+                "trend-holo": 0,
+                "avg1-holo": null,
+                "avg7-holo": null,
+                "avg30-holo": null
+            },
+            "tcgplayer": {
+                "unit": "USD",
+                "updated": "2026-12-29T14:34:08.013Z",
+                "holofoil": {
+                    "productId": 610535,
+                    "lowPrice": 6.67,
+                    "midPrice": 9.75,
+                    "highPrice": 500,
+                    "marketPrice": 8.36,
+                    "directLowPrice": null
+                }
+            }
+        }
+    }
+}

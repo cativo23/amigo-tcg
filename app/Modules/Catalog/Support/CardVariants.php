@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Support;
 
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use Illuminate\Support\Str;
 
 /**
@@ -117,8 +118,8 @@ final class CardVariants
     ];
 
     /**
-     * @param  array<string, mixed>  $tcgdexVariants  a Card's `variants` column
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
+     * @param  array<array-key, mixed>  $tcgdexVariants  a Card's `variants` column
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
      * @param  array<int, string>|null  $inferred  a Card's `inferred_variants` column: the base variants deduced while
      *                                             tcgdex has not filled the card's prints in. Used only while the card is
      *                                             still placeholder-only; null or empty changes nothing.
@@ -136,7 +137,7 @@ final class CardVariants
             ->all();
 
         $prints = self::specialPrints($raw);
-        $special = collect($prints)->pluck('key')->unique()->values()->all();
+        $special = array_values(array_unique(array_column($prints, 'key')));
 
         // A flagged base print whose type tcgdex lists ONLY as special
         // prints doesn't exist on its own — Ascended Heroes has no plain
@@ -149,13 +150,13 @@ final class CardVariants
         $detailed = is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [];
         $printEntries = array_column($prints, 'entry');
         $basePresent = collect($detailed)
-            ->filter(fn (mixed $e) => is_array($e) && isset(self::MAP[$e['type'] ?? '']))
+            ->filter(fn (mixed $e) => is_array($e) && self::baseKey(TcgdexPayload::string($e, 'type') ?? '') !== null)
             ->filter(fn (array $e) => (empty($e['foil']) && empty($e['stamp']))
                 || (self::keyFor($e) !== null && ! in_array($e, $printEntries, true)))
-            ->map(fn (array $e) => self::MAP[$e['type']])
+            ->map(fn (array $e) => (string) self::baseKey(TcgdexPayload::string($e, 'type') ?? ''))
             ->unique();
         $onlySpecial = collect($prints)
-            ->map(fn (array $p) => self::MAP[$p['entry']['type']])
+            ->map(fn (array $p) => (string) self::baseKey(TcgdexPayload::string($p['entry'], 'type') ?? ''))
             ->unique()
             ->diff($basePresent)
             ->all();
@@ -167,7 +168,7 @@ final class CardVariants
      * Whether tcgdex has not filled in the card's prints: it lists at least one
      * entry in `variants_detailed` and every one is the placeholder it invents.
      *
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
      */
     public static function isPlaceholderOnly(array $raw): bool
     {
@@ -193,7 +194,7 @@ final class CardVariants
      * print entries, or no label is one of the three base variants. Never a
      * special print: only normal, holofoil and reverse-holofoil are returned.
      *
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
      * @param  array<int, string>  $tcgplayerLabels  variant labels of the card's recent TCGplayer prices
      * @param  array<string, int>|null  $setCounts  the set's recorded variant counts
      * @return array<int, string>|null
@@ -233,8 +234,8 @@ final class CardVariants
      * its type with no plain sibling — unless their product ids show it is
      * a separate product.
      *
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload
-     * @return array<int, array{key: string, entry: array<string, mixed>}>
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
+     * @return array<int, array{key: string, entry: array<array-key, mixed>}>
      */
     public static function specialPrints(array $raw): array
     {
@@ -339,8 +340,8 @@ final class CardVariants
      * exactly one entry does and the card offers that print. Null when none
      * or several do, so a product that cannot be told apart is never guessed.
      *
-     * @param  array<string, mixed>  $tcgdexVariants  a Card's `variants` column
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
+     * @param  array<array-key, mixed>  $tcgdexVariants  a Card's `variants` column
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
      */
     public static function printOfProduct(array $tcgdexVariants, array $raw, int $productId): ?string
     {
@@ -348,14 +349,14 @@ final class CardVariants
         $detailed = is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [];
         $carriers = array_values(array_filter($detailed, fn (mixed $e) => is_array($e)
             && ($e['size'] ?? 'standard') === 'standard'
-            && ($e['thirdParty']['tcgplayer'] ?? null) === $productId
+            && TcgdexPayload::int(TcgdexPayload::map($e, 'thirdParty'), 'tcgplayer') === $productId
             && ! in_array($e, $specialEntries, true)));
 
         if (count($carriers) !== 1) {
             return null;
         }
 
-        $print = self::baseKey((string) ($carriers[0]['type'] ?? ''));
+        $print = self::baseKey(TcgdexPayload::string($carriers[0], 'type') ?? '');
 
         return $print !== null && in_array($print, self::available($tcgdexVariants, $raw), true) ? $print : null;
     }
@@ -402,13 +403,17 @@ final class CardVariants
     {
         $ids = [];
 
-        if (isset($pricing['cardmarket']['idProduct'])) {
-            $ids[] = 'cardmarket:'.$pricing['cardmarket']['idProduct'];
+        $cardmarket = TcgdexPayload::scalar(TcgdexPayload::map($pricing, 'cardmarket'), 'idProduct');
+
+        if ($cardmarket !== null) {
+            $ids[] = 'cardmarket:'.$cardmarket;
         }
 
-        foreach (is_array($pricing['tcgplayer'] ?? null) ? $pricing['tcgplayer'] : [] as $label) {
-            if (is_array($label) && isset($label['productId'])) {
-                $ids[] = 'tcgplayer:'.$label['productId'];
+        foreach (TcgdexPayload::map($pricing, 'tcgplayer') as $label) {
+            $productId = TcgdexPayload::scalar($label, 'productId');
+
+            if ($productId !== null) {
+                $ids[] = 'tcgplayer:'.$productId;
             }
         }
 
@@ -418,15 +423,17 @@ final class CardVariants
     /** @return array<int, string> */
     private static function productIds(mixed $thirdParty): array
     {
-        if (! is_array($thirdParty)) {
-            return [];
+        $ids = [];
+
+        foreach (['cardmarket', 'tcgplayer'] as $source) {
+            $id = TcgdexPayload::scalar($thirdParty, $source);
+
+            if ($id !== null) {
+                $ids[] = $source.':'.$id;
+            }
         }
 
-        return collect(['cardmarket', 'tcgplayer'])
-            ->filter(fn (string $source) => isset($thirdParty[$source]) && is_scalar($thirdParty[$source]))
-            ->map(fn (string $source) => $source.':'.$thirdParty[$source])
-            ->values()
-            ->all();
+        return $ids;
     }
 
     /**
@@ -434,11 +441,11 @@ final class CardVariants
      * base print the flags already cover — or one this app doesn't offer
      * (a jumbo, a metal card) or can't safely key.
      *
-     * @param  array<string, mixed>  $entry
+     * @param  array<array-key, mixed>  $entry
      */
     public static function keyFor(array $entry): ?string
     {
-        $base = self::MAP[$entry['type'] ?? ''] ?? null;
+        $base = self::baseKey(TcgdexPayload::string($entry, 'type') ?? '');
 
         if ($base === null || ($entry['size'] ?? 'standard') !== 'standard') {
             return null;

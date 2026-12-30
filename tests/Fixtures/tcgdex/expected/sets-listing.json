@@ -1,0 +1,2212 @@
+[
+    {
+        "tcgdexId": "miscp",
+        "name": "Miscellaneous Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 1,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "base1",
+        "name": "Base Set",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 102,
+        "logoUrl": "https://assets.tcgdex.net/en/base/base1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "base2",
+        "name": "Jungle",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 64,
+        "logoUrl": "https://assets.tcgdex.net/en/base/base2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "basep",
+        "name": "Wizards Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 53,
+        "logoUrl": "https://assets.tcgdex.net/en/base/basep/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "wp",
+        "name": "W Promotional",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 7,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "base3",
+        "name": "Fossil",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 62,
+        "logoUrl": "https://assets.tcgdex.net/en/base/base3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "jumbo",
+        "name": "Jumbo cards",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 160,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "base4",
+        "name": "Base Set 2",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 130,
+        "logoUrl": "https://assets.tcgdex.net/en/base/base4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "base5",
+        "name": "Team Rocket",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 83,
+        "logoUrl": "https://assets.tcgdex.net/en/base/base5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "gym1",
+        "name": "Gym Heroes",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 132,
+        "logoUrl": "https://assets.tcgdex.net/en/gym/gym1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "gym2",
+        "name": "Gym Challenge",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 132,
+        "logoUrl": "https://assets.tcgdex.net/en/gym/gym2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "neo1",
+        "name": "Neo Genesis",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 111,
+        "logoUrl": "https://assets.tcgdex.net/en/neo/neo1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "neo2",
+        "name": "Neo Discovery",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 75,
+        "logoUrl": "https://assets.tcgdex.net/en/neo/neo2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "si1",
+        "name": "Southern Islands",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 18,
+        "logoUrl": "https://assets.tcgdex.net/en/neo/si1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "neo3",
+        "name": "Neo Revelation",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 66,
+        "logoUrl": "https://assets.tcgdex.net/en/neo/neo3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "neo4",
+        "name": "Neo Destiny",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 113,
+        "logoUrl": "https://assets.tcgdex.net/en/neo/neo4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "lc",
+        "name": "Legendary Collection",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 110,
+        "logoUrl": "https://assets.tcgdex.net/en/lc/lc/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sp",
+        "name": "Sample",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 10,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ecard1",
+        "name": "Expedition Base Set",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 165,
+        "logoUrl": "https://assets.tcgdex.net/en/ecard/ecard1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bog",
+        "name": "Best of game",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 9,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ecard2",
+        "name": "Aquapolis",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 186,
+        "logoUrl": "https://assets.tcgdex.net/en/ecard/ecard2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ecard3",
+        "name": "Skyridge",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 182,
+        "logoUrl": "https://assets.tcgdex.net/en/ecard/ecard3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex1",
+        "name": "Ruby & Sapphire",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 109,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex2",
+        "name": "Sandstorm",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 100,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "np",
+        "name": "Nintendo Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 40,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/np/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex3",
+        "name": "Dragon",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 100,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex4",
+        "name": "Team Magma vs Team Aqua",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 97,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex5",
+        "name": "Hidden Legends",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 102,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex5.5",
+        "name": "Poké Card Creator Pack",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 5,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-ex-latio",
+        "name": "EX trainer Kit (Latios)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 10,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-ex-latia",
+        "name": "EX trainer Kit (Latias)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 10,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex6",
+        "name": "FireRed & LeafGreen",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 116,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop1",
+        "name": "POP Series 1",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex7",
+        "name": "Team Rocket Returns",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 111,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex8",
+        "name": "Deoxys",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 108,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex8/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex9",
+        "name": "Emerald",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 107,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex9/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop2",
+        "name": "POP Series 2",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "exu",
+        "name": "Unseen Forces Unown Collection",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 28,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex10",
+        "name": "Unseen Forces",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 117,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex10/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex11",
+        "name": "Delta Species",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 114,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex11/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex12",
+        "name": "Legend Maker",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 93,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex12/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-ex-p",
+        "name": "EX trainer Kit 2 (Plusle)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-ex-m",
+        "name": "EX trainer Kit 2 (Minun)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop3",
+        "name": "POP Series 3",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex13",
+        "name": "Holon Phantoms",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 111,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex13/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop4",
+        "name": "POP Series 4",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex14",
+        "name": "Crystal Guardians",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 100,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex14/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex15",
+        "name": "Dragon Frontiers",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 101,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex15/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ex16",
+        "name": "Power Keepers",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 108,
+        "logoUrl": "https://assets.tcgdex.net/en/ex/ex16/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop5",
+        "name": "POP Series 5",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dpp",
+        "name": "DP Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 56,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dpp/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp1",
+        "name": "Diamond & Pearl",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 130,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp2",
+        "name": "Mysterious Treasures",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 124,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop6",
+        "name": "POP Series 6",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-dp-m",
+        "name": "DP trainer Kit (Manaphy)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-dp-l",
+        "name": "DP trainer Kit (Lucario)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 11,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp3",
+        "name": "Secret Wonders",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 132,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp4",
+        "name": "Great Encounters",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 106,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop7",
+        "name": "POP Series 7",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp5",
+        "name": "Majestic Dawn",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 100,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp6",
+        "name": "Legends Awakened",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 146,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop8",
+        "name": "POP Series 8",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop8/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dp7",
+        "name": "Stormfront",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 106,
+        "logoUrl": "https://assets.tcgdex.net/en/dp/dp7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pl1",
+        "name": "Platinum",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 133,
+        "logoUrl": "https://assets.tcgdex.net/en/pl/pl1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pop9",
+        "name": "POP Series 9",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 17,
+        "logoUrl": "https://assets.tcgdex.net/en/pop/pop9/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pl2",
+        "name": "Rising Rivals",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 120,
+        "logoUrl": "https://assets.tcgdex.net/en/pl/pl2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pl3",
+        "name": "Supreme Victors",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 153,
+        "logoUrl": "https://assets.tcgdex.net/en/pl/pl3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "pl4",
+        "name": "Arceus",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 111,
+        "logoUrl": "https://assets.tcgdex.net/en/pl/pl4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "ru1",
+        "name": "Pokémon Rumble",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 16,
+        "logoUrl": "https://assets.tcgdex.net/en/pl/ru1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "hgss1",
+        "name": "HeartGold SoulSilver",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 124,
+        "logoUrl": "https://assets.tcgdex.net/en/hgss/hgss1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "hgssp",
+        "name": "HGSS Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 25,
+        "logoUrl": "https://assets.tcgdex.net/en/hgss/hgssp/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-hs-r",
+        "name": "HS trainer Kit (Raichu)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-hs-g",
+        "name": "HS trainer Kit (Gyarados)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "hgss2",
+        "name": "Unleashed",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 96,
+        "logoUrl": "https://assets.tcgdex.net/en/hgss/hgss2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "hgss3",
+        "name": "Undaunted",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 91,
+        "logoUrl": "https://assets.tcgdex.net/en/hgss/hgss3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "hgss4",
+        "name": "Triumphant",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 103,
+        "logoUrl": "https://assets.tcgdex.net/en/hgss/hgss4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "col1",
+        "name": "Call of Legends",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 106,
+        "logoUrl": "https://assets.tcgdex.net/en/col/col1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw1",
+        "name": "Black & White",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 115,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bwp",
+        "name": "BW Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 101,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bwp/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2011bw",
+        "name": "McDonald's Collection 2011",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw2",
+        "name": "Emerging Powers",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 98,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-bw-e",
+        "name": "BW trainer Kit (Excadrill)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-bw-z",
+        "name": "BW trainer Kit (Zoroark)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw3",
+        "name": "Noble Victories",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 102,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw4",
+        "name": "Next Destinies",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 103,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw5",
+        "name": "Dark Explorers",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 111,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2012bw",
+        "name": "McDonald's Collection 2012",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw6",
+        "name": "Dragons Exalted",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 128,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dv1",
+        "name": "Dragon Vault",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 21,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/dv1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw7",
+        "name": "Boundaries Crossed",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 153,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw8",
+        "name": "Plasma Storm",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 138,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw8/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw9",
+        "name": "Plasma Freeze",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 122,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw9/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw10",
+        "name": "Plasma Blast",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 105,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw10/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xyp",
+        "name": "XY Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 216,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xyp/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "bw11",
+        "name": "Legendary Treasures",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 140,
+        "logoUrl": "https://assets.tcgdex.net/en/bw/bw11/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "rc",
+        "name": "Radiant Collection",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 25,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy0",
+        "name": "Kalos Starter Set",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 39,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy0/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xya",
+        "name": "Yellow A Alternate",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 6,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy1",
+        "name": "XY",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 146,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-sy",
+        "name": "XY trainer Kit (Sylveon)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-n",
+        "name": "XY trainer Kit (Noivern)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy2",
+        "name": "Flashfire",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 110,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2014xy",
+        "name": "McDonald's Collection 2014",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy3",
+        "name": "Furious Fists",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 114,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-w",
+        "name": "XY trainer Kit (Wigglytuff)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-b",
+        "name": "XY trainer Kit (Bisharp)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy4",
+        "name": "Phantom Forces",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 124,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy5",
+        "name": "Primal Clash",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 164,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "dc1",
+        "name": "Double Crisis",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 34,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/dc1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-latia",
+        "name": "XY trainer Kit (Latias)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-latio",
+        "name": "XY trainer Kit (Latios)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy6",
+        "name": "Roaring Skies",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 112,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy7",
+        "name": "Ancient Origins",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 101,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy8",
+        "name": "BREAKthrough",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 165,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy8/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2015xy",
+        "name": "McDonald's Collection 2015",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy9",
+        "name": "BREAKpoint",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 126,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy9/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "g1",
+        "name": "Generations",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 117,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/g1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-p",
+        "name": "XY trainer Kit (Pikachu Libre)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-xy-su",
+        "name": "XY trainer Kit (Suicune)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy10",
+        "name": "Fates Collide",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 129,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy10/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy11",
+        "name": "Steam Siege",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 116,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy11/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2016xy",
+        "name": "McDonald's Collection 2016",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "xy12",
+        "name": "Evolutions",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 113,
+        "logoUrl": "https://assets.tcgdex.net/en/xy/xy12/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm1",
+        "name": "Sun & Moon",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 172,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "smp",
+        "name": "SM Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 248,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/smp/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-sm-l",
+        "name": "SM trainer Kit (Lycanroc)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "tk-sm-r",
+        "name": "SM trainer Kit (Alolan Raichu)",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm2",
+        "name": "Guardians Rising",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 169,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2017sm",
+        "name": "McDonald's Collection 2017",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm3",
+        "name": "Burning Shadows",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 169,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm3.5",
+        "name": "Shining Legends",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 78,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm4",
+        "name": "Crimson Invasion",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 125,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm5",
+        "name": "Ultra Prism",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 173,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm6",
+        "name": "Forbidden Light",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 146,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm7",
+        "name": "Celestial Storm",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 183,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm7.5",
+        "name": "Dragon Majesty",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 78,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2018sm",
+        "name": "McDonald's Collection 2018",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm8",
+        "name": "Lost Thunder",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 236,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm8/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm9",
+        "name": "Team Up",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 196,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm9/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "det1",
+        "name": "Detective Pikachu",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 18,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/det1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm10",
+        "name": "Unbroken Bonds",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 235,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm10/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm11",
+        "name": "Unified Minds",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 258,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm11/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm115",
+        "name": "Hidden Fates",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 69,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm115/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sma",
+        "name": "Hidden Fates Shiny Vault",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 94,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2019sm",
+        "name": "McDonald's Collection 2019",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 12,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sm12",
+        "name": "Cosmic Eclipse",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 271,
+        "logoUrl": "https://assets.tcgdex.net/en/sm/sm12/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swshp",
+        "name": "SWSH Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 307,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swshp/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh1",
+        "name": "Sword & Shield",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 216,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh2",
+        "name": "Rebel Clash",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 209,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh3",
+        "name": "Darkness Ablaze",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 201,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "fut2020",
+        "name": "Pokémon Futsal 2020",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 5,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/fut2020/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh3.5",
+        "name": "Champion's Path",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 80,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh3.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh4",
+        "name": "Vivid Voltage",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 203,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2021swsh",
+        "name": "McDonald's Collection 2021",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 25,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh4.5sv",
+        "name": "Shining Fates Shiny Vault",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 122,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh4.5",
+        "name": "Shining Fates",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 73,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh4.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh5",
+        "name": "Battle Styles",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 183,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh6",
+        "name": "Chilling Reign",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 233,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh6/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh7",
+        "name": "Evolving Skies",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 237,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh7/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "cel25",
+        "name": "Celebrations",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 25,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/cel25/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "cel25cc",
+        "name": "Celebrations Classic Collection",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 25,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh8",
+        "name": "Fusion Strike",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 284,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh8/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh9",
+        "name": "Brilliant Stars",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 186,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh9/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh9tg",
+        "name": "Brilliant Stars Trainer Gallery",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh10",
+        "name": "Astral Radiance",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 216,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh10/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh10tg",
+        "name": "Astral Radiance Trainer Gallery",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh10.5",
+        "name": "Pokémon GO",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 88,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh10.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2022swsh",
+        "name": "McDonald's Collection 2022",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 15,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh11",
+        "name": "Lost Origin",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 217,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh11/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh11tg",
+        "name": "Lost Origin Trainer Gallery",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh12tg",
+        "name": "Silver Tempest Trainer Gallery",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh12",
+        "name": "Silver Tempest",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 215,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh12/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh12.5gg",
+        "name": "Crown Zenith Galarian Gallery",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 70,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "swsh12.5",
+        "name": "Crown Zenith",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 160,
+        "logoUrl": "https://assets.tcgdex.net/en/swsh/swsh12.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "svp",
+        "name": "SVP Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 226,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sve",
+        "name": "Scarlet & Violet Energy",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 24,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv01",
+        "name": "Scarlet & Violet",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 258,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv01/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv02",
+        "name": "Paldea Evolved",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 279,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv02/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2023sv",
+        "name": "McDonald's Collection 2023",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 15,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv03",
+        "name": "Obsidian Flames",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 230,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv03/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv03.5",
+        "name": "151",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 207,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv03.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "mfb",
+        "name": "My First Battle",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 48,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv04",
+        "name": "Paradox Rift",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 266,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv04/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv04.5",
+        "name": "Paldean Fates",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 245,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv04.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv05",
+        "name": "Temporal Forces",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 218,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv06",
+        "name": "Twilight Masquerade",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 226,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv06/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv06.5",
+        "name": "Shrouded Fable",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 99,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv06.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv07",
+        "name": "Stellar Crown",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 175,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv07/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "P-A",
+        "name": "Promos-A",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 100,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/P-A/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A1",
+        "name": "Genetic Apex",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 286,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv08",
+        "name": "Surging Sparks",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 252,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv08/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "2024sv",
+        "name": "McDonald's Collection 2024",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 15,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A1a",
+        "name": "Mythical Island",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 86,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A1a/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv08.5",
+        "name": "Prismatic Evolutions",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 180,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv08.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A2",
+        "name": "Space-Time Smackdown",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 207,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A2a",
+        "name": "Triumphant Light",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 96,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A2a/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A2b",
+        "name": "Shining Revelry",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 111,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A2b/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv09",
+        "name": "Journey Together",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 190,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv09/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A3",
+        "name": "Celestial Guardians",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 239,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A3/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A3a",
+        "name": "Extradimensional Crisis",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 103,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv10",
+        "name": "Destined Rivals",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 244,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv10/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A3b",
+        "name": "Eevee Grove",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 107,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv10.5b",
+        "name": "Black Bolt",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 172,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv10.5b/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "sv10.5w",
+        "name": "White Flare",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 173,
+        "logoUrl": "https://assets.tcgdex.net/en/sv/sv10.5w/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A4",
+        "name": "Wisdom of Sea and Sky",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 241,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A4/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "A4a",
+        "name": "Secluded Springs",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 105,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/A4a/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "mee",
+        "name": "Mega Evolution Energy",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 16,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "mep",
+        "name": "MEP Black Star Promos",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 119,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me01",
+        "name": "Mega Evolution",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 188,
+        "logoUrl": "https://assets.tcgdex.net/en/me/me01/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "B1",
+        "name": "Mega Rising",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 331,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/B1/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me02",
+        "name": "Phantasmal Flames",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 130,
+        "logoUrl": "https://assets.tcgdex.net/en/me/me02/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "B1a",
+        "name": "Crimson Blaze",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 103,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "B2",
+        "name": "Fantastical Parade",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 234,
+        "logoUrl": "https://assets.tcgdex.net/en/tcgp/B2/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me02.5",
+        "name": "Ascended Heroes",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 295,
+        "logoUrl": "https://assets.tcgdex.net/en/me/me02.5/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "B2a",
+        "name": "Paldean Wonders",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 131,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me03",
+        "name": "Perfect Order",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 124,
+        "logoUrl": "https://assets.tcgdex.net/en/me/me03/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me04",
+        "name": "Chaos Rising",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 122,
+        "logoUrl": "https://assets.tcgdex.net/en/me/me04/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me05",
+        "name": "Pitch Black",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 120,
+        "logoUrl": "https://assets.tcgdex.net/en/me/me05/logo.png",
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "30th",
+        "name": "30th Celebration",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 161,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "30th-c",
+        "name": "30th Classic Collection",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 30,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    },
+    {
+        "tcgdexId": "me06",
+        "name": "Delta Reign",
+        "series": null,
+        "releasedOn": null,
+        "cardCount": 141,
+        "logoUrl": null,
+        "abbreviation": null,
+        "variantCounts": null
+    }
+]

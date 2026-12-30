@@ -15,6 +15,7 @@ use App\Modules\Catalog\Services\WeekBaselines;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Catalog\Support\ChartRange;
 use App\Modules\Catalog\Support\PriceChart;
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionTotal;
 use App\Modules\Collection\Services\PublicCollection;
@@ -192,7 +193,7 @@ final class CardShow extends Component
         $span = $resolver->historySpan($snapshot);
         $historyStartsAfterRange = $span['since'] !== null && $span['since'] > $chartRange->start(today())->toDateString();
         $ownedTotal = $items->isNotEmpty() ? $valuation->cardTotal($priced) : null;
-        $quantity = (int) $items->sum('quantity');
+        $quantity = $items->reduce(fn (int $total, CollectionItem $item): int => $total + $item->quantity, 0);
         $share = $this->shareOfCollection($public, $ownedTotal);
 
         // Latest reading per source+variant — the full market picture the
@@ -324,7 +325,7 @@ final class CardShow extends Component
             // against the read's own feed, so a feed a day behind another is not "old".
             'frozenReads' => $marketReads
                 ->reject(fn (CardPriceSnapshot $s) => $resolver->isCurrent($s))
-                ->mapWithKeys(fn (CardPriceSnapshot $s) => [$s->getKey() => $resolver->marketDayOf($s)])
+                ->mapWithKeys(fn (CardPriceSnapshot $s) => [$s->id => $resolver->marketDayOf($s)])
                 ->all(),
             'pricedBeforeWindow' => $pricedBeforeWindow,
             'recentDays' => CardPriceSnapshot::RECENT_DAYS,
@@ -448,36 +449,32 @@ final class CardShow extends Component
      * (`cards.raw`) so no schema change is needed to show them. Only
      * keys that are present make it to the page.
      *
-     * @param  array<string, mixed>  $raw
+     * @param  array<array-key, mixed>  $raw
      * @return array<string, string>
      */
     private function facts(array $raw): array
     {
         $facts = [];
+        $types = array_filter(TcgdexPayload::map($raw, 'types'), is_string(...));
+        $dexIds = array_filter(TcgdexPayload::map($raw, 'dexId'), is_scalar(...));
+        $legal = array_keys(array_filter(TcgdexPayload::map($raw, 'legal')));
+        $labels = ['illustrator' => 'Illustrator', 'types' => 'Type', 'hp' => 'HP', 'stage' => 'Stage', 'dexId' => 'Pokédex', 'regulationMark' => 'Regulation mark'];
 
-        if (! empty($raw['illustrator'])) {
-            $facts['Illustrator'] = (string) $raw['illustrator'];
-        }
-        if (! empty($raw['types']) && is_array($raw['types'])) {
-            $facts['Type'] = implode(' / ', array_map('strval', $raw['types']));
-        }
-        if (! empty($raw['hp'])) {
-            $facts['HP'] = (string) $raw['hp'];
-        }
-        if (! empty($raw['stage'])) {
-            $facts['Stage'] = (string) $raw['stage'];
-        }
-        if (! empty($raw['dexId']) && is_array($raw['dexId'])) {
-            $facts['Pokédex'] = implode(', ', array_map(fn ($n) => '#'.str_pad((string) $n, 4, '0', STR_PAD_LEFT), $raw['dexId']));
-        }
-        if (! empty($raw['regulationMark'])) {
-            $facts['Regulation mark'] = (string) $raw['regulationMark'];
-        }
-        if (isset($raw['legal']) && is_array($raw['legal'])) {
-            $legal = array_keys(array_filter($raw['legal']));
-            if ($legal !== []) {
-                $facts['Legal in'] = implode(', ', array_map('ucfirst', $legal));
+        foreach ($labels as $key => $label) {
+            $value = match ($key) {
+                'types' => implode(' / ', $types),
+                'dexId' => implode(', ', array_map(fn (int|float|string|bool $n): string => '#'.str_pad((string) $n, 4, '0', STR_PAD_LEFT), $dexIds)),
+                default => (string) TcgdexPayload::scalar($raw, $key),
+            };
+
+            // '0' counts as nothing, as tcgdex's own empty fields do.
+            if (! empty($value)) {
+                $facts[$label] = $value;
             }
+        }
+
+        if ($legal !== []) {
+            $facts['Legal in'] = implode(', ', array_map(fn (int|string $format): string => ucfirst((string) $format), $legal));
         }
 
         return $facts;

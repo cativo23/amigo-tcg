@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- tcgdex payloads are read through typed parsers. A wrongly typed optional
+  field (a card's rarity, image or a card page fact, a set's series or count)
+  now reads as empty instead of failing with an unhandled error, and a price or
+  release date that is not a date rejects that card or set with one logged
+  failure.
+
 ## [2.7.0] - 2026-12-30
 
 ### Added
