@@ -8,6 +8,8 @@ All notable changes to this project are documented here. Format follows
 
 ### Changed
 
+- Static analysis in CI is Larastan level 9, with no baseline and no ignored
+  errors.
 - tcgdex payloads are read through typed parsers. A wrongly typed optional
   field (a card's rarity, image or a card page fact, a set's series or count)
   now reads as empty instead of failing with an unhandled error, and a price or
