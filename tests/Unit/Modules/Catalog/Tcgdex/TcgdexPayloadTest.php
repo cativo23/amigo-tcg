@@ -59,3 +59,13 @@ test('timestamp reads an ISO string, and a missing one as null', function () {
 test('timestamp refuses a value that is not a date', function (mixed $value) {
     expect(fn () => TcgdexPayload::timestamp(['k' => $value], 'k'))->toThrow(InvalidArgumentException::class);
 })->with(['a word' => ['garbage'], 'a number' => [5], 'an array' => [['x']], 'an empty string' => ['']]);
+
+test('scalar reads any single value', function (mixed $data, int|float|string|bool|null $expected) {
+    expect(TcgdexPayload::scalar($data, 'k'))->toBe($expected);
+})->with([
+    'text' => [['k' => 'x'], 'x'],
+    'an int' => [['k' => 70], 70],
+    'a bool' => [['k' => false], false],
+    'an array' => [['k' => [1]], null],
+    'missing' => [[], null],
+]);

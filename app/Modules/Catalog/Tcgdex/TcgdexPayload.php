@@ -36,6 +36,14 @@ final class TcgdexPayload
         return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value)) ? $value : null;
     }
 
+    /** A single value of any scalar type, for a field tcgdex sends as text or as a number. */
+    public static function scalar(mixed $data, string $key): int|float|string|bool|null
+    {
+        $value = self::value($data, $key);
+
+        return is_scalar($value) ? $value : null;
+    }
+
     /** @return array<array-key, mixed> */
     public static function map(mixed $data, string $key): array
     {

@@ -1568,3 +1568,16 @@ test('an open card page stops answering once the wishlist that opened it is clos
     'made private' => [fn (User $u) => $u->forceFill(['wishlist_is_public' => false])->save()],
     'suspended' => [fn (User $u) => $u->forceFill(['suspended_at' => now()])->save()],
 ]);
+
+test('catalog facts of the wrong type are left out instead of breaking the page', function () {
+    ['collection' => $collection, 'card' => $card] = seedCardPage();
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1]);
+    $card->update(['raw' => [
+        'illustrator' => ['x'], 'hp' => 280, 'stage' => ['y'], 'types' => [['z'], 'Darkness'],
+        'dexId' => [[1], 491], 'regulationMark' => ['J'], 'legal' => ['standard' => true],
+    ]]);
+
+    $this->get('/carlos/me05/116')->assertOk()
+        ->assertSee('#0491')->assertSee('Darkness')->assertSee('280')->assertSee('Standard')
+        ->assertDontSee('Illustrator')->assertDontSee('Regulation mark');
+});

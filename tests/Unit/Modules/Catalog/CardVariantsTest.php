@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Catalog\Support\CardVariants;
+use App\Modules\Catalog\Support\PokemonType;
 
 test('maps tcgdex\'s own variant flags to this app\'s variant vocabulary', function () {
     // Antique Jaw Fossil (Perfect Order): normal + reverse-holofoil print,
@@ -391,3 +392,23 @@ test('a deduced list is ignored when the card has no print entries at all', func
 
     expect(CardVariants::available($flags, [], ['holofoil']))->toBe(['normal', 'reverse-holofoil']);
 });
+
+test('an entry whose type is not text is no print at all', function () {
+    $raw = ['variants_detailed' => [['type' => ['holo'], 'foil' => 'gold'], ['type' => 'holo']]];
+
+    expect(CardVariants::specialPrints($raw))->toBe([])
+        ->and(CardVariants::available(['holo' => true], $raw))->toBe(['holofoil']);
+});
+
+test('a product id that is not a single value is not an id', function () {
+    $raw = [
+        'pricing' => ['cardmarket' => ['idProduct' => [1]], 'tcgplayer' => ['normal' => ['productId' => [2]]]],
+        'variants_detailed' => [['type' => 'holo', 'foil' => 'cosmos'], ['type' => 'holo']],
+    ];
+
+    expect(array_column(CardVariants::specialPrints($raw), 'key'))->toBe(['holofoil:cosmos']);
+});
+
+test('a card type is read only from a list of types', function (mixed $types) {
+    expect(PokemonType::of(['types' => $types]))->toBeNull();
+})->with(['text' => ['Fire'], 'a nested list' => [[['Fire']]], 'a number' => [[5]], 'none' => [[]]]);

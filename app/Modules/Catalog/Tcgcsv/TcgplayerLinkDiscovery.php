@@ -7,6 +7,7 @@ namespace App\Modules\Catalog\Tcgcsv;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
 use App\Modules\Catalog\Support\CardVariants;
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -255,16 +256,19 @@ final class TcgplayerLinkDiscovery
      */
     private function productsInGroupsOf(Card $card, array $prices): array
     {
-        $this->setGroups[$card->set_id] ??= DB::table('set_tcgplayer_groups')->where('set_id', $card->set_id)
-            ->pluck('group_id')->map(fn ($g) => (int) $g)->all();
+        if (! isset($this->setGroups[$card->set_id])) {
+            /** @var list<int> $ids set_tcgplayer_groups.group_id is an integer column */
+            $ids = DB::table('set_tcgplayer_groups')->where('set_id', $card->set_id)->pluck('group_id')->all();
+            $this->setGroups[$card->set_id] = $ids;
+        }
 
-        $groups = collect($this->setGroups[$card->set_id])
-            ->merge(CardTcgplayerLink::where('card_id', $card->id)->whereNotNull('group_id')->pluck('group_id'))
-            ->unique();
+        /** @var list<int> $linked card_tcgplayer_links.group_id is an integer column, nulls excluded */
+        $linked = CardTcgplayerLink::where('card_id', $card->id)->whereNotNull('group_id')->pluck('group_id')->all();
+        $groups = array_unique([...$this->setGroups[$card->set_id], ...$linked]);
 
         $products = [];
         foreach ($groups as $group) {
-            $products += $prices[(int) $group] ?? [];
+            $products += $prices[$group] ?? [];
         }
 
         return $products;
@@ -297,12 +301,12 @@ final class TcgplayerLinkDiscovery
         // Matched by position, not by key: two entries can share a key.
         $specialPrints = CardVariants::specialPrints($raw);
         $specialEntries = array_column($specialPrints, 'entry');
-        $entries = is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [];
+        $entries = TcgdexPayload::map($raw, 'variants_detailed');
         $standardEntries = count(array_filter($entries, fn ($e) => is_array($e) && ($e['size'] ?? 'standard') === 'standard'));
 
         foreach ($entries as $entry) {
-            $productId = is_array($entry) ? ($entry['thirdParty']['tcgplayer'] ?? null) : null;
-            if (! is_int($productId) || ($entry['size'] ?? 'standard') !== 'standard') {
+            $productId = TcgdexPayload::int(TcgdexPayload::map($entry, 'thirdParty'), 'tcgplayer');
+            if (! is_array($entry) || $productId === null || ($entry['size'] ?? 'standard') !== 'standard') {
                 continue;
             }
 
@@ -313,19 +317,19 @@ final class TcgplayerLinkDiscovery
             } else {
                 // A plain entry, or a foil/stamped one specialPrints() treats as the base print.
                 $key = $plain || CardVariants::keyFor($entry) !== null
-                    ? CardVariants::baseKey((string) ($entry['type'] ?? ''))
+                    ? CardVariants::baseKey(TcgdexPayload::string($entry, 'type') ?? '')
                     : null;
             }
 
             if (is_string($key)) {
-                $cardmarketProduct = $entry['thirdParty']['cardmarket'] ?? null;
-                $mainProduct = $raw['pricing']['cardmarket']['idProduct'] ?? null;
+                $cardmarketProduct = TcgdexPayload::int(TcgdexPayload::map($entry, 'thirdParty'), 'cardmarket');
+                $mainProduct = TcgdexPayload::int(TcgdexPayload::map(TcgdexPayload::map($raw, 'pricing'), 'cardmarket'), 'idProduct');
                 $ownProduct = $position === false && $plain && $key === 'normal'
-                    && is_int($cardmarketProduct) && is_int($mainProduct) && $cardmarketProduct !== $mainProduct;
+                    && $cardmarketProduct !== null && $mainProduct !== null && $cardmarketProduct !== $mainProduct;
 
                 $loneStamped = $standardEntries === 1 && $position === false && ! $plain
                     && in_array($key, ['normal', 'holofoil'], true)
-                    && is_int($cardmarketProduct) && is_int($mainProduct) && $cardmarketProduct === $mainProduct;
+                    && $cardmarketProduct !== null && $cardmarketProduct === $mainProduct;
 
                 if ($ownProduct) {
                     $ownProducts[$productId] = true;

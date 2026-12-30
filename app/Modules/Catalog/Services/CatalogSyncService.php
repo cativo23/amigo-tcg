@@ -261,6 +261,7 @@ final class CatalogSyncService
      */
     private function storeInferredVariants(Card $card, Set $set): void
     {
+        /** @var list<string> $labels card_price_snapshots.variant is a non-null string column */
         $labels = CardPriceSnapshot::query()
             ->where('card_id', $card->id)
             ->where('source', 'tcgplayer')

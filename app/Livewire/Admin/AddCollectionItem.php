@@ -387,7 +387,8 @@ final class AddCollectionItem extends Component
 
         $labels = collect($card->prices->items())
             ->filter(fn (PriceEntryData $price) => $price->source === 'tcgplayer')
-            ->pluck('variant')
+            ->map(fn (PriceEntryData $price): string => $price->variant)
+            ->values()
             ->all();
 
         return CardVariants::inferUnconfirmed($card->raw, $labels, $set->variant_counts);

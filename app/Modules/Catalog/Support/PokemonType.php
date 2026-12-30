@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Support;
 
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
+
 /**
  * Presentation helper for tcgdex's `types` array — Trainer/Energy cards
  * carry no types at all, only Pokémon do, so every accessor here is
@@ -29,7 +31,7 @@ final class PokemonType
     /** @param  array<string, mixed>|null  $raw */
     public static function of(?array $raw): ?string
     {
-        $type = $raw['types'][0] ?? null;
+        $type = TcgdexPayload::map($raw, 'types')[0] ?? null;
 
         return is_string($type) && $type !== '' ? $type : null;
     }
