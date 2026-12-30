@@ -7,16 +7,19 @@
     'href',
     'index' => 0,        // entrance stagger
     'wanted' => null,    // ?bool — the owner's want state; null renders no control
+    'version' => null,   // ?string — the print key, when the card takes several pockets
+    'versionLabel' => '',
+    'image' => null,     // ?string — that version's own picture
 ])
 
 @php
-    $imageUrl = CardImage::tile($card->official_image_url);
-    $srcset = CardImage::srcset($card->official_image_url);
+    $imageUrl = $image ?? CardImage::tile($card->official_image_url);
+    $srcset = $image === null ? CardImage::srcset($card->official_image_url) : null;
     $price = $snapshot !== null && $snapshot->market_minor !== null ? Money::format($snapshot->market_minor) : null;
-    $label = implode(', ', array_filter([$card->name, '#'.$card->local_id, 'missing', $price]));
+    $label = implode(', ', array_filter([$card->name, '#'.$card->local_id, $versionLabel, 'missing', $price]));
 @endphp
 
-<li wire:key="miss-{{ $card->id }}" class="col-slot set-miss col-enter" style="--i: {{ $index }}">
+<li wire:key="miss-{{ $card->id }}{{ $version !== null ? '-'.$version : '' }}" class="col-slot set-miss col-enter" style="--i: {{ $index }}">
     <a href="{{ $href }}" class="set-pocket" aria-label="{{ $label }}">
         <span class="set-pocket-face">
             @if ($imageUrl)
@@ -30,7 +33,7 @@
         </span>
         <span class="col-meta" aria-hidden="true">
             <span class="col-nm">{{ $card->name }}</span>
-            <span class="col-sub"><span class="col-mono">#{{ $card->local_id }}</span><span>missing</span></span>
+            <span class="col-sub"><span class="col-mono">#{{ $card->local_id }}</span><span>{{ $versionLabel !== '' ? $versionLabel : 'missing' }}</span></span>
         </span>
     </a>
     @if ($wanted !== null)

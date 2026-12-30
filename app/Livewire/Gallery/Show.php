@@ -6,17 +6,23 @@ namespace App\Livewire\Gallery;
 
 use App\Livewire\Gallery\Concerns\ResolvesPublicCollection;
 use App\Modules\Catalog\Models\Card;
+use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\DecidingPriceRows;
+use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Catalog\Support\Completion;
 use App\Modules\Catalog\Support\PrintedStrip;
 use App\Modules\Catalog\Support\Rarity;
 use App\Modules\Catalog\Support\StripScale;
+use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionTotal;
+use App\Modules\Collection\Services\MasterSets;
 use App\Modules\Collection\Services\Valuation;
 use App\Modules\Collection\Services\WishlistAddResult;
 use App\Modules\Collection\Services\WishlistService;
+use App\Modules\Collection\Support\MasterBinder;
+use App\Modules\Collection\Support\PocketImages;
 use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -155,21 +161,32 @@ final class Show extends Component
             $matching = $query->pluck('id')->flip();
         }
 
-        $entries = $byNumber
-            ->filter(fn (Card $card) => ($this->showMissing || $owns($card)) && ($matching === null || $matching->has($card->id)))
-            ->map(function (Card $card) use ($resolver, $valuation, $owns) {
-                $snapshot = $valuation->headlineSnapshot($card);
-                $owned = $owns($card);
+        $totalCount = $this->set->card_count ?: $cards->count();
+        // The collector's own choice for this set; a visitor sees the set the way they count it.
+        $binder = app(MasterSets::class)->has($this->targetUser->id, $this->set->id)
+            ? MasterBinder::of($byNumber, $totalCount)
+            : null;
 
-                return [
-                    'card' => $card,
-                    'snapshot' => $snapshot,
-                    // A missing card's pocket shows its price, never a move.
-                    'weekDelta' => $owned ? $resolver->weekDeltaFor($card, $snapshot) : null,
-                    'items' => $card->collectionItems,
-                    'owned' => $owned,
-                ];
-            });
+        $rows = $binder === null
+            ? $byNumber->toBase()->map(fn (Card $card): array => [
+                'card' => $card,
+                'snapshot' => $valuation->headlineSnapshot($card),
+                'items' => $card->collectionItems,
+                'owned' => $owns($card),
+                'version' => null,
+                'label' => '',
+                'image' => null,
+                'wantable' => true,
+            ])
+            : $this->pocketRows($binder, $resolver, PocketImages::for($cards->modelKeys()));
+
+        $entries = $rows
+            ->filter(fn (array $row): bool => ($this->showMissing || $row['owned']) && ($matching === null || $matching->has($row['card']->id)))
+            ->map(fn (array $row): array => [
+                ...$row,
+                // A missing card's pocket shows its price, never a move.
+                'weekDelta' => $row['owned'] ? $resolver->weekDeltaFor($row['card'], $row['snapshot']) : null,
+            ]);
 
         $sorted = match ($this->sort) {
             'name' => $entries->sortBy(fn ($e) => $e['card']->name),
@@ -224,15 +241,26 @@ final class Show extends Component
             })
             : collect();
 
-        $totalCount = $this->set->card_count ?: $cards->count();
         // The completion figure is the sets list's too: it never rounds a real, nonzero owned count down to 0%.
-        $percent = Completion::percent($ownedCount, $totalCount);
-        $strip = $this->strip($byNumber, $totalCount);
+        $strip = $binder === null ? $this->strip($byNumber, $totalCount) : $binder->strip;
         // What the rest of the set costs: one of each card not owned, at its pocket's price. Over the whole
         // set, never the grid, so a search or the toggle never changes it. Every strip slot not owned counts
         // as missing, the numbers the catalogue has not imported included: they are missing, just unpriced.
         $missing = $valuation->missingTotal($byNumber->reject($owns));
         $missingSlots = count(array_filter($strip, fn (array $slot) => $slot['state'] !== 'owned'));
+        // The pockets the toggle can reveal: imported ones nothing fills. Cards the catalogue has not
+        // imported are never pockets; they are the strip's absent slots.
+        $missingCount = $cards->count() - $ownedCount;
+
+        // A master set counts its pockets; the value figures above stay those of the copies held.
+        if ($binder !== null) {
+            $missingCount = count(array_filter($binder->pockets, fn (array $pocket): bool => ! $pocket['filled']));
+            $missing = ['total' => $binder->missingTotal, 'priced' => $binder->missingPriced];
+            $missingSlots = $binder->missing();
+            $ownedCount = $binder->owned;
+            $totalCount = $binder->total;
+        }
+        $percent = Completion::percent($ownedCount, $totalCount);
 
         // tcgdex's literal "None" (promos, unrated prints) is not a rarity
         // anyone can pick; the rest follow the printed ladder.
@@ -251,6 +279,7 @@ final class Show extends Component
 
         return view('livewire.gallery.show', [
             'wanted' => $wanted,
+            'master' => $binder !== null,
             'entries' => $sorted,
             'ownedCount' => $ownedCount,
             'totalCount' => $totalCount,
@@ -260,9 +289,7 @@ final class Show extends Component
             'shelf' => $shelf,
             'mostValuable' => $mostValuable,
             'rarities' => $rarities,
-            // The pockets the toggle can reveal: imported cards the collector does not own. Cards the
-            // catalogue has not imported are never pockets; they are the strip's absent slots.
-            'missingCount' => $cards->count() - $ownedCount,
+            'missingCount' => $missingCount,
             'missingTotal' => $missing['total'],
             'missingPriced' => $missing['priced'],
             'missingSlots' => $missingSlots,
@@ -275,16 +302,69 @@ final class Show extends Component
         ])->layoutData([
             'title' => "{$this->set->name} · {$name}'s collection",
             'description' => sprintf(
-                '%s of %s cards from %s%s in %s\'s Pokémon TCG collection.',
+                '%s of %s %s from %s%s in %s\'s Pokémon TCG %s.',
                 $ownedCount,
                 $totalCount,
+                $binder === null ? 'cards' : 'versions',
                 $this->set->name,
                 $this->set->series ? " ({$this->set->series})" : '',
                 $name,
+                $binder === null ? 'collection' : 'master set',
             ),
             'ogImage' => $mostValuable['card']->official_image_url ?? $this->set->safe_logo_url,
             'isOwner' => $this->isOwnerViewing(),
         ]);
+    }
+
+    /**
+     * A master set's rows, one per pocket in card order. After a card's
+     * pockets come the copies that fill none, one row per print, so a copy
+     * that counts in the value is never missing from the page.
+     *
+     * @param  array<int, array<string, string>>  $images  see PocketImages::for()
+     * @return Collection<int, array{card: Card, snapshot: ?CardPriceSnapshot, items: Collection<int, CollectionItem>, owned: bool, version: ?string, label: string, image: ?string, wantable: bool}>
+     */
+    private function pocketRows(MasterBinder $binder, CardPriceResolver $resolver, array $images): Collection
+    {
+        $rows = [];
+
+        foreach (collect($binder->pockets)->groupBy(fn (array $pocket): int => $pocket['card']->id) as $pockets) {
+            $card = $pockets->first()['card'];
+            // A want is per card, so it is offered once, and only while no copy is held.
+            $wantable = $card->collectionItems->isEmpty();
+            $placed = [];
+
+            foreach ($pockets as $pocket) {
+                $several = $pocket['label'] !== '';
+                $placed = [...$placed, ...array_map(fn (CollectionItem $item): int => $item->id, $pocket['items'])];
+                $rows[] = [
+                    'card' => $card,
+                    'snapshot' => $pocket['snapshot'],
+                    'items' => collect($pocket['items']),
+                    'owned' => $pocket['filled'],
+                    'version' => $several ? $pocket['variant'] : null,
+                    'label' => $pocket['label'],
+                    'image' => $images[$card->id][$pocket['variant'] ?? ''] ?? null,
+                    'wantable' => $wantable,
+                ];
+                $wantable = false;
+            }
+
+            foreach ($card->collectionItems->whereNotIn('id', $placed)->groupBy(fn (CollectionItem $item): string => (string) $item->variant) as $variant => $items) {
+                $rows[] = [
+                    'card' => $card,
+                    'snapshot' => $resolver->resolveForVariant($card, $variant === '' ? null : (string) $variant),
+                    'items' => $items->values()->toBase(),
+                    'owned' => true,
+                    'version' => 'other-'.$variant,
+                    'label' => $variant === '' ? 'No version set' : CardVariants::label((string) $variant),
+                    'image' => null,
+                    'wantable' => false,
+                ];
+            }
+        }
+
+        return collect($rows);
     }
 
     /**

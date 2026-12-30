@@ -14,12 +14,14 @@ use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Services\CollectionTotal;
+use App\Modules\Collection\Services\MasterSets;
 use App\Modules\Collection\Services\PublicCollection;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Support\PriceRowReads;
 use Tests\Support\RevampHtml;
@@ -989,4 +991,93 @@ test('wanting is rate limited and un-wanting never is', function () {
     WishlistItem::create(['user_id' => $user->id, 'card_id' => $missing->id]);
     $page->call('toggleWant', $missing->id);
     expect(WishlistItem::withoutGlobalScopes()->count())->toBe(0);
+});
+
+/** A public collector holding these Budew versions, in a two-number set marked master. @return array{0: User, 1: Card} */
+function masterShowFixture(array $held = ['normal'], bool $public = true): array
+{
+    $user = User::factory()->create(['username' => 'demo']);
+    $card = budewCard();
+    $card->set->update(['card_count' => 2]);
+    $collection = Collection::factory()->for($user)->create(['is_public' => true, 'slug' => 'main']);
+    foreach ($held as $variant) {
+        CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'condition' => 'NM', 'quantity' => 1, 'variant' => $variant]);
+    }
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    foreach (['normal' => 500, 'reverse-holofoil' => 40, 'reverse-holofoil:pokeball' => 300] as $variant => $minor) {
+        CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $variant, 'captured_on' => today(), 'market_minor' => $minor]);
+    }
+
+    return [$user, $card];
+}
+
+function masterShow(): Testable
+{
+    return Livewire::test(Show::class, ['username' => 'demo', 'setTcgdexId' => 'sv08.5']);
+}
+
+test('a visitor sees a master set counted by version, with no way to change it', function () {
+    masterShowFixture();
+
+    masterShow()
+        ->assertViewHas('master', true)
+        ->assertViewHas('ownedCount', 1)->assertViewHas('totalCount', 5)
+        ->assertViewHas('percent', 20)
+        ->assertViewHas('strip', fn (array $strip) => count($strip) === 5)
+        ->assertViewHas('entries', fn ($e) => $e->count() === 1)
+        ->assertSee('Master set')->assertSee('versions')
+        ->assertDontSee('setMaster')->assertDontSee('Collect each card in all its versions.');
+});
+
+test('the rest of a master set costs each missing version at its own price', function () {
+    masterShowFixture();
+
+    masterShow()
+        ->assertViewHas('missingTotal', 340)->assertViewHas('missingPriced', 2)->assertViewHas('missingSlots', 4)
+        ->assertViewHas('ownedTotal', 500)
+        ->assertSee('missing versions priced')
+        ->assertViewHas('missingCount', 3)
+        ->call('toggleMissing')
+        ->assertViewHas('entries', fn ($e) => $e->pluck('owned')->all() === [true, false, false, false])
+        ->assertSee('Budew, #004, Poké Ball, missing, $3.00', false);
+});
+
+test('a card with one version of every print still offers the missing toggle', function () {
+    masterShowFixture(['normal']);
+
+    masterShow()->assertSee('Show the 3 missing');
+});
+
+test('a copy that fills no pocket still shows with its version and counts in value', function () {
+    masterShowFixture(['holofoil:cosmos']);
+
+    masterShow()
+        ->assertViewHas('ownedCount', 0)
+        ->assertViewHas('entries', fn ($e) => $e->count() === 1 && $e->first()['owned'])
+        ->assertSee('Holofoil · Cosmos');
+});
+
+test('copies in a private collection fill no pocket on the public page', function () {
+    [$user, $card] = masterShowFixture();
+    $private = Collection::factory()->for($user)->create(['is_public' => false, 'slug' => 'private']);
+    CollectionItem::create(['collection_id' => $private->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'condition' => 'NM', 'quantity' => 1, 'variant' => 'reverse-holofoil']);
+
+    masterShow()->assertViewHas('ownedCount', 1);
+});
+
+test('the share description of a master set uses its own figures', function () {
+    masterShowFixture();
+
+    $this->get('/demo/sv08.5')->assertSee("1 of 5 versions from Prismatic Evolutions in", false)
+        ->assertSee("Pokémon TCG master set.", false);
+});
+
+test('the owner can want only a card they hold no copy of, once', function () {
+    test()->seed(PermissionSeeder::class);
+    [$user] = masterShowFixture();
+    $user->assignRole('user');
+    $this->actingAs($user);
+
+    masterShow()->set('showMissing', true)->assertDontSee('toggleWant');
 });

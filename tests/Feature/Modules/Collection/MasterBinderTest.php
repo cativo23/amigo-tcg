@@ -34,6 +34,7 @@ test('each print is a pocket, filled only by its own copy', function () {
 
     expect(array_column($binder->pockets, 'variant'))->toBe(['normal', 'reverse-holofoil', 'reverse-holofoil:pokeball', 'reverse-holofoil:masterball'])
         ->and(array_column($binder->pockets, 'filled'))->toBe([true, false, false, false])
+        ->and(array_column($binder->pockets, 'label'))->toBe(['Normal', 'Reverse', 'Poké Ball', 'Master Ball'])
         ->and($binder->owned)->toBe(1)
         ->and($binder->total)->toBe(4);
 });

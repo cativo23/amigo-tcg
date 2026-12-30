@@ -13,6 +13,7 @@ use App\Modules\Catalog\Support\PrintedStrip;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\Valuation;
 use App\Support\Cast;
+use Illuminate\Support\Str;
 
 /**
  * A set laid out by print: its pockets in card order, and every figure a
@@ -87,7 +88,7 @@ final readonly class MasterBinder
                 $pocket = [
                     'card' => $card,
                     'variant' => $variant,
-                    'label' => $variant === null || $single ? '' : CardVariants::label($variant),
+                    'label' => $variant === null || $single ? '' : self::versionName($variant),
                     'filled' => $isFilled,
                     'items' => $items,
                     'snapshot' => $snapshot,
@@ -152,6 +153,17 @@ final readonly class MasterBinder
         }
 
         return [...$slots, ...array_fill(0, $absent - $used, $grey)];
+    }
+
+    /** The short name collectors use for a version: the pattern's own, else the base print's. */
+    private static function versionName(string $key): string
+    {
+        return match ($key) {
+            'normal' => 'Normal',
+            'holofoil' => 'Holo',
+            'reverse-holofoil' => 'Reverse',
+            default => Str::after(CardVariants::label($key), ' · '),
+        };
     }
 
     /** '3' and '003' are one position, as on the printed strip. */
