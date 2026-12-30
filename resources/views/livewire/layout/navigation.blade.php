@@ -76,6 +76,9 @@ new class extends Component
                         </x-nav-link>
                     @endcan
                     @can('manage-platform-settings')
+                        <x-nav-link :href="route('staff.stats')" :active="request()->routeIs('staff.stats')" wire:navigate>
+                            {{ __('Stats') }}
+                        </x-nav-link>
                         <x-nav-link :href="route('staff.settings')" :active="request()->routeIs('staff.settings')" wire:navigate>
                             {{ __('Settings') }}
                         </x-nav-link>
@@ -176,6 +179,9 @@ new class extends Component
                 </x-responsive-nav-link>
             @endcan
             @can('manage-platform-settings')
+                <x-responsive-nav-link :href="route('staff.stats')" :active="request()->routeIs('staff.stats')" wire:navigate>
+                    {{ __('Stats') }}
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('staff.settings')" :active="request()->routeIs('staff.settings')" wire:navigate>
                     {{ __('Settings') }}
                 </x-responsive-nav-link>

@@ -109,7 +109,7 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor | L |
+| 11 | The master set spec (F4) | S | low–med | light | Minor | L |
 | 12 | Master set mode, the build (F5) | L | med | heavy | Minor | F |
 | 13 | Sales and trades log (H5) | L | low | heavy | Minor | F |
 | 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor | F |
@@ -145,13 +145,12 @@ nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
 
-## Session 11 — Owner stats (H6) and the master set spec (F4)
+## Session 11 — The master set spec (F4)
 
-`S–M · low–med`, light.
+`S · low–med`, light. It closes with a 🚀 **Minor** for the Stats page under
+`[Unreleased]`.
 
-1. **H6 · Owner stats.** `S–M` — signups, cards added per day, public
-   collections, from the existing tables. 🚀 **Minor**.
-2. **F4 · Master set mode, the spec.** `S` — no spec yet (research:
+1. **F4 · Master set mode, the spec.** `S` — no spec yet (research:
    `.superpowers/roadmap/specs/RESEARCH-b.md`). Settle: per set or per
    collection, an "any reverse counts" tier, owner default or visitor
    switch, how Poké Ball and Master Ball reverses count. A Speckit feature.

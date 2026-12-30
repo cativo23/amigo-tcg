@@ -20,6 +20,7 @@ use App\Livewire\Gallery\Wishlist;
 use App\Livewire\Home;
 use App\Livewire\Staff\InviteManager;
 use App\Livewire\Staff\MemberManager;
+use App\Livewire\Staff\OwnerStats;
 use App\Livewire\Staff\PhotoReports;
 use App\Livewire\Staff\PlatformSettings;
 use App\Modules\Decks\Http\StandardIndexController;
@@ -88,6 +89,10 @@ Route::get('/staff/invites', InviteManager::class)
 Route::get('/staff/settings', PlatformSettings::class)
     ->middleware(['auth', 'verified', 'can:manage-platform-settings'])
     ->name('staff.settings');
+
+Route::get('/staff/stats', OwnerStats::class)
+    ->middleware(['auth', 'verified', 'can:manage-platform-settings'])
+    ->name('staff.stats');
 
 Route::get('/staff/members', MemberManager::class)
     ->middleware(['auth', 'verified', 'can:manage-members'])
