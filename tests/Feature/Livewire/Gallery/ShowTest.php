@@ -1069,8 +1069,8 @@ test('copies in a private collection fill no pocket on the public page', functio
 test('the share description of a master set uses its own figures', function () {
     masterShowFixture();
 
-    $this->get('/demo/sv08.5')->assertSee("1 of 5 versions from Prismatic Evolutions in", false)
-        ->assertSee("Pokémon TCG master set.", false);
+    $this->get('/demo/sv08.5')->assertSee('1 of 5 versions from Prismatic Evolutions in', false)
+        ->assertSee('Pokémon TCG master set.', false);
 });
 
 test('the owner can want only a card they hold no copy of, once', function () {

@@ -65,7 +65,7 @@ final readonly class MasterBinder
         foreach ($cards as $card) {
             $keys = MasterPockets::keys($card->variants ?? [], $card->raw ?? [], $card->inferred_variants);
             $single = count($keys) < 2;
-            $copies = $card->collectionItems->all();
+            $copies = array_values($card->collectionItems->all());
             $filled = MasterPockets::filled($keys, array_map(fn (CollectionItem $item): ?string => $item->variant, $copies));
             $placed = 0;
 

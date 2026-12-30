@@ -93,7 +93,7 @@ final class Sets extends Component
         $listed = array_intersect(app(MasterSets::class)->setIds($this->targetUser->id), $sets->modelKeys());
         $master = app(MasterSets::class)->figures(
             array_intersect_key($totals->all(), array_flip($listed)),
-            fn (Builder $items): Builder => $public->scopeItems($items),
+            fn (Builder $items) => $public->scopeItems($items),
         );
         $owned = $sets->mapWithKeys(fn (Set $set) => [
             $set->id => $master[$set->id]['owned'] ?? Cast::int($set->getAttribute('owned_card_count')),

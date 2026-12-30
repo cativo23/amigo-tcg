@@ -52,7 +52,7 @@ final class MasterSets
      * page's own (MasterBinder), without prices.
      *
      * @param  array<int, int>  $totals  set id => how many cards the set has
-     * @param  Closure(Builder<CollectionItem>): Builder<CollectionItem>  $scopeItems  which copies count
+     * @param  Closure(Builder<CollectionItem>): mixed  $scopeItems  narrows the copies query to those that count
      * @return array<int, array{owned: int, total: int, strip: list<array{number: ?string, state: 'owned'|'missing'|'absent'}>}>
      */
     public function figures(array $totals, Closure $scopeItems): array
@@ -70,10 +70,10 @@ final class MasterSets
             ->selectRaw("jsonb_build_object('variants_detailed', raw->'variants_detailed', 'pricing', raw->'pricing') as raw")
             ->get();
 
-        $copies = $scopeItems(CollectionItem::query()
-            ->whereIn('card_id', Card::query()->whereIn('set_id', $ids)->select('id')))
-            ->get(['id', 'card_id', 'variant', 'quantity'])
-            ->groupBy('card_id');
+        $held = CollectionItem::query()
+            ->whereIn('card_id', Card::query()->whereIn('set_id', $ids)->select('id'));
+        $scopeItems($held);
+        $copies = $held->get(['id', 'card_id', 'variant', 'quantity'])->groupBy('card_id');
 
         foreach ($cards as $card) {
             $card->setRelation('collectionItems', $copies->get($card->id) ?? $card->newCollection());

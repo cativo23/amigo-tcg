@@ -229,7 +229,7 @@ final class Sets extends Component
             $sets->whereIn('id', $listed)->mapWithKeys(fn (Set $set): array => [
                 $set->id => Cast::int($set->card_count ?: $set->getAttribute('real_card_count')),
             ])->all(),
-            fn (Builder $items): Builder => $items->whereIn('collection_id', $collectionIds),
+            fn (Builder $items) => $items->whereIn('collection_id', $collectionIds),
         );
 
         return view('livewire.admin.sets', [

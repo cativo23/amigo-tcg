@@ -329,7 +329,7 @@ final class Show extends Component
         $rows = [];
 
         foreach (collect($binder->pockets)->groupBy(fn (array $pocket): int => $pocket['card']->id) as $pockets) {
-            $card = $pockets->first()['card'];
+            $card = $pockets->firstOrFail()['card'];
             // A want is per card, so it is offered once, and only while no copy is held.
             $wantable = $card->collectionItems->isEmpty();
             $placed = [];
