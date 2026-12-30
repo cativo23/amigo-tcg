@@ -62,6 +62,8 @@ function seedPagesCollection(int $seed = 1910): void
     $rarities = ['Common', 'Rare', 'Double rare', 'None'];
     $now = now();
     $rows = [];
+    // Taken once: the clock moves back below, and a day read then could be yesterday's.
+    $today = today();
 
     foreach (range(1, 36) as $n) {
         $set = $sets[$n % 2];
@@ -87,9 +89,9 @@ function seedPagesCollection(int $seed = 1910): void
                 $rows["{$card->id}|{$source}|{$variant}|{$day}"] = [
                     'card_id' => $card->id, 'source' => $source, 'variant' => $variant,
                     'origin' => $source === 'manual' ? 'hand' : (mt_rand(0, 6) === 0 ? 'tcgcsv' : 'tcgdex'),
-                    'captured_on' => today()->subDays($day)->toDateString(),
+                    'captured_on' => $today->copy()->subDays($day)->toDateString(),
                     'market_minor' => mt_rand(0, 4) === 0 ? null : mt_rand(10, 30000),
-                    'source_updated_at' => $source === 'tcgplayer' ? today()->subDays($frozenSince ?? $day + ($day + $n) % 3)->toDateTimeString() : null,
+                    'source_updated_at' => $source === 'tcgplayer' ? $today->copy()->subDays($frozenSince ?? $day + ($day + $n) % 3)->toDateTimeString() : null,
                     'created_at' => $now, 'updated_at' => $now,
                 ];
             }
@@ -120,9 +122,9 @@ function seedPagesCollection(int $seed = 1910): void
             foreach (range(0, 16) as $day) {
                 $rows["{$card->id}|tcgplayer|{$print}|{$day}"] = [
                     'card_id' => $card->id, 'source' => 'tcgplayer', 'variant' => $print, 'origin' => 'tcgdex',
-                    'captured_on' => today()->subDays($day)->toDateString(),
+                    'captured_on' => $today->copy()->subDays($day)->toDateString(),
                     'market_minor' => 40000 + $n * 10 + ($day % 5) * 37,
-                    'source_updated_at' => today()->subDays($day + 1)->toDateTimeString(),
+                    'source_updated_at' => $today->copy()->subDays($day + 1)->toDateTimeString(),
                     'created_at' => $now, 'updated_at' => $now,
                 ];
             }
@@ -405,4 +407,13 @@ test('the seeded set pages show 7-day moves, so the page comparison covers them'
         ->test(Show::class, ['username' => 'carlos', 'setTcgdexId' => $set])->viewData('entries'));
 
     expect($entries->filter(fn (array $e) => $e['weekDelta'] !== null))->not->toBeEmpty();
+});
+
+test('the seeded collection does not depend on the time of day', function () {
+    // The seed dates copies minutes apart, going back past midnight from here.
+    $this->travelTo(today()->addMinutes(5));
+
+    seedPagesCollection();
+
+    expect(CardPriceSnapshot::query()->max('captured_on'))->toStartWith(today()->toDateString());
 });
