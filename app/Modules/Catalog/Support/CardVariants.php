@@ -234,6 +234,9 @@ final class CardVariants
      * its type with no plain sibling — unless their product ids show it is
      * a separate product.
      *
+     * A Hyper rare is printed gold, so a gold entry filed beside the plain
+     * one is that same card when it has no TCGplayer product of its own.
+     *
      * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
      * @return array<int, array{key: string, entry: array<array-key, mixed>}>
      */
@@ -271,7 +274,12 @@ final class CardVariants
                 ))
             );
 
-            if ($sharesBaseProduct || (! $hasPlainSibling && $isLoneSpecial && ! $isSeparateProduct)) {
+            $repeatsGoldCard = $hasPlainSibling
+                && ($raw['rarity'] ?? null) === 'Hyper rare'
+                && $key === self::baseKey(TcgdexPayload::string($entry, 'type') ?? '').':gold'
+                && TcgdexPayload::scalar($entry['thirdParty'] ?? null, 'tcgplayer') === null;
+
+            if ($sharesBaseProduct || $repeatsGoldCard || (! $hasPlainSibling && $isLoneSpecial && ! $isSeparateProduct)) {
                 continue;
             }
 
