@@ -27,7 +27,7 @@ final class SyncDecksRequest extends FormRequest
         // Only the list itself: each deck is checked in after(), in one pass, because wildcard rules make
         // the validator flatten every card of every deck first.
         return [
-            'decks' => ['present', 'array', 'list', 'max:'.config('decks.limits.decks')],
+            'decks' => ['present', 'array', 'list', 'max:'.DeckPayload::limit('decks')],
         ];
     }
 
@@ -52,7 +52,7 @@ final class SyncDecksRequest extends FormRequest
             }
             $decks = $this->input('decks');
             // Over the cap the rules have already failed; scanning thousands of entries would only fill the error bag.
-            if (! is_array($decks) || count($decks) > (int) config('decks.limits.decks')) {
+            if (! is_array($decks) || count($decks) > DeckPayload::limit('decks')) {
                 return;
             }
             $ids = [];
@@ -84,7 +84,7 @@ final class SyncDecksRequest extends FormRequest
     public function decks(): array
     {
         /** @var list<SyncDeck> $decks */
-        $decks = array_values($this->validated()['decks']);
+        $decks = array_values($this->safe()->array('decks'));
 
         return $decks;
     }

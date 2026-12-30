@@ -18,10 +18,10 @@ use RuntimeException;
  * for byte.
  *
  * @phpstan-import-type Rules from SetRules
+ * @phpstan-import-type Card from \App\Modules\Decks\Rules\DeckRules
  *
  * @phpstan-type Detail array<array-key, mixed>
  * @phpstan-type Source array{detail: Detail, setCode: string, setRelease: string|null}
- * @phpstan-type IndexCard array{n: string, f: string, s: string, c: string, i: string, k: string, m?: string, b?: int, a?: int, r?: int, x?: int, e?: int, p?: string}
  */
 final class IndexBuilder
 {
@@ -109,7 +109,7 @@ final class IndexBuilder
      *
      * @param  list<Source>  $cards
      * @param  Rules  $setRules
-     * @return list<IndexCard>
+     * @return list<Card>
      */
     public function buildIndex(array $cards, array $setRules, string $today): array
     {
@@ -158,7 +158,7 @@ final class IndexBuilder
 
     /**
      * @param  Detail  $d
-     * @return IndexCard
+     * @return Card
      */
     public function toIndexCard(array $d, string $setCode): array
     {

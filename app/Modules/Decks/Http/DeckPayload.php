@@ -21,38 +21,43 @@ final class DeckPayload
 
     private const NUMBER = '/^[A-Za-z]{0,3}[0-9]{1,4}[A-Za-z]{0,3}$/D';
 
+    /** One of the `decks.limits` caps. */
+    public static function limit(string $name): int
+    {
+        return config()->integer("decks.limits.{$name}");
+    }
+
     /**
      * @return array<string, list<string>|string>
      */
     public static function rules(string $prefix = ''): array
     {
-        $limits = (array) config('decks.limits');
-
         return [
-            $prefix.'name' => ['required', 'string', 'min:1', 'max:'.$limits['name']],
+            $prefix.'name' => ['required', 'string', 'min:1', 'max:'.self::limit('name')],
             // The entries themselves are checked in check(), in one pass: wildcard rules over up to
             // 3,000 entries made a full sync spend seconds in validation.
-            $prefix.'cards' => ['present', 'array', 'max:'.$limits['lines']],
+            $prefix.'cards' => ['present', 'array', 'max:'.self::limit('lines')],
         ];
     }
 
     /**
      * The name and the card list, for a deck validated without wildcard rules (the sync request).
      *
-     * @param  array<string, mixed>  $deck
+     * @param  array<array-key, mixed>  $deck
      */
     public static function checkShape(Validator $validator, array $deck, string $path): void
     {
-        $limits = (array) config('decks.limits');
+        $longest = self::limit('name');
+        $lines = self::limit('lines');
         $name = $deck['name'] ?? null;
-        if (! is_string($name) || $name === '' || mb_strlen($name) > (int) $limits['name']) {
-            $validator->errors()->add("{$path}name", "The name must be 1 to {$limits['name']} characters.");
+        if (! is_string($name) || $name === '' || mb_strlen($name) > $longest) {
+            $validator->errors()->add("{$path}name", "The name must be 1 to {$longest} characters.");
         }
         $cards = $deck['cards'] ?? null;
         if (! is_array($cards) || ! array_is_list($cards)) {
             $validator->errors()->add("{$path}cards", 'The cards must be a list.');
-        } elseif (count($cards) > (int) $limits['lines']) {
-            $validator->errors()->add("{$path}cards", "A deck holds at most {$limits['lines']} card lines.");
+        } elseif (count($cards) > $lines) {
+            $validator->errors()->add("{$path}cards", "A deck holds at most {$lines} card lines.");
         }
     }
 
@@ -65,7 +70,7 @@ final class DeckPayload
     /**
      * Each card entry, unknown keys, repeated printings and more cards than a deck holds.
      *
-     * @param  array<string, mixed>  $deck
+     * @param  array<array-key, mixed>  $deck
      */
     public static function check(Validator $validator, array $deck, string $path): void
     {
@@ -75,9 +80,9 @@ final class DeckPayload
         }
 
         $cards = $deck['cards'] ?? null;
-        if (! is_array($cards) || count($cards) > (int) config('decks.limits.lines')) {
+        if (! is_array($cards) || count($cards) > self::limit('lines')) {
             if (is_array($cards)) {
-                $validator->errors()->add("{$path}cards", 'A deck holds at most '.config('decks.limits.lines').' card lines.');
+                $validator->errors()->add("{$path}cards", 'A deck holds at most '.self::limit('lines').' card lines.');
             }
 
             return;
@@ -85,7 +90,7 @@ final class DeckPayload
 
         $seen = [];
         $total = 0;
-        $most = (int) config('decks.limits.cards');
+        $most = self::limit('cards');
         foreach ($cards as $i => $card) {
             $at = "{$path}cards.{$i}";
             if (! is_array($card)) {
@@ -117,9 +122,8 @@ final class DeckPayload
             $seen[$printing] = true;
         }
 
-        $max = (int) config('decks.limits.cards');
-        if ($total > $max) {
-            $validator->errors()->add("{$path}cards", "A deck holds at most {$max} cards.");
+        if ($total > $most) {
+            $validator->errors()->add("{$path}cards", "A deck holds at most {$most} cards.");
         }
     }
 }

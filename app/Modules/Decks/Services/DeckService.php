@@ -6,6 +6,7 @@ namespace App\Modules\Decks\Services;
 
 use App\Models\User;
 use App\Modules\Collection\Scopes\TenantScope;
+use App\Modules\Decks\Http\DeckPayload;
 use App\Modules\Decks\Models\Deck;
 use App\Modules\Decks\Models\DeckCard;
 use App\Modules\Decks\Rules\DeckSyncMerge;
@@ -94,7 +95,7 @@ final class DeckService
             $server = $this->withCards($own);
             $plan = DeckSyncMerge::plan($server, $sent, CarbonImmutable::now(), fn (): string => $this->newId());
 
-            $max = (int) config('decks.limits.decks');
+            $max = DeckPayload::limit('decks');
             if (DeckSyncMerge::totalAfter($server, $plan) > $max) {
                 throw ValidationException::withMessages(['decks' => "An account holds at most {$max} decks. Delete some first, then add these."]);
             }
@@ -218,7 +219,7 @@ final class DeckService
 
     private function assertRoomForAnother(): void
     {
-        $max = (int) config('decks.limits.decks');
+        $max = DeckPayload::limit('decks');
         if (Deck::query()->count() >= $max) {
             throw ValidationException::withMessages(['deck' => "An account holds at most {$max} decks. Delete one first."]);
         }

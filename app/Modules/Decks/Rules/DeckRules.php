@@ -12,8 +12,8 @@ use stdClass;
  * and a card is an index entry (short keys, see the Standard index).
  *
  * @phpstan-type Entry array{s: string, c: string, q: int}
- * @phpstan-type Card array<string, mixed>
- * @phpstan-type Lookup callable(string, string): (array<string, mixed>|null)
+ * @phpstan-type Card array{n: string, f: string, s: string, c: string, i: string, k: string, m?: string, b?: int, a?: int, r?: int, x?: int, e?: int, p?: string}
+ * @phpstan-type Lookup callable(string, string): (Card|null)
  * @phpstan-type Result array{deck: list<Entry>, blocked?: 'total'|'copies'}
  */
 final class DeckRules
@@ -39,7 +39,7 @@ final class DeckRules
         if (self::totalOf($deck) >= self::MAX_DECK) {
             return ['deck' => $deck, 'blocked' => 'total'];
         }
-        if (empty($card['e']) && self::copiesOf($deck, (string) $card['n'], $lookup) >= self::MAX_COPIES) {
+        if (empty($card['e']) && self::copiesOf($deck, $card['n'], $lookup) >= self::MAX_COPIES) {
             return ['deck' => $deck, 'blocked' => 'copies'];
         }
 
@@ -53,7 +53,7 @@ final class DeckRules
             return $entry;
         }, $deck);
         if (! $found) {
-            $next[] = ['s' => (string) $card['s'], 'c' => (string) $card['c'], 'q' => 1];
+            $next[] = ['s' => $card['s'], 'c' => $card['c'], 'q' => 1];
         }
 
         return ['deck' => $next];

@@ -11,6 +11,7 @@ namespace App\Modules\Decks\Rules;
  *
  * @phpstan-import-type Entry from DeckRules
  * @phpstan-import-type Lookup from DeckRules
+ * @phpstan-import-type Card from DeckRules
  *
  * @phpstan-type Issue array{code: string, severity: string, message: string, names?: list<string>}
  */
@@ -53,7 +54,7 @@ final class DeckValidator
         $byName = [];
         foreach ($known as $x) {
             if (empty($x['card']['e'])) {
-                $byName[(string) $x['card']['n']] = ($byName[(string) $x['card']['n']] ?? 0) + $x['q'];
+                $byName[$x['card']['n']] = ($byName[$x['card']['n']] ?? 0) + $x['q'];
             }
         }
         $over = array_map('strval', array_keys(array_filter($byName, fn (int $n): bool => $n > DeckRules::MAX_COPIES)));
@@ -73,7 +74,7 @@ final class DeckValidator
 
         $prismOver = [];
         foreach ($known as $x) {
-            $name = (string) $x['card']['n'];
+            $name = $x['card']['n'];
             if (! empty($x['card']['x']) && ($byName[$name] ?? 0) > 1 && $x['q'] > 0) {
                 $prismOver[$name] = $name;
             }
@@ -92,8 +93,8 @@ final class DeckValidator
     }
 
     /**
-     * @param  list<array{card: array<string, mixed>, q: int}>  $known
-     * @param  callable(array{card: array<string, mixed>, q: int}): bool  $test
+     * @param  list<array{card: Card, q: int}>  $known
+     * @param  callable(array{card: Card, q: int}): bool  $test
      */
     private static function any(array $known, callable $test): bool
     {
@@ -106,7 +107,7 @@ final class DeckValidator
         return false;
     }
 
-    /** @param list<array{card: array<string, mixed>, q: int}> $known */
+    /** @param list<array{card: Card, q: int}> $known */
     private static function quantityWith(array $known, string $flag): int
     {
         $n = 0;
