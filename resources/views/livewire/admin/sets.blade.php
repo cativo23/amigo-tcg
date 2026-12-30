@@ -29,8 +29,9 @@
             @foreach ($sets as $set)
                 <x-set-card
                     :set="$set"
-                    :owned="$set->owned_card_count"
-                    :total="$set->card_count ?: $set->real_card_count"
+                    :owned="$master[$set->id]['owned'] ?? $set->owned_card_count"
+                    :total="$master[$set->id]['total'] ?? ($set->card_count ?: $set->real_card_count)"
+                    :master="isset($master[$set->id])"
                     :href="route('admin.sets.show', ['setTcgdexId' => $set->tcgdex_id])"
                     :index="$loop->index"
                 />

@@ -48,8 +48,9 @@ final readonly class MasterBinder
      * @param  iterable<int, Card>  $cards  every imported card of the set, in number order, with the
      *                                      collector's `collectionItems` and the deciding `priceSnapshots` loaded
      * @param  int  $setTotal  how many cards the set has
+     * @param  bool  $priced  false for a page that shows counts only: no price row is needed or read
      */
-    public static function of(iterable $cards, int $setTotal): self
+    public static function of(iterable $cards, int $setTotal, bool $priced = true): self
     {
         $resolver = new CardPriceResolver;
         $valuation = new Valuation($resolver);
@@ -76,6 +77,7 @@ final readonly class MasterBinder
                 $placed += count($items);
 
                 $snapshot = match (true) {
+                    ! $priced => null,
                     $single && $isFilled => $valuation->headlineSnapshot($card),
                     default => $resolver->resolveForVariant($card, $variant),
                 };
