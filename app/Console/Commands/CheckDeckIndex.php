@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use App\Modules\Decks\Index\SetRules;
 use App\Modules\Decks\Index\StandardIndex;
 use App\Modules\Decks\Index\TcgdexNotFound;
@@ -39,7 +40,7 @@ final class CheckDeckIndex extends Command
             $source = TcgdexSource::fromConfig();
             $unknown = [];
             foreach ($source->fresh('/sets') as $brief) {
-                $id = (string) $brief['id'];
+                $id = TcgdexPayload::required($brief, 'id');
                 if (in_array($id, $known, true) || isset($rules[$id])) {
                     continue;
                 }
@@ -49,8 +50,8 @@ final class CheckDeckIndex extends Command
                     continue;
                 }
                 // tcgdex also lists Pokémon TCG Pocket (the mobile game); those are not the physical TCG.
-                if (($set['serie']['id'] ?? null) !== 'tcgp') {
-                    $unknown[] = sprintf('%s (%s), released %s', $id, $set['name'] ?? '?', $set['releaseDate'] ?? 'unknown');
+                if (TcgdexPayload::string(TcgdexPayload::map($set, 'serie'), 'id') !== 'tcgp') {
+                    $unknown[] = sprintf('%s (%s), released %s', $id, TcgdexPayload::scalar($set, 'name') ?? '?', TcgdexPayload::scalar($set, 'releaseDate') ?? 'unknown');
                 }
             }
         } catch (RuntimeException|JsonException $e) {

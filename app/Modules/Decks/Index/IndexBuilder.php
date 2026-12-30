@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Decks\Index;
 
+use App\Modules\Catalog\Tcgdex\TcgdexPayload;
 use App\Modules\Decks\Rules\Fold;
 use App\Modules\Decks\Rules\Legality;
 use Closure;
@@ -18,9 +19,9 @@ use RuntimeException;
  *
  * @phpstan-import-type Rules from SetRules
  *
- * @phpstan-type Detail array<string, mixed>
+ * @phpstan-type Detail array<array-key, mixed>
  * @phpstan-type Source array{detail: Detail, setCode: string, setRelease: string|null}
- * @phpstan-type IndexCard array<string, mixed>
+ * @phpstan-type IndexCard array{n: string, f: string, s: string, c: string, i: string, k: string, m?: string, b?: int, a?: int, r?: int, x?: int, e?: int, p?: string}
  */
 final class IndexBuilder
 {
@@ -45,7 +46,7 @@ final class IndexBuilder
             $this->source->forget('/sets');
         }
         $briefs = $this->source->get('/sets');
-        $briefIds = array_values(array_map(fn (array $b): string => (string) $b['id'], $briefs));
+        $briefIds = array_values(array_map(fn (mixed $b): string => TcgdexPayload::required($b, 'id'), $briefs));
 
         if ($refreshSets) {
             foreach ($briefIds as $id) {
@@ -57,7 +58,7 @@ final class IndexBuilder
         foreach ($briefIds as $id) {
             $set = $this->source->get("/sets/{$id}");
             // tcgdex also lists Pokémon TCG Pocket (the mobile game); those are not the physical TCG.
-            if (($set['serie']['id'] ?? null) !== 'tcgp') {
+            if (TcgdexPayload::string(TcgdexPayload::map($set, 'serie'), 'id') !== 'tcgp') {
                 $sets[] = $set;
             }
         }
@@ -71,9 +72,9 @@ final class IndexBuilder
 
         $legalNames = [];
         foreach ($recent as $card) {
-            $mark = $card['detail']['regulationMark'] ?? null;
-            if (is_string($mark) && $mark !== '' && strcmp($mark, 'H') >= 0) {
-                $legalNames[(string) $card['detail']['name']] = true;
+            $mark = TcgdexPayload::string($card['detail'], 'regulationMark');
+            if ($mark !== null && $mark !== '' && strcmp($mark, 'H') >= 0) {
+                $legalNames[TcgdexPayload::required($card['detail'], 'name')] = true;
             }
         }
         $olderSets = array_values(array_filter($sets, fn (array $s): bool => ! $this->isRecent($s)));
@@ -87,7 +88,7 @@ final class IndexBuilder
 
         $missingCode = array_values(array_filter($index, fn (array $c): bool => $c['s'] === ''));
         if ($missingCode !== []) {
-            $names = implode(', ', array_map(fn (array $c): string => (string) $c['n'], array_slice($missingCode, 0, 5)));
+            $names = implode(', ', array_column(array_slice($missingCode, 0, 5), 'n'));
             throw new RuntimeException("Cards without an official set abbreviation: {$names}");
         }
 
@@ -123,7 +124,7 @@ final class IndexBuilder
                     $kept[] = $card;
                 }
             } catch (DomainException) {
-                $id = (string) $card['detail']['set']['id'];
+                $id = TcgdexPayload::required(TcgdexPayload::map($card['detail'], 'set'), 'id');
                 $unknown[$id] = ($unknown[$id] ?? 0) + 1;
             }
         }
@@ -145,10 +146,10 @@ final class IndexBuilder
         $d = $card['detail'];
 
         return [
-            'id' => (string) $d['id'],
-            'name' => (string) $d['name'],
-            'setId' => (string) $d['set']['id'],
-            'mark' => Legality::normalizeMark(isset($d['regulationMark']) ? (string) $d['regulationMark'] : null),
+            'id' => TcgdexPayload::required($d, 'id'),
+            'name' => TcgdexPayload::required($d, 'name'),
+            'setId' => TcgdexPayload::required(TcgdexPayload::map($d, 'set'), 'id'),
+            'mark' => $this->mark($d),
             'text' => $this->cardText($d),
             'basicEnergy' => $this->isBasicEnergy($d) ?: null,
             'setRelease' => $card['setRelease'],
@@ -161,20 +162,20 @@ final class IndexBuilder
      */
     public function toIndexCard(array $d, string $setCode): array
     {
-        $name = (string) $d['name'];
+        $name = TcgdexPayload::required($d, 'name');
         $category = $d['category'] ?? null;
-        $image = $d['image'] ?? null;
+        $image = TcgdexPayload::string($d, 'image');
 
         $card = [
             'n' => $name,
             'f' => Fold::fold($name),
             's' => $setCode,
-            'c' => (string) $d['localId'],
-            'i' => is_string($image) && $image !== '' ? preg_replace('/^'.preg_quote(self::IMAGE_HOST, '/').'/', '', $image, 1) : '',
+            'c' => TcgdexPayload::required($d, 'localId'),
+            'i' => $image === null ? '' : (string) preg_replace('/^'.preg_quote(self::IMAGE_HOST, '/').'/', '', $image, 1),
             'k' => $category === 'Pokemon' ? 'P' : ($category === 'Trainer' ? 'T' : 'E'),
         ];
 
-        $mark = Legality::normalizeMark(isset($d['regulationMark']) ? (string) $d['regulationMark'] : null);
+        $mark = $this->mark($d);
         if ($mark !== null) {
             $card['m'] = $mark;
         }
@@ -203,6 +204,14 @@ final class IndexBuilder
     }
 
     /** @param Detail $d */
+    private function mark(array $d): ?string
+    {
+        $mark = TcgdexPayload::scalar($d, 'regulationMark');
+
+        return Legality::normalizeMark($mark === null ? null : (string) $mark);
+    }
+
+    /** @param Detail $d */
     private function isBasicEnergy(array $d): bool
     {
         return ($d['category'] ?? null) === 'Energy' && ($d['energyType'] ?? null) === 'Normal';
@@ -219,39 +228,38 @@ final class IndexBuilder
             return '';
         }
 
-        $parts = [$d['effect'] ?? null];
-        foreach ($d['abilities'] ?? [] as $ability) {
-            array_push($parts, $ability['name'] ?? null, $ability['effect'] ?? null);
+        $parts = [TcgdexPayload::scalar($d, 'effect')];
+        foreach (TcgdexPayload::map($d, 'abilities') as $ability) {
+            array_push($parts, TcgdexPayload::scalar($ability, 'name'), TcgdexPayload::scalar($ability, 'effect'));
         }
-        foreach ($d['attacks'] ?? [] as $attack) {
-            $damage = $attack['damage'] ?? null;
-            array_push($parts, $attack['name'] ?? null, $damage === null ? null : (string) $damage, $attack['effect'] ?? null);
+        foreach (TcgdexPayload::map($d, 'attacks') as $attack) {
+            array_push($parts, TcgdexPayload::scalar($attack, 'name'), TcgdexPayload::scalar($attack, 'damage'), TcgdexPayload::scalar($attack, 'effect'));
         }
 
-        $kept = array_filter($parts, fn ($p): bool => $p !== null && $p !== '');
+        $kept = array_filter($parts, fn (int|float|string|bool|null $p): bool => $p !== null && $p !== '');
 
-        return Fold::fold(implode(' ', array_map('strval', $kept)));
+        return Fold::fold(implode(' ', array_map(strval(...), $kept)));
     }
 
-    /** @param array<string, mixed> $set */
+    /** @param array<array-key, mixed> $set */
     private function isRecent(array $set): bool
     {
-        $release = $set['releaseDate'] ?? null;
+        $release = TcgdexPayload::string($set, 'releaseDate');
 
-        return is_string($release) && $release !== '' && strcmp($release, self::FULL_FETCH_FROM) >= 0;
+        return $release !== null && $release !== '' && strcmp($release, self::FULL_FETCH_FROM) >= 0;
     }
 
     /**
-     * @param  array<string, mixed>  $set
+     * @param  array<array-key, mixed>  $set
      * @param  array<string, true>|null  $only  card names to keep, or null for every card
      * @return list<Source>
      */
     private function fetchSet(array $set, ?array $only): array
     {
         $wanted = [];
-        foreach ($set['cards'] ?? [] as $card) {
-            if ($only === null || isset($only[(string) $card['name']])) {
-                $wanted[] = (string) $card['id'];
+        foreach (TcgdexPayload::map($set, 'cards') as $card) {
+            if ($only === null || isset($only[TcgdexPayload::required($card, 'name')])) {
+                $wanted[] = TcgdexPayload::required($card, 'id');
             }
         }
 
@@ -267,10 +275,10 @@ final class IndexBuilder
 
         $this->source->prefetch(array_map(fn (string $id): string => "/cards/{$id}", $ids));
 
-        $official = $set['abbreviation']['official'] ?? null;
-        $online = $set['tcgOnline'] ?? null;
+        $official = TcgdexPayload::scalar(TcgdexPayload::map($set, 'abbreviation'), 'official');
+        $online = TcgdexPayload::scalar($set, 'tcgOnline');
         $setCode = (string) (($official !== null && $official !== '') ? $official : ($online ?? ''));
-        $release = isset($set['releaseDate']) && is_string($set['releaseDate']) ? $set['releaseDate'] : null;
+        $release = TcgdexPayload::string($set, 'releaseDate');
 
         $out = [];
         foreach ($ids as $id) {
@@ -299,7 +307,7 @@ final class IndexBuilder
                 $detail[$key] = $d[$key];
             }
         }
-        $detail['set'] = ['id' => $d['set']['id']];
+        $detail['set'] = ['id' => TcgdexPayload::required(TcgdexPayload::map($d, 'set'), 'id')];
 
         return $detail;
     }
