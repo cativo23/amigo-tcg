@@ -91,7 +91,7 @@ final class ReportPhoto extends Component
         $limitKey = 'photo-report:ip:'.$ip;
 
         // Counted before compared, which the cache store does atomically.
-        if (RateLimiter::hit($limitKey, 3600) > (int) config('amigotcg.moderation.reports_per_ip_hour')) {
+        if (RateLimiter::hit($limitKey, 3600) > config()->integer('amigotcg.moderation.reports_per_ip_hour')) {
             // A refused report was not received, so it may be sent again later.
             Cache::forget($seenKey);
             $minutes = max(1, (int) ceil(RateLimiter::availableIn($limitKey) / 60));

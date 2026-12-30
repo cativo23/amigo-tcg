@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('tcgdex-imports', fn () => Limit::perSecond(1));
 
         // The account deck endpoints, per signed-in user.
-        RateLimiter::for('deck-sync', fn (Request $request) => Limit::perMinute((int) config('decks.limits.per_minute'))
+        RateLimiter::for('deck-sync', fn (Request $request) => Limit::perMinute(config()->integer('decks.limits.per_minute'))
             ->by((string) ($request->user()->id ?? $request->ip())));
 
         if ($this->app->isProduction()) {
@@ -77,7 +77,7 @@ class AppServiceProvider extends ServiceProvider
             // spoofed request Host header — closes the host-header
             // injection half of the trustProxies finding independent of
             // whatever else shares the Traefik network.
-            URL::forceRootUrl(config('app.url'));
+            URL::forceRootUrl(config()->string('app.url'));
             URL::forceScheme('https');
         }
 
@@ -91,11 +91,11 @@ class AppServiceProvider extends ServiceProvider
             ], false));
             $data = [
                 'url' => $url,
-                'minutes' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire') ?? 60,
+                'minutes' => config()->integer('auth.passwords.'.config()->string('auth.defaults.passwords').'.expire', 60),
             ];
 
             return (new MailMessage)
-                ->subject('Reset your '.config('brand.name').' password')
+                ->subject('Reset your '.config()->string('brand.name').' password')
                 ->view(['mail.reset-password', 'mail.reset-password-text'], $data);
         });
 
@@ -103,10 +103,10 @@ class AppServiceProvider extends ServiceProvider
         // signed one Laravel builds by default.
         VerifyEmail::toMailUsing(function (object $notifiable, string $url): MailMessage {
             return (new MailMessage)
-                ->subject('Confirm your '.config('brand.name').' email address')
+                ->subject('Confirm your '.config()->string('brand.name').' email address')
                 ->view(['mail.verify-email', 'mail.verify-email-text'], [
                     'url' => $url,
-                    'minutes' => (int) config('auth.verification.expire', 60),
+                    'minutes' => config()->integer('auth.verification.expire', 60),
                 ]);
         });
 

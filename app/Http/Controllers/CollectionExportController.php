@@ -14,7 +14,7 @@ final class CollectionExportController extends Controller
     public function __invoke(CollectionCsvExporter $exporter): StreamedResponse
     {
         $owner = auth()->user()->username ?? 'collection';
-        $filename = Str::slug(config('brand.name')).'-'.$owner.'-'.now()->toDateString().'.csv';
+        $filename = Str::slug(config()->string('brand.name')).'-'.$owner.'-'.now()->toDateString().'.csv';
 
         return response()->streamDownload(function () use ($exporter) {
             $out = fopen('php://output', 'w');

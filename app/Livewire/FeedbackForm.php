@@ -77,7 +77,7 @@ final class FeedbackForm extends Component
     private function samesitePath(string $url): ?string
     {
         $parts = parse_url($url);
-        $appHost = parse_url(config('app.url'), PHP_URL_HOST);
+        $appHost = parse_url(config()->string('app.url'), PHP_URL_HOST);
 
         if ($parts === false || ($parts['host'] ?? null) !== $appHost) {
             return null;

@@ -26,9 +26,9 @@ final class VerificationResendLimiter
     public function consume(User $user, string $ip, string $errorKey = 'resend'): void
     {
         $limits = [
-            'verify-resend:minute:'.$user->id => [(int) config('amigotcg.verification.resend_per_minute'), 60],
-            'verify-resend:hour:'.$user->id => [(int) config('amigotcg.verification.resend_per_hour'), 3600],
-            'verify-resend:ip:'.$ip => [(int) config('amigotcg.verification.resend_per_ip_hour'), 3600],
+            'verify-resend:minute:'.$user->id => [config()->integer('amigotcg.verification.resend_per_minute'), 60],
+            'verify-resend:hour:'.$user->id => [config()->integer('amigotcg.verification.resend_per_hour'), 3600],
+            'verify-resend:ip:'.$ip => [config()->integer('amigotcg.verification.resend_per_ip_hour'), 3600],
         ];
 
         $waitSeconds = 0;

@@ -116,7 +116,7 @@ final class PhotoReports extends Component
         $open = PhotoReport::query()->open()->oldest()->orderBy('id')->get();
         $decided = PhotoReport::query()
             ->whereNotNull('resolved_at')
-            ->where('resolved_at', '>=', now()->subDays((int) config('amigotcg.moderation.keep_days')))
+            ->where('resolved_at', '>=', now()->subDays(config()->integer('amigotcg.moderation.keep_days')))
             ->latest('resolved_at')
             ->orderBy('id')
             ->get();

@@ -26,6 +26,6 @@ final class PhotoUpload
 
     private static function maxSide(): int
     {
-        return (int) config('amigotcg.photos.max_side_px');
+        return config()->integer('amigotcg.photos.max_side_px');
     }
 }

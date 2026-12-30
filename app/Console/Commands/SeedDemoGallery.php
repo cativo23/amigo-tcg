@@ -72,7 +72,7 @@ final class SeedDemoGallery extends Command
 
         $failed = [];
 
-        foreach (config('amigotcg.demo.cards', []) as $tcgdexId) {
+        foreach (array_filter(config()->array('amigotcg.demo.cards', []), is_string(...)) as $tcgdexId) {
             try {
                 $card = Card::where('tcgdex_id', $tcgdexId)->first() ?? $sync->syncCard($tcgdexId);
             } catch (Throwable $e) {
@@ -91,7 +91,7 @@ final class SeedDemoGallery extends Command
             );
         }
 
-        foreach (config('amigotcg.demo.wants', []) as $tcgdexId) {
+        foreach (array_filter(config()->array('amigotcg.demo.wants', []), is_string(...)) as $tcgdexId) {
             try {
                 $card = Card::where('tcgdex_id', $tcgdexId)->first() ?? $sync->syncCard($tcgdexId);
             } catch (Throwable $e) {

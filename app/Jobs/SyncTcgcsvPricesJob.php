@@ -280,17 +280,17 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
 
         Log::channel('tcgcsv')->info('tcgcsv sync', $summary);
         if ($summary['link_conflicts_cross_card'] > 0) {
-            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv refused {$summary['link_conflicts_cross_card']} link(s) on a product another print holds — check them: ".implode(', ', $summary['link_conflicts_cross_card_prints']));
+            app(DiscordAlerter::class)->send('⚠️ '.config()->string('brand.name').": tcgcsv refused {$summary['link_conflicts_cross_card']} link(s) on a product another print holds — check them: ".implode(', ', $summary['link_conflicts_cross_card_prints']));
         }
         if ($summary['identity_disagreements'] > 0) {
-            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgdex names another product for {$summary['identity_disagreements']} identity link(s), which were kept — check them: ".implode(', ', $summary['identity_disagreements_prints']));
+            app(DiscordAlerter::class)->send('⚠️ '.config()->string('brand.name').": tcgdex names another product for {$summary['identity_disagreements']} identity link(s), which were kept — check them: ".implode(', ', $summary['identity_disagreements_prints']));
         }
         $this->alertIdentity($summary['identity'] ?? null);
         if ($implausibleCount > 0) {
-            app(DiscordAlerter::class)->send('⚠️ '.config('brand.name').": tcgcsv held back {$implausibleCount} implausible TCGplayer price(s) — check their links: ".implode(', ', $summary['gaps_implausible']));
+            app(DiscordAlerter::class)->send('⚠️ '.config()->string('brand.name').": tcgcsv held back {$implausibleCount} implausible TCGplayer price(s) — check their links: ".implode(', ', $summary['gaps_implausible']));
         }
         if ($acceptedAfterHold !== []) {
-            app(DiscordAlerter::class)->send('ℹ️ '.config('brand.name').': tcgcsv wrote '.count($acceptedAfterHold).' TCGplayer price(s) after a hold expired — check their links if nobody did: '.implode(', ', $summary['gaps_accepted_after_hold']));
+            app(DiscordAlerter::class)->send('ℹ️ '.config()->string('brand.name').': tcgcsv wrote '.count($acceptedAfterHold).' TCGplayer price(s) after a hold expired — check their links if nobody did: '.implode(', ', $summary['gaps_accepted_after_hold']));
         }
         // Kept for reviewing tcgcsv against tcgdex even after logs rotate.
         $day = 'tcgcsv:shadow:'.now()->toDateString();
@@ -412,7 +412,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
 
         // Ten to a message keeps each within Discord's length limit.
         foreach (array_chunk($lines, 10) as $chunk) {
-            app(DiscordAlerter::class)->send('ℹ️ '.config('brand.name').": tcgcsv linked by identity — check them:\n".implode("\n", $chunk));
+            app(DiscordAlerter::class)->send('ℹ️ '.config()->string('brand.name').": tcgcsv linked by identity — check them:\n".implode("\n", $chunk));
         }
     }
 
@@ -428,7 +428,7 @@ final class SyncTcgcsvPricesJob implements ShouldQueue
             return;
         }
 
-        $brand = config('brand.name');
+        $brand = config()->string('brand.name');
         if ($summary['different'] > 0) {
             app(DiscordAlerter::class)->send("⚠️ {$brand}: the identity matcher finds another product for {$summary['different']} linked print(s): ".implode(', ', $summary['different_prints']));
         }

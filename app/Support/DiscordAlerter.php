@@ -28,7 +28,7 @@ final class DiscordAlerter
     {
         $webhookUrl = config('services.discord.alert_webhook_url');
 
-        if (blank($webhookUrl)) {
+        if (! is_string($webhookUrl) || blank($webhookUrl)) {
             return;
         }
 

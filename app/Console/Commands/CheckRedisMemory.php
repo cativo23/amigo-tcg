@@ -40,7 +40,7 @@ final class CheckRedisMemory extends Command
     public function handle(RedisMemory $redis, DiscordAlerter $alerter): int
     {
         $stats = $redis->stats();
-        $brand = config('brand.name');
+        $brand = config()->string('brand.name');
         $usedMb = round($stats['used'] / 1048576, 1);
         $maxMb = round($stats['max'] / 1048576, 1);
 
@@ -72,7 +72,7 @@ final class CheckRedisMemory extends Command
 
         $since = $evicted - (int) $last;
         if ($since > self::MAX_EVICTIONS_BETWEEN_CHECKS) {
-            $alerter->send('⚠️ '.config('brand.name').": Redis evicted {$since} keys since the last check, more than idle guest sessions explain. Locks, the price version or fallback prices may be going ({$usedMb} of {$maxMb} MB used).");
+            $alerter->send('⚠️ '.config()->string('brand.name').": Redis evicted {$since} keys since the last check, more than idle guest sessions explain. Locks, the price version or fallback prices may be going ({$usedMb} of {$maxMb} MB used).");
         }
     }
 
@@ -93,7 +93,7 @@ final class CheckRedisMemory extends Command
         $present = $redis->countCacheKeys('tcgcsv:fallback:*');
         if ($present < $kept) {
             $missing = $kept - $present;
-            $alerter->send('⚠️ '.config('brand.name').": {$missing} of {$kept} tcgcsv fallback prices are missing from Redis, evicted before tonight's tcgdex sync reads them. That sync may date a frozen price as today's.");
+            $alerter->send('⚠️ '.config()->string('brand.name').": {$missing} of {$kept} tcgcsv fallback prices are missing from Redis, evicted before tonight's tcgdex sync reads them. That sync may date a frozen price as today's.");
         }
     }
 }
