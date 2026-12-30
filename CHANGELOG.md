@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Master set mode. On your own page for a set, "Master set" counts each card
+  in all its versions: normal, holo, reverse and every pattern reverse packs
+  give. Visitors see the set the same way, with the cost of the missing
+  versions, and both set lists use the same figures. Pattern reverses show
+  their own picture. Needs a migration.
+
+### Changed
+
+- The percentage on your own set pages stays at 99% while anything is missing.
+
 ## [2.8.0] - 2026-12-30
 
 ### Added

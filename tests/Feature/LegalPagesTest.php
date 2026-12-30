@@ -209,3 +209,9 @@ test('the privacy policy names the wishlist and who sees it', function () {
         ->assertSee('Your wishlist is private unless you publish it')
         ->assertSee('Target prices are never shown to anyone else.');
 });
+
+test('the privacy policy names the master set choice and who sees it', function () {
+    $this->get('/privacy')->assertSee('which sets you count as master sets')
+        ->assertSee('Your public set pages show it.')
+        ->assertSee('pattern reverses in a master set');
+});

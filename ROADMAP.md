@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 12 | Master set mode, the build (F5) | L | med | heavy | Minor | F |
 | 13 | Sales and trades log (H5) | L | low | heavy | Minor | F |
 | 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor | F |
 | 15 | Page-view counters (H7) | L | low | heavy | Minor | F |
@@ -140,14 +139,6 @@ The code is in; production runs it in `log`. Check those two runs against
 nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
-
-## Session 12 — Master set mode, the build (F5)
-
-`L · med` · spec `specs/017-master-set/` (local, like the others). The
-collector marks a set; it then counts one pocket per print (stamped prints,
-promos and non-pack special holos stay out), and the pockets, strip, % and
-missing total follow it. Needs a migration. Price reads are the hot path: time
-it against production-sized history. 🚀 **Minor**.
 
 ## Session 13 — Sales and trades log (H5)
 
