@@ -412,3 +412,32 @@ test('a product id that is not a single value is not an id', function () {
 test('a card type is read only from a list of types', function (mixed $types) {
     expect(PokemonType::of(['types' => $types]))->toBeNull();
 })->with(['text' => ['Fire'], 'a nested list' => [[['Fire']]], 'a number' => [[5]], 'none' => [[]]]);
+
+/**
+ * A Hyper rare as tcgdex files Pecharunt ex (sv06.5-095): a plain holo entry
+ * with the card's TCGplayer product, and a gold one with a Cardmarket id only.
+ *
+ * @return array<string, mixed>
+ */
+function doubledGoldRaw(string $rarity = 'Hyper rare', array $goldThirdParty = ['cardmarket' => 780990]): array
+{
+    return [
+        'rarity' => $rarity,
+        'pricing' => ['tcgplayer' => ['holofoil' => ['productId' => 560406]]],
+        'variants_detailed' => [
+            ['type' => 'holo', 'size' => 'standard', 'thirdParty' => ['tcgplayer' => 560406]],
+            ['type' => 'holo', 'size' => 'standard', 'foil' => 'gold', 'thirdParty' => $goldThirdParty],
+        ],
+    ];
+}
+
+test('the gold entry of a Hyper rare is the card itself, not a second print', function () {
+    expect(CardVariants::available(['holo' => true], doubledGoldRaw()))->toBe(['holofoil']);
+});
+
+test('a gold entry stays its own print outside Hyper rares or with its own TCGplayer product', function (array $raw) {
+    expect(CardVariants::available(['holo' => true], $raw))->toBe(['holofoil', 'holofoil:gold']);
+})->with([
+    'another rarity' => [doubledGoldRaw('Secret Rare')],
+    'its own product' => [doubledGoldRaw(goldThirdParty: ['tcgplayer' => 999999])],
+]);
