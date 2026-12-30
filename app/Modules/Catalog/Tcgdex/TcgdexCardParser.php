@@ -28,12 +28,17 @@ final class TcgdexCardParser
             ?? throw MalformedCatalogResponseException::forCard($requestedId, "missing or non-string \"{$name}\".");
 
         $image = TcgdexPayload::string($json, 'image');
+        $setId = $required(TcgdexPayload::map($json, 'set'), 'id', 'set.id');
+        $id = $required($json, 'id', 'id');
+
+        // A body carrying those fields is a JSON object, so its keys are names.
+        /** @var array<string, mixed> $json */
 
         return new CardDetailData(
-            tcgdexId: $required($json, 'id', 'id'),
+            tcgdexId: $id,
             name: $required($json, 'name', 'name'),
             localId: $required($json, 'localId', 'localId'), // never cast to int — zero-padding must survive
-            setTcgdexId: $required(TcgdexPayload::map($json, 'set'), 'id', 'set.id'),
+            setTcgdexId: $setId,
             rarity: TcgdexPayload::string($json, 'rarity'),
             variants: TcgdexPayload::map($json, 'variants'),
             officialImageUrl: $image === null ? null : "{$image}/high.webp",
