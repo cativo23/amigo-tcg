@@ -78,3 +78,23 @@ test('inferred prints are pockets while the set is unconfirmed', function () {
 
     expect(MasterPockets::keys([], $raw, ['normal', 'reverse-holofoil']))->toBe(['normal', 'reverse-holofoil']);
 });
+
+test('a base print that exists only as a stamped or non-pack foil adds no pocket', function (array $entry) {
+    $keys = MasterPockets::keys(['normal' => true, 'holo' => true, 'reverse' => true], pocketRaw([
+        ['type' => 'normal'], ['type' => 'reverse'], ['type' => 'holo', ...$entry],
+    ]));
+
+    expect($keys)->toBe(['normal', 'reverse-holofoil']);
+})->with([
+    'lone cosmos' => [['foil' => 'cosmos']],
+    'lone tinsel' => [['foil' => 'tinsel']],
+    'lone stamped' => [['stamp' => ['pre-release']]],
+]);
+
+test('a gold or rainbow holo comes out of packs and keeps its pocket', function (string $foil) {
+    $keys = MasterPockets::keys(['normal' => true, 'holo' => true], pocketRaw([
+        ['type' => 'normal'], ['type' => 'holo', 'foil' => $foil],
+    ]));
+
+    expect($keys)->toBe(['normal', 'holofoil']);
+})->with(['gold', 'rainbow']);

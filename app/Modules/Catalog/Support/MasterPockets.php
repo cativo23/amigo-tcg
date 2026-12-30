@@ -20,6 +20,9 @@ final class MasterPockets
         'friendball', 'quickball', 'duskball', 'energy', 'team-rocket',
     ];
 
+    /** Special foils that are still the card's ordinary pull from a pack. */
+    private const PACK_FOILS = ['gold', 'rainbow'];
+
     /**
      * The card's pack-pulled print keys; arguments as CardVariants::available().
      *
@@ -32,10 +35,44 @@ final class MasterPockets
     {
         $patterns = array_map(fn (string $foil): string => "reverse-holofoil:{$foil}", self::PATTERN_FOILS);
 
-        return array_values(array_filter(
+        $keys = array_values(array_filter(
             CardVariants::available($tcgdexVariants, $raw, $inferred),
             fn (string $key): bool => ! CardVariants::isSpecial($key) || in_array($key, $patterns, true),
         ));
+
+        // A one-pocket card is filled by any copy and priced as it is, so
+        // there is nothing to leave out of it.
+        if (count($keys) < 2) {
+            return $keys;
+        }
+
+        return array_values(array_filter(
+            $keys,
+            fn (string $key): bool => CardVariants::isSpecial($key) || self::comesFromPacks($key, $raw),
+        ));
+    }
+
+    /**
+     * Whether a base print can be pulled: CardVariants also reports one for a
+     * type the catalogue lists only as a stamped or special-foil entry. A type
+     * with no entry at all is taken at the catalogue's word.
+     *
+     * @param  array<array-key, mixed>  $raw
+     */
+    private static function comesFromPacks(string $key, array $raw): bool
+    {
+        $entries = array_filter(
+            is_array($raw['variants_detailed'] ?? null) ? $raw['variants_detailed'] : [],
+            fn (mixed $e): bool => is_array($e)
+                && ($e['size'] ?? 'standard') === 'standard'
+                && is_string($e['type'] ?? null)
+                && CardVariants::baseKey($e['type']) === $key,
+        );
+
+        return $entries === [] || array_any(
+            $entries,
+            fn (array $e): bool => empty($e['stamp']) && (empty($e['foil']) || in_array($e['foil'], self::PACK_FOILS, true)),
+        );
     }
 
     /**
