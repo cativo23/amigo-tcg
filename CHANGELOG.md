@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-30
+
 ### Added
 
 - A Stats page for the platform owner (`/staff/stats`): members, verified
