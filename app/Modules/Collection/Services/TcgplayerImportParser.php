@@ -35,7 +35,7 @@ final class TcgplayerImportParser
 
     public function parse(string $text): ParsedImport
     {
-        $setMap = config('amigotcg.tcgplayer_set_map', []);
+        $setMap = config()->array('amigotcg.tcgplayer_set_map', []);
 
         /** @var array<string, array{qty: int, rawLine: string}> $candidates keyed by "{tcgdexSetId}-{localId}" */
         $candidates = [];
@@ -60,7 +60,7 @@ final class TcgplayerImportParser
             $localRaw = explode('/', $m['local'])[0];
 
             $tcgdexSetId = $setMap[$setCode] ?? null;
-            if ($tcgdexSetId === null) {
+            if (! is_string($tcgdexSetId)) {
                 $unmatched[] = new UnmatchedImportLine(rawLine: $rawLine, reason: 'unknown_set');
 
                 continue;

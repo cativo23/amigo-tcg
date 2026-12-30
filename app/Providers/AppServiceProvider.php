@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Support\Captcha\CaptchaVerifier;
 use App\Support\Captcha\PassThroughCaptchaVerifier;
 use App\Support\Captcha\TurnstileVerifier;
+use App\Support\Cast;
 use App\Support\PhpRedisMemory;
 use App\Support\RedisMemory;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -83,7 +84,7 @@ class AppServiceProvider extends ServiceProvider
 
         // The reset email in the app's own branded layout. The link is the
         // one Laravel builds by default, so the reset flow is unchanged.
-        ResetPassword::toMailUsing(function (object $notifiable, string $token): MailMessage {
+        ResetPassword::toMailUsing(function (mixed $notifiable, string $token): MailMessage {
             /** @var CanResetPassword $notifiable */
             $url = url(route('password.reset', [
                 'token' => $token,
@@ -91,7 +92,7 @@ class AppServiceProvider extends ServiceProvider
             ], false));
             $data = [
                 'url' => $url,
-                'minutes' => config()->integer('auth.passwords.'.config()->string('auth.defaults.passwords').'.expire', 60),
+                'minutes' => Cast::int(config('auth.passwords.'.config()->string('auth.defaults.passwords').'.expire'), 60),
             ];
 
             return (new MailMessage)
@@ -101,12 +102,12 @@ class AppServiceProvider extends ServiceProvider
 
         // The verification email in the same branded layout. The link is the
         // signed one Laravel builds by default.
-        VerifyEmail::toMailUsing(function (object $notifiable, string $url): MailMessage {
+        VerifyEmail::toMailUsing(function (mixed $notifiable, string $url): MailMessage {
             return (new MailMessage)
                 ->subject('Confirm your '.config()->string('brand.name').' email address')
                 ->view(['mail.verify-email', 'mail.verify-email-text'], [
                     'url' => $url,
-                    'minutes' => config()->integer('auth.verification.expire', 60),
+                    'minutes' => Cast::int(config('auth.verification.expire'), 60),
                 ]);
         });
 

@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Catalog\Tcgcsv\TcgcsvClient;
+use App\Support\Cast;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -30,7 +31,7 @@ final class ProposeTcgplayerGroups extends Command
         $groups = collect($client->groups());
 
         if ($this->option('set') !== null) {
-            return $this->storeExplicit($groups->pluck('groupId')->values()->all());
+            return $this->storeExplicit(array_values($groups->map(fn (mixed $group): int => Cast::int(data_get($group, 'groupId')))->all()));
         }
 
         $rows = [];

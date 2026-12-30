@@ -117,7 +117,7 @@ final class WishlistService
      */
     public function stillWanted(int $userId, EloquentCollection $wants): EloquentCollection
     {
-        $owned = $this->ownedPrints($userId, $wants->pluck('card_id')->all());
+        $owned = $this->ownedPrints($userId, $wants->map(fn (WishlistItem $want): int => $want->card_id)->all());
 
         return $wants->reject(fn (WishlistItem $want): bool => self::isOwned($owned, $want->card_id, $want->variant))->values();
     }

@@ -8,6 +8,7 @@ use App\Jobs\SyncTcgcsvPricesJob;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\CardTcgplayerLink;
+use App\Support\Cast;
 use App\Support\DiscordAlerter;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -66,7 +67,7 @@ final class CheckPricingFreshness extends Command
         // default (negative when $newest is in the past) — absolute:
         // true is required to get "how many hours old", not "how many
         // hours until".
-        $hoursSinceNewest = (int) floor(now()->diffInHours($newest, absolute: true));
+        $hoursSinceNewest = (int) floor(now()->diffInHours(Cast::string($newest), absolute: true));
 
         $total = Card::query()->count();
         $recent = Card::query()->where('synced_at', '>=', now()->subHours(self::STALE_AFTER_HOURS))->count();

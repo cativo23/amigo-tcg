@@ -13,6 +13,7 @@ use App\Modules\Catalog\Support\PrintedStrip;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
+use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection as SupportCollection;
@@ -83,20 +84,20 @@ final class Sets extends Component
         // What tcgdex reports for the set, else what the catalogue holds. The
         // strip and the printed "x / y" both read this one figure.
         $totals = $sets->mapWithKeys(fn (Set $set) => [
-            $set->id => (int) ($set->card_count ?: $set->getAttribute('real_card_count')),
+            $set->id => Cast::int($set->card_count ?: $set->getAttribute('real_card_count')),
         ]);
 
         // The query's order is newest first (name among equals); the other sorts keep it as the tie-break
         // because sortBy is stable.
         $sets = match ($sort) {
             'value' => $sets->sortByDesc(fn (Set $set) => $setValues[$set->id]),
-            'completion' => $sets->sortByDesc(fn (Set $set) => Completion::percent((int) $set->getAttribute('owned_card_count'), $totals->get($set->id, 0))),
+            'completion' => $sets->sortByDesc(fn (Set $set) => Completion::percent(Cast::int($set->getAttribute('owned_card_count')), $totals->get($set->id, 0))),
             default => $sets,
         };
         $sets = $sets->values();
 
         // Shares are arithmetic on the totals above: no price row is read for them.
-        $collectionValue = (int) $setValues->sum();
+        $collectionValue = Cast::int($setValues->sum());
         $shares = $collectionValue > 0
             ? $sets->mapWithKeys(function (Set $set) use ($setValues, $collectionValue) {
                 $minor = $setValues[$set->id];
@@ -177,19 +178,19 @@ final class Sets extends Component
      */
     private function importedCards(Set $set): array
     {
-        $ownedNumbers = array_flip(array_map('strval', $this->numbers($set, 'owned_numbers')));
+        $ownedNumbers = array_flip($this->numbers($set, 'owned_numbers'));
 
         return array_map(
             fn (string $number) => ['number' => $number, 'owned' => isset($ownedNumbers[$number])],
-            array_map('strval', $this->numbers($set, 'imported_numbers')),
+            $this->numbers($set, 'imported_numbers'),
         );
     }
 
-    /** @return list<mixed> */
+    /** @return list<string> */
     private function numbers(Set $set, string $attribute): array
     {
-        $numbers = json_decode((string) $set->getAttribute($attribute), true);
+        $numbers = json_decode(Cast::string($set->getAttribute($attribute)), true);
 
-        return is_array($numbers) ? array_values($numbers) : [];
+        return is_array($numbers) ? array_values(array_map(fn (mixed $number): string => Cast::string($number), $numbers)) : [];
     }
 }

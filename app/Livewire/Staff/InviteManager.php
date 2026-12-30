@@ -7,6 +7,7 @@ namespace App\Livewire\Staff;
 use App\Mail\InviteSent;
 use App\Models\User;
 use App\Modules\Invites\Models\Invite;
+use App\Support\Cast;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
@@ -97,7 +98,7 @@ final class InviteManager extends Component
                 function (string $attribute, mixed $value, callable $fail) {
                     if (User::whereRaw('LOWER(email) = ?', [$value])->exists()) {
                         $fail('An account with this email already exists.');
-                    } elseif (Invite::forEmail($value)->usable()->exists()) {
+                    } elseif (Invite::forEmail(Cast::string($value))->usable()->exists()) {
                         $fail('This email already has a pending invite.');
                     }
                 },
@@ -247,30 +248,36 @@ final class InviteManager extends Component
             ],
         ];
 
+        $lock = Cache::lock(self::LIMITS_LOCK, 10);
+
         try {
-            return Cache::lock(self::LIMITS_LOCK, 10)->block(self::LIMITS_LOCK_WAIT_SECONDS, function () use ($limits): string|array {
-                $windows = [];
-
-                foreach ($limits as $key => [$max, $decay, $refusal]) {
-                    $window = $this->currentWindow($key)
-                        ?? $this->legacyWindow($key, $decay)
-                        ?? ['hits' => 0, 'expires' => now()->getTimestamp() + $decay];
-
-                    if ($window['hits'] >= $max) {
-                        return $refusal;
-                    }
-
-                    $windows[$key] = $window;
-                }
-
-                foreach ($windows as $key => $window) {
-                    $this->storeWindow($key, $window['hits'] + 1, $window['expires']);
-                }
-
-                return array_map(fn (array $window): int => $window['expires'], $windows);
-            });
+            $lock->block(self::LIMITS_LOCK_WAIT_SECONDS);
         } catch (LockTimeoutException) {
             return 'Another invite email is being sent right now. Try again in a moment.';
+        }
+
+        try {
+            $windows = [];
+
+            foreach ($limits as $key => [$max, $decay, $refusal]) {
+                $window = $this->currentWindow($key)
+                    ?? $this->legacyWindow($key, $decay)
+                    ?? ['hits' => 0, 'expires' => now()->getTimestamp() + $decay];
+
+                if ($window['hits'] >= $max) {
+                    return $refusal;
+                }
+
+                $windows[$key] = $window;
+            }
+
+            foreach ($windows as $key => $window) {
+                $this->storeWindow($key, $window['hits'] + 1, $window['expires']);
+            }
+
+            return array_map(fn (array $window): int => $window['expires'], $windows);
+        } finally {
+            $lock->release();
         }
     }
 

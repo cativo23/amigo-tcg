@@ -46,6 +46,7 @@ final class PublicCollection
 
     public static function for(User $user): self
     {
+        /** @var SupportCollection<int, int> $ids collections.id is an integer column */
         $ids = Collection::withoutGlobalScope(TenantScope::class)
             ->where('user_id', $user->id)
             ->where('is_public', true)

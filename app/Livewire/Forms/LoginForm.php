@@ -111,10 +111,11 @@ class LoginForm extends Form
         // deterministic against any row created before that validation
         // existed, rather than resolving to an arbitrary one of two
         // case-variant matches.
-        $identifier = User::whereRaw('LOWER(email) = ?', [$lowered])
+        $email = User::whereRaw('LOWER(email) = ?', [$lowered])
             ->orWhereRaw('LOWER(username) = ?', [$lowered])
             ->orderBy('id')
-            ->value('email') ?? $this->email;
+            ->value('email');
+        $identifier = is_string($email) ? $email : $this->email;
 
         return Str::transliterate(Str::lower($identifier).'|'.request()->ip());
     }

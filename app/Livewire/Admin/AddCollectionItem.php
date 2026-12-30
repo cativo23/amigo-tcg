@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Throwable;
 
@@ -218,7 +219,9 @@ final class AddCollectionItem extends Component
 
     public function mount(): void
     {
-        $this->availableSets = Set::orderBy('name')->pluck('name', 'tcgdex_id')->all();
+        /** @var array<string, string> $sets sets.tcgdex_id and sets.name are non-null string columns */
+        $sets = Set::orderBy('name')->pluck('name', 'tcgdex_id')->all();
+        $this->availableSets = $sets;
         $this->rows = [$this->blankRow()];
     }
 
@@ -288,10 +291,13 @@ final class AddCollectionItem extends Component
      */
     private function setNamesFor(array $cards): array
     {
-        return Set::whereIn(
+        /** @var array<string, string> $names sets.tcgdex_id and sets.name are non-null string columns */
+        $names = Set::whereIn(
             'tcgdex_id',
             array_unique(array_map(fn (CardSummaryData $r) => $r->setTcgdexId, $cards)),
         )->pluck('name', 'tcgdex_id')->all();
+
+        return $names;
     }
 
     public function updatedSetFilter(): void
@@ -329,7 +335,7 @@ final class AddCollectionItem extends Component
             $this->availableVariants = CardVariants::available($card->variants, $card->raw, $this->inferredVariantsFor($card, $sync));
 
             if ($this->availableVariants === []) {
-                $prices = collect($card->prices->items())->pluck('variant');
+                $prices = collect($card->prices->items())->map(fn (PriceEntryData $price): string => $price->variant);
                 $this->availableVariants = array_values(array_intersect(self::KNOWN_VARIANTS, $prices->unique()->all()));
             }
 
@@ -435,7 +441,7 @@ final class AddCollectionItem extends Component
         // is stored; a photo that can't be stripped is refused, never kept
         // as uploaded.
         foreach ($this->rows as $index => $row) {
-            if ($row['photo'] && ! $this->stripUploadedPhoto(
+            if ($row['photo'] instanceof TemporaryUploadedFile && ! $this->stripUploadedPhoto(
                 $row['photo'],
                 "rows.$index.photo",
                 function () use ($index): void {
@@ -475,8 +481,8 @@ final class AddCollectionItem extends Component
             DB::transaction(function () use ($service, $collection, $card, &$storedPhotoPaths): void {
                 foreach ($this->rows as $row) {
                     $photoPath = null;
-                    if ($row['photo']) {
-                        $photoPath = basename($row['photo']->store('/', 'collection-photos'));
+                    if ($row['photo'] instanceof TemporaryUploadedFile) {
+                        $photoPath = basename((string) $row['photo']->store('/', 'collection-photos'));
                         $storedPhotoPaths[] = $photoPath;
                     }
 

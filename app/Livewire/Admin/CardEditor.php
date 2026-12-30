@@ -13,6 +13,7 @@ use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionService;
+use App\Support\Cast;
 use App\Support\PhotoUpload;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -196,7 +198,7 @@ final class CardEditor extends Component
         if ($variants === []) {
             $variants = array_values(array_intersect(
                 self::KNOWN_VARIANTS,
-                CardPriceSnapshot::where('card_id', $card->id)->distinct()->pluck('variant')->all(),
+                CardPriceSnapshot::where('card_id', $card->id)->distinct()->pluck('variant')->map(fn (mixed $v): string => Cast::string($v))->all(),
             ));
         }
         $fromCardData = $variants !== [];
@@ -213,7 +215,7 @@ final class CardEditor extends Component
         // list — or the dropdown would show it as unset. Not in the
         // no-data fallback above, which deliberately offers one row's
         // variant only.
-        $stored = ! $fromCardData ? [] : $items->pluck('variant')
+        $stored = ! $fromCardData ? [] : $items->map(fn (CollectionItem $i): ?string => $i->variant)
             ->filter(fn (?string $v) => $v !== null && CardVariants::isValid($v))
             ->reject(fn (string $v) => in_array($v, $variants, true))
             ->unique()
@@ -401,7 +403,7 @@ final class CardEditor extends Component
             ->orderByDesc('captured_on')
             ->value('market_minor');
 
-        return $minor !== null ? number_format($minor / 100, 2, '.', '') : null;
+        return is_numeric($minor) ? number_format($minor / 100, 2, '.', '') : null;
     }
 
     /** @return array<string, string|array<int, string>> */
@@ -484,7 +486,7 @@ final class CardEditor extends Component
         // A new upload replaces the stored file; not touching this field
         // must leave the existing photo alone rather than nulling it out
         // just because this particular save didn't carry a new one.
-        if ($row['photo'] !== null) {
+        if ($row['photo'] instanceof TemporaryUploadedFile) {
             // Stripped before the old photo is deleted, so a file that
             // can't be processed leaves the item's current photo in place.
             if (! $this->stripUploadedPhoto(
@@ -501,7 +503,7 @@ final class CardEditor extends Component
                 Storage::disk('collection-photos')->delete($item->photo_path);
             }
 
-            $newPath = basename($row['photo']->store('/', 'collection-photos'));
+            $newPath = basename((string) $row['photo']->store('/', 'collection-photos'));
             $update['photo_path'] = $newPath;
             $this->editingRows[$index] = ['photo_path' => $newPath, 'photo' => null] + $row;
         }

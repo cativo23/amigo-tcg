@@ -82,6 +82,7 @@ final class ImportSetJob implements ShouldBeUnique, ShouldQueue
         // import for a partly loaded set costs one sync per missing card
         // instead of one per card in the set.
         $listed = $provider->listSetCardIds($this->setTcgdexId);
+        /** @var list<string> $stored cards.tcgdex_id is a non-null string column */
         $stored = Card::query()->whereIn('tcgdex_id', $listed)->pluck('tcgdex_id')->all();
         $cardIds = array_values(array_diff($listed, $stored));
 

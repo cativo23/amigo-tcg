@@ -68,7 +68,8 @@ final class OffCatalogPriceRekey
             ->orderBy('captured_on')->orderBy('id')->get();
 
         foreach ($rows as $row) {
-            $raw = is_string($row->raw) ? (json_decode($row->raw, true) ?: []) : [];
+            $decoded = is_string($row->raw) ? json_decode($row->raw, true) : null;
+            $raw = is_array($decoded) ? $decoded : [];
             $productId = $raw['productId'] ?? null;
             $target = is_int($productId) ? $resolve($productId) : null;
 
@@ -83,7 +84,8 @@ final class OffCatalogPriceRekey
             if ($held === null) {
                 $existing = DB::table('card_price_snapshots')
                     ->where('card_id', $card->id)->where('source', 'tcgplayer')->where('variant', $target)->where('captured_on', $row->captured_on)->first(['raw']);
-                $held = $existing === null ? null : (is_string($existing->raw) ? (json_decode($existing->raw, true)['productId'] ?? 0) : 0);
+                $other = $existing !== null && is_string($existing->raw) ? json_decode($existing->raw, true) : null;
+                $held = $existing === null ? null : (is_array($other) ? ($other['productId'] ?? 0) : 0);
             }
 
             if ($held !== null && $held !== $productId) {

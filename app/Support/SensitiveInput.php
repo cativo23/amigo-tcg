@@ -43,7 +43,8 @@ final class SensitiveInput
      */
     private static function isSensitiveKey(string $key): bool
     {
-        $name = strtolower((string) last(explode('.', $key)));
+        $segments = explode('.', $key);
+        $name = strtolower($segments[count($segments) - 1]);
 
         return str_contains($name, 'password')
             || str_contains($name, 'secret')

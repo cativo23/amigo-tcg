@@ -17,6 +17,7 @@ use App\Modules\Collection\Services\CollectionMovers;
 use App\Modules\Collection\Services\CollectionValueSeries;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
+use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -159,7 +160,8 @@ final class Index extends Component
         // every properly-rated card. Use the same "is this a real
         // rarity" definition Rarity::label() already encodes.
         $rarities = $allCards->pluck('rarity')->unique()
-            ->filter(fn (?string $rarity) => Rarity::label($rarity) !== '')
+            ->map(fn (mixed $rarity): string => Cast::string($rarity))
+            ->filter(fn (string $rarity) => Rarity::label($rarity) !== '')
             ->sort(fn (string $a, string $b) => Rarity::rank($a) <=> Rarity::rank($b) ?: strcmp($a, $b))->values();
 
         // Only a kind the collection offers narrows the grid: any other

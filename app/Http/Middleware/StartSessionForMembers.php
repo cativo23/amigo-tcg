@@ -38,7 +38,10 @@ final class StartSessionForMembers
         $config = $this->manager->getSessionConfig();
 
         if (empty($config['driver']) || $this->isReturningMember($request, $config['cookie'])) {
-            return $this->starter->handle($request, $next);
+            /** @var Response $response StartSession hands back what the rest of the pipeline returned */
+            $response = $this->starter->handle($request, $next);
+
+            return $response;
         }
 
         $request->setLaravelSession($this->starter->getSession($request));

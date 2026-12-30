@@ -10,6 +10,7 @@ use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\PhotoReport;
 use App\Modules\Collection\Scopes\TenantScope;
+use App\Support\Cast;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -84,8 +85,8 @@ final class PhotoModeration
     private function ownerId(CollectionItem $item): int
     {
         // Staff act on someone else's collection, which the tenant scope hides.
-        return (int) Collection::withoutGlobalScope(TenantScope::class)
+        return Cast::int(Collection::withoutGlobalScope(TenantScope::class)
             ->whereKey($item->collection_id)
-            ->value('user_id');
+            ->value('user_id'));
     }
 }
