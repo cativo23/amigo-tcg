@@ -169,8 +169,12 @@ const setGridData = () => ({
     unhook: null,
     unhookMorph: null,
     refreshQueued: false,
+    component: null,
 
     init() {
+        // Kept from here: a redraw can be asked for from a toast's Undo, which
+        // is off the page by then and no longer resolves $wire.
+        this.component = this.$wire;
         // Livewire's promise for a call never settles when its request fails,
         // so failures are caught on the request itself and settle the
         // matching pending calls. Only requests made up entirely of this
@@ -220,7 +224,7 @@ const setGridData = () => ({
     refreshWhenIdle() {
         if (this.idle()) {
             this.refreshQueued = false;
-            this.$wire.$refresh();
+            this.component.$refresh();
             return;
         }
         this.refreshQueued = true;
@@ -296,14 +300,18 @@ const setGridData = () => ({
         return new Promise((resolve, reject) => {
             const timers = [];
             let settled = false;
+            // Alpine hands back a proxy of each stored entry, so an entry is
+            // found again by id, never by identity.
+            const id = Symbol('quick-call');
             const entry = {
+                id,
                 method,
                 params,
                 stuck: false,
                 dispose: () => {
                     settled = true;
                     timers.forEach(clearTimeout);
-                    this.pending = this.pending.filter((candidate) => candidate !== entry);
+                    this.pending = this.pending.filter((candidate) => candidate.id !== id);
                 },
                 fail: (error) => {
                     if (settled) return;

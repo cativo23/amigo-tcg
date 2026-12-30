@@ -20,7 +20,7 @@
 @endphp
 
 <li wire:key="miss-{{ $card->id }}{{ $version !== null ? '-'.$version : '' }}" class="col-slot set-miss col-enter" style="--i: {{ $index }}">
-    <a href="{{ $href }}" class="set-pocket" aria-label="{{ $label }}">
+    <a href="{{ $href }}" class="set-pocket{{ $versionLabel !== '' ? ' set-pocket--version' : '' }}" aria-label="{{ $label }}">
         <span class="set-pocket-face">
             @if ($imageUrl)
                 {{-- The card behind the plastic is decoration: a failed load simply disappears (app.js, data-optional). --}}

@@ -17,7 +17,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button type="button" role="switch" aria-checked="{{ $master ? 'true' : 'false' }}" aria-describedby="master-help" class="nw-pill-select" wire:click="setMaster({{ $master ? 'false' : 'true' }})">{{ $master ? '✓ ' : '' }}Master set</button>
+            <div class="nw-seg">
+                <button type="button" aria-pressed="{{ $master ? 'true' : 'false' }}" aria-describedby="master-help" wire:click="setMaster({{ $master ? 'false' : 'true' }})">Master set</button>
+            </div>
             <span id="master-help" class="nw-count">Collect each card in all its versions.</span>
         </div>
 

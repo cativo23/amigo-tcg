@@ -18,6 +18,12 @@ All notable changes to this project are documented here. Format follows
 
 - The percentage on your own set pages stays at 99% while anything is missing.
 
+### Fixed
+
+- After a quick add, your set page redraws again when something else asks it
+  to (an import finishing, an Undo): a finished add was still counted as in
+  flight.
+
 ## [2.8.0] - 2026-12-30
 
 ### Added

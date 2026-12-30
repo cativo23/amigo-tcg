@@ -14,7 +14,7 @@
 @endphp
 
 <div class="nw-slot" style="--i: {{ min($index, 11) }}" wire:key="tile-{{ $card->id }}{{ $version !== null ? '-'.$version : '' }}">
-    <div class="nw-tile {{ $owned ? '' : 'ghost' }} {{ $rarityTier !== 'standard' ? 'rarity-'.$rarityTier : '' }}" data-tile="{{ $card->id }}" @if ($version !== null) data-pocket="{{ $version }}" @endif>
+    <div class="nw-tile {{ $owned ? '' : 'ghost' }} {{ $entry['label'] !== '' ? 'version' : '' }} {{ $rarityTier !== 'standard' ? 'rarity-'.$rarityTier : '' }}" data-tile="{{ $card->id }}" @if ($version !== null) data-pocket="{{ $version }}" @endif>
         <div class="chead">
             <span class="num">#{{ $card->local_id }}</span>
             @if (Rarity::abbreviate($card->rarity) !== '')
