@@ -346,6 +346,12 @@ const setGridData = () => ({
     },
 
     paintTile(cardId, cardTotal) {
+        // A master set's figures come from its pockets, so the server redraws
+        // them; a card's total says nothing about one of its pockets.
+        if (this.$root.dataset.master !== undefined) {
+            this.refreshQueued = true;
+        }
+        if (this.$root.querySelector(`[data-tile="${Number(cardId)}"][data-pocket]`)) return;
         const tile = this.$root.querySelector(`[data-tile="${Number(cardId)}"]`);
         if (!tile) return;
         tile.classList.toggle('ghost', cardTotal < 1);

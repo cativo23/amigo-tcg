@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Services\MasterSets;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Cache\Events\KeyForgotten;
 use Illuminate\Cache\Events\KeyWritten;
@@ -1030,4 +1031,84 @@ test('quickAdd still adds a variant the owner holds although the inferred list n
     Livewire::test(SetGrid::class, ['setTcgdexId' => 'me05'])
         ->call('quickAdd', $card->id, 'reverse-holofoil')
         ->assertReturned(fn (array $result) => $result['ok'] === false);
+});
+
+/** A collector holding the plain Budew of a set of two numbers, one of them imported. @return array{0: User, 1: Card} */
+function masterGridFixture(array $held = ['normal']): array
+{
+    $user = setGridUser();
+    $card = budewCard();
+    $card->set->update(['card_count' => 2]);
+    foreach ($held as $variant) {
+        setGridOwn($user, $card, ['variant' => $variant]);
+    }
+
+    return [$user, $card];
+}
+
+test('turning master set on gives each version its own pocket, and off restores the figures', function () {
+    masterGridFixture();
+
+    $page = Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
+        ->assertViewHas('ownedCount', 1)->assertViewHas('totalCount', 2)
+        ->assertViewHas('entries', fn ($e) => $e->count() === 1)
+        ->assertSee('Master set')->assertSee('Collect each card in all its versions.')
+        ->call('setMaster', true)
+        ->assertViewHas('master', true)
+        ->assertViewHas('ownedCount', 1)->assertViewHas('totalCount', 5)
+        ->assertViewHas('entries', fn ($e) => $e->pluck('owned')->all() === [true, false, false, false])
+        ->assertSee('versions')
+        ->call('setMaster', false)
+        ->assertViewHas('ownedCount', 1)->assertViewHas('totalCount', 2)
+        ->assertViewHas('entries', fn ($e) => $e->count() === 1);
+
+    expect(CollectionItem::withoutGlobalScopes()->sum('quantity'))->toBe(1);
+});
+
+test('a master set choice is the signed-in collector\'s alone', function () {
+    [$user, $card] = masterGridFixture();
+    $other = User::factory()->create();
+    app(MasterSets::class)->mark($other->id, $card->set_id, true);
+
+    Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
+        ->assertViewHas('master', false)
+        ->call('setMaster', true);
+
+    expect(app(MasterSets::class)->setIds($other->id))->toBe([$card->set_id])
+        ->and(app(MasterSets::class)->setIds($user->id))->toBe([$card->set_id]);
+});
+
+test('each pocket of a master set offers only its own version to quick add', function () {
+    [$user, $card] = masterGridFixture();
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
+        ->assertViewHas('entries', fn ($e) => $e->map(fn ($entry) => array_column($entry['chips'], 'variant'))->all()
+            === [['normal'], ['reverse-holofoil'], ['reverse-holofoil:pokeball'], ['reverse-holofoil:masterball']])
+        ->assertSeeHtml('wire:key="tile-'.$card->id.'-reverse-holofoil:pokeball"')
+        ->call('quickAdd', $card->id, 'reverse-holofoil:pokeball')
+        ->call('$refresh')
+        ->assertViewHas('ownedCount', 2);
+});
+
+test('hiding missing hides unfilled pockets, and a copy that fills none is noted once', function () {
+    [$user, $card] = masterGridFixture(['normal', null]);
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    Livewire::test(SetGrid::class, ['setTcgdexId' => 'sv08.5'])
+        ->assertSeeInOrder(['1 copy fills no pocket: no version set, or a version that packs don\'t give.'])
+        ->assertViewHas('entries', fn ($e) => $e->pluck('unfilled')->all() === [1, 0, 0, 0])
+        ->call('toggleMissing')
+        ->assertViewHas('entries', fn ($e) => $e->count() === 1);
+});
+
+test('a set one short of complete never reads 100%', function () {
+    $user = setGridUser();
+    $set = Set::create(['tcgdex_id' => 'big', 'name' => 'Big', 'card_count' => 217]);
+    foreach (range(1, 216) as $n) {
+        $card = Card::create(['tcgdex_id' => "big-{$n}", 'set_id' => $set->id, 'local_id' => (string) $n, 'name' => "Card {$n}"]);
+        setGridOwn($user, $card);
+    }
+
+    Livewire::test(SetGrid::class, ['setTcgdexId' => 'big'])->assertSee('99% of the set collected');
 });

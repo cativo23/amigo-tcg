@@ -1,6 +1,7 @@
+@use('App\Modules\Catalog\Support\Completion')
 @use('App\Modules\Catalog\Support\Rarity')
 
-<div class="nw-wrap py-10" x-data="setGrid" x-on:set-cards-changed.window="refreshWhenIdle()" x-on:card-editor-closed.window="$nextTick(() => document.getElementById($event.detail.triggerId)?.focus())">
+<div class="nw-wrap py-10" x-data="setGrid" @if ($master) data-master @endif x-on:set-cards-changed.window="refreshWhenIdle()" x-on:card-editor-closed.window="$nextTick(() => document.getElementById($event.detail.triggerId)?.focus())">
     <section class="nw-masthead">
         <div class="nw-eyebrow">
             <a href="{{ route('admin.sets.index') }}" wire:navigate>My sets</a>
@@ -15,11 +16,16 @@
             @endif
         </div>
 
-        @php $pct = $totalCount > 0 ? max($ownedCount > 0 ? 1 : 0, (int) round(($ownedCount / $totalCount) * 100)) : 0; @endphp
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button type="button" role="switch" aria-checked="{{ $master ? 'true' : 'false' }}" aria-describedby="master-help" class="nw-pill-select" wire:click="setMaster({{ $master ? 'false' : 'true' }})">{{ $master ? '✓ ' : '' }}Master set</button>
+            <span id="master-help" class="nw-count">Collect each card in all its versions.</span>
+        </div>
+
+        @php $pct = Completion::percent($ownedCount, $totalCount); @endphp
         <div class="nw-stats" aria-label="Set summary">
             <div class="nw-stat">
                 <div class="k">Collected</div>
-                <div class="v">{{ $ownedCount }}<small>of {{ $totalCount }} · {{ $pct }}%</small></div>
+                <div class="v">{{ $ownedCount }}<small>of {{ $totalCount }}{{ $master ? ' versions' : '' }} · {{ $pct }}%</small></div>
             </div>
             <div class="nw-stat">
                 <div class="k">Missing</div>
@@ -32,7 +38,7 @@
     <livewire:admin.set-import-banner :set-tcgdex-id="$set->tcgdex_id" />
 
     <div class="nw-toolbar">
-        <div class="nw-count" role="status">Showing <b>{{ $entries->count() }}</b> {{ Str::plural('card', $entries->count()) }}</div>
+        <div class="nw-count" role="status">Showing <b>{{ $entries->count() }}</b> {{ Str::plural($master ? 'version' : 'card', $entries->count()) }}</div>
 
         <div class="nw-toolbar-group">
             <label class="sr-only" for="set-search">Search this set</label>
@@ -74,9 +80,11 @@
             @endif
         </div>
     @else
-        <div class="nw-grid" wire:key="grid-{{ $sort }}-{{ md5($search.$rarityFilter.($hideMissing ? '1' : '0')) }}">
+        <div class="nw-grid" wire:key="grid-{{ $master ? 'master-' : '' }}{{ $sort }}-{{ md5($search.$rarityFilter.($hideMissing ? '1' : '0')) }}">
+            @php $seen = []; @endphp
             @foreach ($entries as $entry)
-                @include('livewire.admin.partials.set-grid-tile', ['entry' => $entry, 'index' => $loop->index])
+                @include('livewire.admin.partials.set-grid-tile', ['entry' => $entry, 'index' => $loop->index, 'firstOfCard' => ! isset($seen[$entry['card']->id])])
+                @php $seen[$entry['card']->id] = true; @endphp
             @endforeach
         </div>
     @endif
