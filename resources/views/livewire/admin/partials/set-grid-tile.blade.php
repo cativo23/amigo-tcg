@@ -6,13 +6,15 @@
     $card = $entry['card'];
     $owned = $entry['owned'];
     $snapshot = $entry['snapshot'];
-    $photo = $card->collectionItems->first(fn ($item) => $item->photo_path !== null);
-    $imageUrl = $photo ? Storage::disk('collection-photos')->url($photo->photo_path) : $card->official_image_url;
+    $photo = collect($entry['items'])->first(fn ($item) => $item->photo_path !== null);
+    $imageUrl = $photo ? Storage::disk('collection-photos')->url($photo->photo_path) : ($entry['image'] ?? $card->official_image_url);
+    $version = $entry['version'];
+    $named = $entry['label'] !== '' ? $card->name.', '.$entry['label'] : $card->name;
     $rarityTier = Rarity::tier($card->rarity);
 @endphp
 
-<div class="nw-slot" style="--i: {{ min($index, 11) }}" wire:key="tile-{{ $card->id }}">
-    <div class="nw-tile {{ $owned ? '' : 'ghost' }} {{ $rarityTier !== 'standard' ? 'rarity-'.$rarityTier : '' }}" data-tile="{{ $card->id }}">
+<div class="nw-slot" style="--i: {{ min($index, 11) }}" wire:key="tile-{{ $card->id }}{{ $version !== null ? '-'.$version : '' }}">
+    <div class="nw-tile {{ $owned ? '' : 'ghost' }} {{ $entry['label'] !== '' ? 'version' : '' }} {{ $rarityTier !== 'standard' ? 'rarity-'.$rarityTier : '' }}" data-tile="{{ $card->id }}" @if ($version !== null) data-pocket="{{ $version }}" @endif>
         <div class="chead">
             <span class="num">#{{ $card->local_id }}</span>
             @if (Rarity::abbreviate($card->rarity) !== '')
@@ -20,19 +22,25 @@
             @endif
         </div>
 
-        <button type="button" id="card-editor-trigger-{{ $card->id }}" class="nw-tile-image"
+        <button type="button" id="card-editor-trigger-{{ $card->id }}{{ $firstOfCard ? '' : '-'.$version }}" class="nw-tile-image"
             wire:click="$dispatch('open-card-editor', { cardId: {{ $card->id }}, allowEmpty: true })"
-            aria-label="Edit copies of {{ $card->name }}, number {{ $card->local_id }}">
-            <x-card-image :url="$imageUrl" :name="$card->name.' #'.$card->local_id" :eager="$index < 6" />
+            aria-label="Edit copies of {{ $named }}, number {{ $card->local_id }}">
+            <x-card-image :url="$imageUrl" :name="$named.' #'.$card->local_id" :eager="$index < 6" />
         </button>
 
         <div class="cbody">
             <div class="cname">{{ $card->name }}</div>
+            @if ($entry['label'] !== '')
+                <div class="cset"><span>{{ $entry['label'] }}</span></div>
+            @endif
             <div class="cset">
                 <span class="truncate">{{ Rarity::label($card->rarity) }}</span>
                 <span class="mono" data-tile-qty style="color: var(--ink)" @if ($entry['quantity'] < 1) hidden @endif>×{{ $entry['quantity'] }}</span>
                 <span data-tile-missing @if ($entry['quantity'] > 0) hidden @endif>Not owned</span>
             </div>
+            @if ($firstOfCard && $entry['unfilled'] > 0)
+                <p class="cset">{{ $entry['unfilled'] }} {{ $entry['unfilled'] === 1 ? 'copy fills' : 'copies fill' }} no pocket: no version set, or a version that packs don't give.</p>
+            @endif
         </div>
 
         <div class="nw-chips" role="group" aria-label="Add a copy of {{ $card->name }}">

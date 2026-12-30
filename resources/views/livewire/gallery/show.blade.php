@@ -41,10 +41,10 @@
         @endif
 
         {{-- The collection's summary line, led by the set's code (abbreviation, else the tcgdex id) in small mono. --}}
-        <p class="col-summary"><span class="set-code">{{ $setCode }}</span> <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ $ownedCount }}</span> of <span class="col-mono">{{ $totalCount }}</span> {{ Str::plural('card', $totalCount) }}</span>@if ($hasOwnedValue) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ Money::format($ownedTotal) }}</span></span>@endif @if ($set->released_on) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk">released <span class="col-mono">{{ $set->released_on->format('M Y') }}</span></span>@endif</p>
+        <p class="col-summary"><span class="set-code">{{ $setCode }}</span> <span class="col-sep" aria-hidden="true">·</span> @if ($master)<span class="set-master">Master set</span> <span class="col-sep" aria-hidden="true">·</span> @endif<span class="set-chunk"><span class="col-mono">{{ $ownedCount }}</span> of <span class="col-mono">{{ $totalCount }}</span> {{ Str::plural($master ? 'version' : 'card', $totalCount) }}</span>@if ($hasOwnedValue) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk"><span class="col-mono">{{ Money::format($ownedTotal) }}</span></span>@endif @if ($set->released_on) <span class="col-sep" aria-hidden="true">·</span> <span class="set-chunk">released <span class="col-mono">{{ $set->released_on->format('M Y') }}</span></span>@endif</p>
         {{-- What the rest of the set costs: one of each card not owned, never the filtered grid; a fact, not a quote. --}}
         @if ($hasMissingValue)
-            <p class="col-summary set-rest"><span class="set-rest-lbl">The rest of the set:</span> <span class="col-mono">{{ Money::format($missingTotal) }}</span> @if ($missingPriced < $missingSlots)for one of each missing card. <span class="col-mono">{{ $missingPriced }}</span> of <span class="col-mono">{{ $missingSlots }}</span> missing cards priced.@elseif ($missingSlots === 1)for the <span class="col-mono">1</span> missing card.@else for the <span class="col-mono">{{ $missingSlots }}</span> missing cards, one of each.@endif</p>
+            <p class="col-summary set-rest"><span class="set-rest-lbl">The rest of the set:</span> <span class="col-mono">{{ Money::format($missingTotal) }}</span> @if ($missingPriced < $missingSlots)for one of each missing {{ $master ? 'version' : 'card' }}. <span class="col-mono">{{ $missingPriced }}</span> of <span class="col-mono">{{ $missingSlots }}</span> missing {{ $master ? 'versions' : 'cards' }} priced.@elseif ($missingSlots === 1)for the <span class="col-mono">1</span> missing {{ $master ? 'version' : 'card' }}.@elseif ($master)for the <span class="col-mono">{{ $missingSlots }}</span> missing versions.@else for the <span class="col-mono">{{ $missingSlots }}</span> missing cards, one of each.@endif</p>
         @endif
         @if ($hasPrice)
             <p class="col-note">Approx. TCGplayer market prices.</p>
@@ -81,7 +81,7 @@
             <span class="set-holes" aria-hidden="true"><i></i><i></i><i></i></span>
             <div class="col-tools">
                 <div class="col-count-row">
-                    <p class="col-count" role="status">Showing <b>{{ $entries->count() }}</b> {{ Str::plural('card', $entries->count()) }}</p>
+                    <p class="col-count" role="status">Showing <b>{{ $entries->count() }}</b> {{ Str::plural($master ? 'version' : 'card', $entries->count()) }}</p>
                     @if ($isFiltered)
                         <button type="button" wire:click="clearFilters" class="col-clear">Clear</button>
                     @endif
@@ -134,7 +134,7 @@
                     <p>Nothing in {{ $set->name }} matches that search.</p>
                 </div>
             @else
-                <ol class="col-grid" wire:key="grid-{{ $sort }}-{{ md5($search.$rarityFilter) }}">
+                <ol class="col-grid" wire:key="grid-{{ $master ? 'master-' : '' }}{{ $sort }}-{{ md5($search.$rarityFilter) }}">
                     @foreach ($entries as $entry)
                         @php
                             $href = route('gallery.card', ['username' => $targetUser->username, 'setTcgdexId' => $set->tcgdex_id, 'localId' => $entry['card']->local_id]);
@@ -150,9 +150,12 @@
                                 :priority="$loop->index === 0"
                                 :in-set="true"
                                 :href="$href"
+                                :key-prefix="$entry['version'] === null ? 'tile' : 'tile-'.$entry['version']"
+                                :version-label="$entry['label']"
+                                :image="$entry['image']"
                             />
                         @else
-                            <x-revamp.missing-pocket :card="$entry['card']" :snapshot="$entry['snapshot']" :index="min($loop->index, 24)" :href="$href" :wanted="$wanted === null ? null : isset($wanted[$entry['card']->id])" />
+                            <x-revamp.missing-pocket :card="$entry['card']" :snapshot="$entry['snapshot']" :index="min($loop->index, 24)" :href="$href" :wanted="$wanted === null || ! $entry['wantable'] ? null : isset($wanted[$entry['card']->id])" :version="$entry['version']" :version-label="$entry['label']" :image="$entry['image']" />
                         @endif
                     @endforeach
                 </ol>

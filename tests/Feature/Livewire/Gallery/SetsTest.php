@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\CardPriceSnapshot;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Services\MasterSets;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -190,8 +191,9 @@ test('the sets page reads the same number of queries however many sets it lists'
     $addSets(3, 8);
     $many = $queriesFor();
 
-    // One of them is the TCGplayer days the staleness anchors come from, read once per price-data version.
-    expect($few)->toBe(8)
+    // One of them is the TCGplayer days the staleness anchors come from, read once per price-data version,
+    // and one asks which sets the collector counts as master sets.
+    expect($few)->toBe(9)
         ->and($many)->toBe($few);
 });
 
@@ -563,4 +565,64 @@ test('ranking by value adds no price read: one deciding query, nothing stray, in
         expect($reads->deciding)->toHaveCount(1, "sort={$sort}")
             ->and($reads->stray)->toBe([], "sort={$sort}");
     }
+});
+
+/** A public collector holding one Budew version in a two-number set marked master, beside a plain set. */
+function masterShelfFixture(): User
+{
+    $user = User::factory()->create(['username' => 'demo']);
+    $card = budewCard();
+    $card->set->update(['card_count' => 2]);
+    $collection = Collection::factory()->for($user)->create(['is_public' => true, 'slug' => 'main']);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
+
+    $plain = Set::create(['tcgdex_id' => 'plain', 'name' => 'Plain', 'card_count' => 4]);
+    $other = Card::create(['tcgdex_id' => 'plain-1', 'set_id' => $plain->id, 'local_id' => '1', 'name' => 'A']);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $other->id, 'card_tcgdex_id' => 'plain-1', 'condition' => 'NM', 'quantity' => 1]);
+
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    return $user;
+}
+
+test('the sets list counts a master set by version, like its set page', function () {
+    masterShelfFixture();
+
+    Livewire::test(Sets::class, ['username' => 'demo'])
+        ->assertSee('Master set')
+        ->assertSee('Prismatic Evolutions, master set, 1 of 5 versions, 20% collected', false)
+        ->assertSee('Plain, 1 of 4 cards, 25% collected', false);
+});
+
+test('sorting by completion goes by the percentage each set shows', function () {
+    masterShelfFixture();
+
+    Livewire::withQueryParams(['sort' => 'completion'])->test(Sets::class, ['username' => 'demo'])
+        ->assertSeeInOrder(['Plain,', 'Prismatic Evolutions,']);
+});
+
+test('a private copy of a missing version fills no pocket in the list', function () {
+    $user = masterShelfFixture();
+    $card = Card::where('tcgdex_id', 'sv08.5-004')->firstOrFail();
+    $private = Collection::factory()->for($user)->create(['is_public' => false, 'slug' => 'private']);
+    CollectionItem::create(['collection_id' => $private->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'condition' => 'NM', 'quantity' => 1, 'variant' => 'reverse-holofoil']);
+
+    Livewire::test(Sets::class, ['username' => 'demo'])->assertSee('1 of 5 versions', false);
+});
+
+test('any number of master sets costs the sets page the same queries', function () {
+    $user = masterShelfFixture();
+    $queries = function (): int {
+        Cache::flush();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        test()->get('/demo/sets')->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+
+    $one = $queries();
+    app(MasterSets::class)->mark($user->id, Set::where('tcgdex_id', 'plain')->value('id'), true);
+
+    expect($queries())->toBe($one);
 });

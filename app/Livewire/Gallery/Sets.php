@@ -11,10 +11,12 @@ use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Support\Completion;
 use App\Modules\Catalog\Support\PrintedStrip;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Services\MasterSets;
 use App\Modules\Collection\Services\PublicCollection;
 use App\Modules\Collection\Services\Valuation;
 use App\Support\Cast;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection as SupportCollection;
 use Livewire\Attributes\Layout;
@@ -87,11 +89,22 @@ final class Sets extends Component
             $set->id => Cast::int($set->card_count ?: $set->getAttribute('real_card_count')),
         ]);
 
+        // The collector's master sets count by version, with the set page's own figures.
+        $listed = array_intersect(app(MasterSets::class)->setIds($this->targetUser->id), $sets->modelKeys());
+        $master = app(MasterSets::class)->figures(
+            array_intersect_key($totals->all(), array_flip($listed)),
+            fn (Builder $items) => $public->scopeItems($items),
+        );
+        $owned = $sets->mapWithKeys(fn (Set $set) => [
+            $set->id => $master[$set->id]['owned'] ?? Cast::int($set->getAttribute('owned_card_count')),
+        ]);
+        $totals = $totals->map(fn (int $total, int $id): int => $master[$id]['total'] ?? $total);
+
         // The query's order is newest first (name among equals); the other sorts keep it as the tie-break
         // because sortBy is stable.
         $sets = match ($sort) {
             'value' => $sets->sortByDesc(fn (Set $set) => $setValues[$set->id]),
-            'completion' => $sets->sortByDesc(fn (Set $set) => Completion::percent(Cast::int($set->getAttribute('owned_card_count')), $totals->get($set->id, 0))),
+            'completion' => $sets->sortByDesc(fn (Set $set) => Completion::percent($owned->get($set->id, 0), $totals->get($set->id, 0))),
             default => $sets,
         };
         $sets = $sets->values();
@@ -120,7 +133,7 @@ final class Sets extends Component
 
         // The same slot rule as the set page's strip, compressed into runs.
         $strips = $sets->mapWithKeys(fn (Set $set) => [
-            $set->id => PrintedStrip::runs(PrintedStrip::slots($this->importedCards($set), $totals->get($set->id, 0))),
+            $set->id => PrintedStrip::runs($master[$set->id]['strip'] ?? PrintedStrip::slots($this->importedCards($set), $totals->get($set->id, 0))),
         ]);
 
         $name = $this->collectorName();
@@ -133,6 +146,8 @@ final class Sets extends Component
             'callout' => $callout,
             'setValues' => $setValues,
             'totals' => $totals,
+            'owned' => $owned,
+            'masterIds' => array_keys($master),
             'strips' => $strips,
             'activeSort' => $sort,
         ])->layoutData([

@@ -161,3 +161,10 @@
 .set-want-note { margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--color-ink-2); }
 .set-want-note:empty { margin: 0; }
 @media (pointer: coarse) { .set-want { min-height: 44px; } }
+
+/* An empty version pocket keeps enough colour to tell its pattern from the next one. */
+.set-pocket--version .set-pocket-face img { filter: saturate(.55); opacity: .42; }
+.set-pocket--version:hover .set-pocket-face img { opacity: .6; }
+
+/* A master set says so beside its figures. */
+.set-master { display: inline-block; border: 1px solid var(--color-ink); border-radius: 999px; padding: .05rem .55rem; font-size: .75em; font-weight: 600; vertical-align: .1em; }

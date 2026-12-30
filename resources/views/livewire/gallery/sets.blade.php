@@ -33,9 +33,11 @@
         <ol class="sts-shelf" role="list">
             @foreach ($cardSets as $set)
                 @php
-                    $owned = (int) $set->owned_card_count;
+                    $count = $owned[$set->id];
                     $total = $totals[$set->id];
-                    $pct = Completion::percent($owned, $total);
+                    $pct = Completion::percent($count, $total);
+                    $isMaster = in_array($set->id, $masterIds, true);
+                    $unit = $isMaster ? 'versions' : 'cards';
                     $code = $set->display_code;
                     $year = $set->released_on?->format('Y');
                     // Built here, not with @foreach in the markup: Livewire's morph markers would land inside the strip.
@@ -45,7 +47,7 @@
                         $class = $run['state'] === PrintedStrip::OWNED ? 'sts-own' : 'sts-miss';
                         $runs .= '<i class="'.$class.'" style="left: '.$run['left'].'%; width: '.$run['width'].'%"></i>';
                     }
-                    $label = "{$set->name}, {$owned} of {$total} cards, {$pct}% collected".($setValues[$set->id] > 0 ? ', '.Money::format($setValues[$set->id]).' owned' : '');
+                    $label = $set->name.($isMaster ? ', master set' : '').", {$count} of {$total} {$unit}, {$pct}% collected".($setValues[$set->id] > 0 ? ', '.Money::format($setValues[$set->id]).' owned' : '');
                 @endphp
                 <li class="sts-set" style="--i: {{ min($loop->index, 12) }}">
                     <a class="sts-card" href="{{ route('gallery.show', ['username' => $targetUser->username, 'setTcgdexId' => $set->tcgdex_id]) }}" aria-label="{{ $label }}">
@@ -59,10 +61,10 @@
                             </span>
                             <span class="sts-info" aria-hidden="true">
                                 <span class="sts-name">{{ $set->name }}</span>
-                                <span class="sts-series">{{ $set->series ?: 'Pokémon TCG' }} · {{ $code }}@if ($year) · {{ $year }}@endif</span>
+                                <span class="sts-series">{{ $set->series ?: 'Pokémon TCG' }} · {{ $code }}@if ($year) · {{ $year }}@endif @if ($isMaster)<span class="sts-master">Master set</span>@endif</span>
                                 <span class="sts-strip">{!! $runs !!}</span>
                                 <span class="sts-row">
-                                    <span>Completed <b>{{ $owned }} / {{ $total }} <small>{{ $pct }}%</small></b></span>
+                                    <span>Completed <b>{{ $count }} / {{ $total }} <small>{{ $pct }}%</small></b></span>
                                     <span class="sts-r">Owned value <b><x-value-totals :total="$setValues[$set->id]" /></b>@if ($shares->get($set->id) !== null)<span class="sts-share">{{ $shares->get($set->id) }}% of value</span>@endif</span>
                                 </span>
                             </span>
@@ -74,7 +76,7 @@
         @if ($tailSets->isNotEmpty())
             <ol class="sts-table" role="list" aria-label="Sets holding the rest of the value">
                 @foreach ($tailSets as $set)
-                    <x-revamp.set-row :set="$set" :username="$targetUser->username" :value="$setValues[$set->id]" :share="$shares->get($set->id)" :total="$totals[$set->id]" />
+                    <x-revamp.set-row :set="$set" :username="$targetUser->username" :value="$setValues[$set->id]" :share="$shares->get($set->id)" :total="$totals[$set->id]" :owned="$owned[$set->id]" :master="in_array($set->id, $masterIds, true)" />
                 @endforeach
             </ol>
         @endif

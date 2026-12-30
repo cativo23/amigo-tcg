@@ -755,6 +755,9 @@ body::before {
    here; absence is the exception that gets the treatment. */
 .nw-tile.ghost .imgwrap { opacity: .6; }
 .nw-tile.ghost .imgwrap img { filter: grayscale(1) contrast(.9); }
+/* A master set's empty version pocket keeps enough colour to show its pattern. */
+.nw-tile.ghost.version .imgwrap { opacity: .75; }
+.nw-tile.ghost.version .imgwrap img { filter: saturate(.55); }
 .nw-tile.ghost .chead { background: var(--bone-3); color: var(--muted); }
 .nw-tile.ghost .num { color: var(--muted); }
 .nw-tile.ghost .rar { border-color: var(--hair); }

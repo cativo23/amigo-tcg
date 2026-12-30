@@ -24,9 +24,10 @@ use Spatie\LaravelData\DataCollection;
 
 /**
  * Queries the set grid and the card page ran for this fixture before they
- * read the stored list. Reading it adds a column, never a query.
+ * read the stored list. Reading it adds a column, never a query. The grid's
+ * count includes asking whether the set is a master set.
  */
-const UVC_SET_GRID_QUERIES = 12;
+const UVC_SET_GRID_QUERIES = 13;
 const UVC_CARD_PAGE_QUERIES = 11;
 
 /** @return array<string, mixed> */

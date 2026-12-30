@@ -15,6 +15,8 @@ use App\Modules\Catalog\Services\CatalogSyncService;
 use App\Modules\Catalog\Services\ImportBudget;
 use App\Modules\Catalog\Services\ImportBudgetResult;
 use App\Modules\Collection\Models\Collection;
+use App\Modules\Collection\Services\MasterSets;
+use App\Support\Cast;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\RateLimiter;
@@ -221,7 +223,17 @@ final class Sets extends Component
             ->orderBy('name')
             ->get();
 
+        $masters = app(MasterSets::class);
+        $listed = array_intersect($masters->setIds((int) auth()->id()), $sets->modelKeys());
+        $master = $masters->figures(
+            $sets->whereIn('id', $listed)->mapWithKeys(fn (Set $set): array => [
+                $set->id => Cast::int($set->card_count ?: $set->getAttribute('real_card_count')),
+            ])->all(),
+            fn (Builder $items) => $items->whereIn('collection_id', $collectionIds),
+        );
+
         return view('livewire.admin.sets', [
+            'master' => $master,
             'sets' => $sets,
             'picker' => $this->pickerOpen ? $this->pickerData() : null,
             'ownedIds' => $sets->pluck('tcgdex_id')->all(),

@@ -15,6 +15,8 @@
     'priority' => false, // fetchpriority=high: the first tile only
     'keyPrefix' => 'tile', // the wire:key prefix: a card shown twice on one page (shelf and grid) needs two
     'inSet' => false,    // on its own set's page: numbered within the set (#116); the set is the page
+    'versionLabel' => '', // the print this tile stands for, when a card has several tiles
+    'image' => null,     // ?string — that version's own picture
 ])
 
 @php
@@ -26,9 +28,9 @@
     $graded = $items->first(fn ($i) => $i->grade_company !== null && $i->grade_value !== null);
     // The official art is the tile's image; the collector's photo stands in only when there is none.
     $photo = $card->official_image_url ? null : $items->first(fn ($i) => $i->photo_path !== null);
-    $imageUrl = $photo ? Storage::disk('collection-photos')->url($photo->photo_path) : CardImage::tile($card->official_image_url);
+    $imageUrl = $photo ? Storage::disk('collection-photos')->url($photo->photo_path) : ($image ?? CardImage::tile($card->official_image_url));
     // A graded slab replaces the rarity chip entirely, so a slab gets no tier accent.
-    $srcset = $photo ? null : CardImage::srcset($card->official_image_url);
+    $srcset = $photo || $image !== null ? null : CardImage::srcset($card->official_image_url);
     $tier = $graded ? 'standard' : Rarity::tier($card->rarity);
     $abbreviation = Rarity::abbreviate($card->rarity);
     $priced = $snapshot !== null && $snapshot->market_minor !== null;
@@ -44,6 +46,9 @@
     }
     $number = $inSet ? '#'.$card->local_id : ($card->set?->abbreviation ? $card->set->abbreviation.' ' : '').$card->local_id;
     $parts = [$card->name, $inSet ? $number : trim(($card->set?->name ?? '').' '.$card->local_id)];
+    if ($versionLabel !== '') {
+        $parts[] = $versionLabel;
+    }
     if ($quantity > 1) {
         $parts[] = $quantity.' copies';
     }
@@ -96,6 +101,9 @@
             <span class="col-nm">{{ $card->name }}</span>
             <span class="col-sub">
                 <span class="col-mono">{{ $number }}</span>
+                @if ($versionLabel !== '')
+                    <span>{{ $versionLabel }}</span>
+                @endif
                 @if ($graded)
                     <span class="col-slab">{{ $graded->grade_company }} {{ $graded->grade_value }}</span>
                 @elseif ($abbreviation !== '')

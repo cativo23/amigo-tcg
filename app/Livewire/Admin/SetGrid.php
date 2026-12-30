@@ -14,7 +14,10 @@ use App\Modules\Catalog\Support\Rarity;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionService;
+use App\Modules\Collection\Services\MasterSets;
 use App\Modules\Collection\Services\Valuation;
+use App\Modules\Collection\Support\MasterBinder;
+use App\Modules\Collection\Support\PocketImages;
 use App\Modules\Collection\Support\VariantChips;
 use App\Support\Cast;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -36,7 +39,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * and the gaps. Copies are read through Collection's TenantScope, so a
  * private collection works and another user's copies never show.
  *
- * @phpstan-type Entry array{card: Card, snapshot: ?CardPriceSnapshot, owned: bool, quantity: int, chips: list<array{variant: ?string, label: string, count: int}>}
+ * @phpstan-type Entry array{card: Card, snapshot: ?CardPriceSnapshot, owned: bool, quantity: int, chips: list<array{variant: ?string, label: string, count: int}>,
+ *     version: ?string, label: string, image: ?string, items: list<CollectionItem>, unfilled: int}
+ *
+ * `version` and `label` are set only for one of several pockets of a card in a
+ * master set.
  */
 #[Layout('layouts.app')]
 final class SetGrid extends Component
@@ -82,6 +89,12 @@ final class SetGrid extends Component
         }
 
         $this->set = $set;
+    }
+
+    /** Count this set by version or by card, for the signed-in collector only. */
+    public function setMaster(bool $master): void
+    {
+        app(MasterSets::class)->mark((int) auth()->id(), $this->set->id, $master);
     }
 
     public function toggleMissing(): void
@@ -370,7 +383,8 @@ final class SetGrid extends Component
     public function render(): View
     {
         $collectionIds = Collection::query()->pluck('id');
-        $valuation = new Valuation(new CardPriceResolver);
+        $resolver = new CardPriceResolver;
+        $valuation = new Valuation($resolver);
 
         // Every card of the set, loaded once with the price rows that decide
         // its current price (see DecidingPriceRows), as the public set page
@@ -394,26 +408,41 @@ final class SetGrid extends Component
             $matching = $query->pluck('id')->flip();
         }
 
-        $entries = $cards->toBase()
-            ->filter(fn (Card $card): bool => $matching === null || $matching->has($card->id))
-            ->map(fn (Card $card): array => $this->entryFor($card, $valuation));
+        $localCount = $this->set->cards()->count();
+        $totalCount = $this->set->card_count ?: $localCount;
+
+        $shown = fn (Card $card): bool => $matching === null || $matching->has($card->id);
+        $master = app(MasterSets::class)->has((int) auth()->id(), $this->set->id);
+
+        // The stat band describes the whole set, not what the toolbar narrowed to.
+        if ($master) {
+            $binder = MasterBinder::of($cards->sortBy('local_id', SORT_NATURAL | SORT_FLAG_CASE)->values(), $totalCount, resolver: $resolver);
+            $entries = $this->pocketEntries($binder, PocketImages::for($cards->modelKeys()))
+                ->filter(fn (array $entry): bool => $shown($entry['card']));
+            $ownedCount = $binder->owned;
+            $totalCount = $binder->total;
+        } else {
+            $entries = $cards->toBase()
+                ->filter($shown)
+                ->map(fn (Card $card): array => $this->entryFor($card, $valuation));
+            $ownedCount = CollectionItem::query()
+                ->whereIn('collection_id', $collectionIds)
+                ->whereIn('card_id', Card::query()->where('set_id', $this->set->id)->select('id'))
+                ->distinct()
+                ->count('card_id');
+        }
 
         if ($this->hideMissing) {
+            // A card whose copies fill no pocket keeps one tile, which says so:
+            // the collector does own it.
+            $held = $entries->filter(fn (array $entry): bool => $entry['owned'])->keyBy(fn (array $entry): int => $entry['card']->id);
+            $loose = $entries->filter(fn (array $entry): bool => $entry['unfilled'] > 0 && ! $held->has($entry['card']->id))
+                ->unique(fn (array $entry): int => $entry['card']->id);
             /** @var SupportCollection<int, Entry> $entries */
-            $entries = $entries->filter(fn (array $entry): bool => $entry['owned']);
+            $entries = $entries->filter(fn (array $entry): bool => $entry['owned'])->concat($loose);
         }
 
         $entries = $this->sortEntries($entries);
-
-        // The stat band describes the whole set, not what the toolbar narrowed to.
-        $ownedCount = CollectionItem::query()
-            ->whereIn('collection_id', $collectionIds)
-            ->whereIn('card_id', Card::query()->where('set_id', $this->set->id)->select('id'))
-            ->distinct()
-            ->count('card_id');
-
-        $localCount = $this->set->cards()->count();
-        $totalCount = $this->set->card_count ?: $localCount;
 
         // tcgdex files the literal string "None" under rarity for unrated
         // prints; Rarity::label() already encodes what counts as a real one.
@@ -424,6 +453,7 @@ final class SetGrid extends Component
 
         return view('livewire.admin.set-grid', [
             'entries' => $entries,
+            'master' => $master,
             'ownedCount' => $ownedCount,
             'totalCount' => $totalCount,
             'awaitingCards' => $localCount === 0 && $totalCount > 0,
@@ -446,7 +476,49 @@ final class SetGrid extends Component
             'owned' => $card->collectionItems->isNotEmpty(),
             'quantity' => array_sum(array_column($chips, 'count')),
             'chips' => $chips,
+            'version' => null,
+            'label' => '',
+            'image' => null,
+            'items' => array_values($card->collectionItems->all()),
+            'unfilled' => 0,
         ];
+    }
+
+    /**
+     * A master set's tiles, one per pocket. A card with several pockets offers
+     * only the pocket's version on each; every tile carries the card's count of
+     * copies that fill none, and the grid says it on the first one it shows. A
+     * card with one pocket reads as it always does.
+     *
+     * @param  array<int, array<string, string>>  $images  see PocketImages::for()
+     * @return SupportCollection<int, Entry>
+     */
+    private function pocketEntries(MasterBinder $binder, array $images): SupportCollection
+    {
+        $entries = [];
+
+        foreach ($binder->pockets as $pocket) {
+            $card = $pocket['card'];
+            $several = $pocket['label'] !== '';
+            $copies = array_sum(array_map(fn (CollectionItem $item): int => $item->quantity, $pocket['items']));
+
+            $entries[] = [
+                'card' => $card,
+                'snapshot' => $pocket['snapshot'],
+                'owned' => $pocket['filled'],
+                'quantity' => $copies,
+                'chips' => $several
+                    ? [['variant' => $pocket['variant'], 'label' => $pocket['label'], 'count' => $copies]]
+                    : VariantChips::for($card, $card->collectionItems),
+                'version' => $several ? $pocket['variant'] : null,
+                'label' => $pocket['label'],
+                'image' => $images[$card->id][$pocket['variant'] ?? ''] ?? null,
+                'items' => $pocket['items'],
+                'unfilled' => $binder->unfilled[$card->id] ?? 0,
+            ];
+        }
+
+        return collect($entries);
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Modules\Catalog\Services\ImportBudget;
 use App\Modules\Catalog\Services\ImportBudgetResult;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Services\MasterSets;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\Cache;
@@ -752,4 +753,16 @@ test('a row that is busy refuses a second choose from the keyboard as well', fun
 
     expect($html)->toContain('wire:loading.attr="aria-disabled"')
         ->and($html)->toContain("x-on:click.capture=\"if (\$el.querySelector('[aria-disabled]')) { \$event.preventDefault(); \$event.stopPropagation() }\"");
+});
+
+test('a master set is counted by version on my sets, private copies included', function () {
+    $user = pickerUser();
+    $card = budewCard();
+    $card->set->update(['card_count' => 2]);
+    $collection = Collection::factory()->for($user)->create(['is_public' => false, 'slug' => 'my-collection']);
+    CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => $card->tcgdex_id, 'condition' => 'NM', 'quantity' => 1, 'variant' => 'normal']);
+    app(MasterSets::class)->mark($user->id, $card->set_id, true);
+
+    Livewire::actingAs($user)->test(Sets::class)
+        ->assertSee('1 / 5')->assertSee('Master set')->assertSee('20% of Prismatic Evolutions collected');
 });

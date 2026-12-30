@@ -6,8 +6,23 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Master set mode. On your own page for a set, "Master set" counts each card
+  in all its versions: normal, holo, reverse and every pattern reverse packs
+  give. Visitors see the set the same way, with the cost of the missing
+  versions, and both set lists use the same figures. Pattern reverses show
+  their own picture. Needs a migration.
+
+### Changed
+
+- The percentage on your own set pages stays at 99% while anything is missing.
+
 ### Fixed
 
+- After a quick add, your set page redraws again when something else asks it
+  to (an import finishing, an Undo): a finished add was still counted as in
+  flight.
 - A Hyper rare that tcgdex also lists as a gold print is offered once, as
   Holofoil. The extra "gold" choice had no TCGplayer price.
 
