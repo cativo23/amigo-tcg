@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Tcgdex;
 
+use Carbon\CarbonImmutable;
+use InvalidArgumentException;
+
 /**
  * Typed reads over decoded tcgdex JSON, whether it just arrived or was stored
  * in cards.raw. A field that is missing or of another type reads as null (an
@@ -39,6 +42,27 @@ final class TcgdexPayload
         $value = self::value($data, $key);
 
         return is_array($value) ? $value : [];
+    }
+
+    /**
+     * A date or date-time tcgdex sent as text, null when the field is absent.
+     *
+     * @throws InvalidArgumentException when the field holds anything else, or
+     *                                  text that is not a date
+     */
+    public static function timestamp(mixed $data, string $key): ?CarbonImmutable
+    {
+        $value = self::value($data, $key);
+
+        if ($value === null) {
+            return null;
+        }
+
+        if (! is_string($value) || $value === '') {
+            throw new InvalidArgumentException("\"{$key}\" is not a date string.");
+        }
+
+        return CarbonImmutable::parse($value);
     }
 
     private static function value(mixed $data, string $key): mixed

@@ -117,8 +117,8 @@ final class CardVariants
     ];
 
     /**
-     * @param  array<string, mixed>  $tcgdexVariants  a Card's `variants` column
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
+     * @param  array<array-key, mixed>  $tcgdexVariants  a Card's `variants` column
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
      * @param  array<int, string>|null  $inferred  a Card's `inferred_variants` column: the base variants deduced while
      *                                             tcgdex has not filled the card's prints in. Used only while the card is
      *                                             still placeholder-only; null or empty changes nothing.
@@ -167,7 +167,7 @@ final class CardVariants
      * Whether tcgdex has not filled in the card's prints: it lists at least one
      * entry in `variants_detailed` and every one is the placeholder it invents.
      *
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
      */
     public static function isPlaceholderOnly(array $raw): bool
     {
@@ -193,7 +193,7 @@ final class CardVariants
      * print entries, or no label is one of the three base variants. Never a
      * special print: only normal, holofoil and reverse-holofoil are returned.
      *
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
      * @param  array<int, string>  $tcgplayerLabels  variant labels of the card's recent TCGplayer prices
      * @param  array<string, int>|null  $setCounts  the set's recorded variant counts
      * @return array<int, string>|null
@@ -233,7 +233,7 @@ final class CardVariants
      * its type with no plain sibling — unless their product ids show it is
      * a separate product.
      *
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload
      * @return array<int, array{key: string, entry: array<string, mixed>}>
      */
     public static function specialPrints(array $raw): array
@@ -339,8 +339,8 @@ final class CardVariants
      * exactly one entry does and the card offers that print. Null when none
      * or several do, so a product that cannot be told apart is never guessed.
      *
-     * @param  array<string, mixed>  $tcgdexVariants  a Card's `variants` column
-     * @param  array<string, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
+     * @param  array<array-key, mixed>  $tcgdexVariants  a Card's `variants` column
+     * @param  array<array-key, mixed>  $raw  the card's full tcgdex payload (a Card's `raw` column)
      */
     public static function printOfProduct(array $tcgdexVariants, array $raw, int $productId): ?string
     {

@@ -48,3 +48,14 @@ test('map reads an array and nothing else', function (mixed $data, array $expect
     'missing' => [[], []],
     'data that is not an array' => [5, []],
 ]);
+
+test('timestamp reads an ISO string, and a missing one as null', function () {
+    expect(TcgdexPayload::timestamp(['k' => '2026-09-14T17:11:20.936Z'], 'k')?->toIso8601String())->toBe('2026-09-14T17:11:20+00:00')
+        ->and(TcgdexPayload::timestamp(['k' => null], 'k'))->toBeNull()
+        ->and(TcgdexPayload::timestamp([], 'k'))->toBeNull()
+        ->and(TcgdexPayload::timestamp('x', 'k'))->toBeNull();
+});
+
+test('timestamp refuses a value that is not a date', function (mixed $value) {
+    expect(fn () => TcgdexPayload::timestamp(['k' => $value], 'k'))->toThrow(InvalidArgumentException::class);
+})->with(['a word' => ['garbage'], 'a number' => [5], 'an array' => [['x']], 'an empty string' => ['']]);
