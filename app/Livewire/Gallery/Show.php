@@ -164,7 +164,7 @@ final class Show extends Component
         $totalCount = $this->set->card_count ?: $cards->count();
         // The collector's own choice for this set; a visitor sees the set the way they count it.
         $binder = app(MasterSets::class)->has($this->targetUser->id, $this->set->id)
-            ? MasterBinder::of($byNumber, $totalCount)
+            ? MasterBinder::of($byNumber, $totalCount, resolver: $resolver)
             : null;
 
         $rows = $binder === null

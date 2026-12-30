@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Collection\Services;
 
 use App\Modules\Catalog\Models\Card;
+use App\Modules\Catalog\Support\MasterPockets;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\MasterSet;
 use App\Modules\Collection\Scopes\TenantScope;
@@ -12,6 +13,7 @@ use App\Modules\Collection\Support\MasterBinder;
 use App\Support\Cast;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Which sets a collector counts by print. Every method names the collector
@@ -21,6 +23,9 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class MasterSets
 {
+    /** Bump when MasterPockets changes what counts, so cached layouts are dropped. */
+    private const LAYOUT_VERSION = 1;
+
     public function has(int $userId, int $setId): bool
     {
         return $this->of($userId)->where('set_id', $setId)->exists();
@@ -63,30 +68,86 @@ final class MasterSets
 
         $ids = array_keys($totals);
 
-        // Only the parts of the tcgdex payload that name a card's prints.
-        $cards = Card::query()
-            ->whereIn('set_id', $ids)
-            ->select(['id', 'set_id', 'local_id', 'variants', 'inferred_variants'])
-            ->selectRaw("jsonb_build_object('variants_detailed', raw->'variants_detailed', 'pricing', raw->'pricing') as raw")
-            ->get();
-
         $held = CollectionItem::query()
             ->whereIn('card_id', Card::query()->whereIn('set_id', $ids)->select('id'));
         $scopeItems($held);
         $copies = $held->get(['id', 'card_id', 'variant', 'quantity'])->groupBy('card_id');
 
-        foreach ($cards as $card) {
-            $card->setRelation('collectionItems', $copies->get($card->id) ?? $card->newCollection());
-        }
-
         $figures = [];
 
-        foreach ($cards->groupBy('set_id') as $setId => $inSet) {
-            $binder = MasterBinder::of($inSet, $totals[(int) $setId], priced: false);
-            $figures[(int) $setId] = ['owned' => $binder->owned, 'total' => $binder->total, 'strip' => $binder->strip];
+        foreach ($this->layouts($ids) as $setId => $layout) {
+            $cards = [];
+            $keys = [];
+
+            foreach ($layout as $id => [$number, $prints]) {
+                $card = (new Card)->forceFill(['id' => $id, 'local_id' => $number]);
+                $cards[] = $card->setRelation('collectionItems', $copies->get($id) ?? $card->newCollection());
+                $keys[$id] = $prints;
+            }
+
+            $binder = MasterBinder::of($cards, $totals[$setId], priced: false, keys: $keys);
+            $figures[$setId] = ['owned' => $binder->owned, 'total' => $binder->total, 'strip' => $binder->strip];
         }
 
         return $figures;
+    }
+
+    /**
+     * Each set's cards with their pocket keys. Working them out means decoding
+     * every card's catalogue payload, so it is kept until the set gains a card
+     * or one of its cards changes.
+     *
+     * @param  list<int>  $setIds
+     * @return array<int, array<int, array{0: string, 1: list<string>}>> set id => card id => [number, keys]
+     */
+    private function layouts(array $setIds): array
+    {
+        $names = [];
+        foreach (Card::query()->whereIn('set_id', $setIds)->groupBy('set_id')
+            ->selectRaw('set_id, count(*) as cards, max(updated_at) as changed')->toBase()->get() as $row) {
+            $names[Cast::int($row->set_id)] = implode(':', [
+                'master-pockets', self::LAYOUT_VERSION, Cast::int($row->set_id), Cast::int($row->cards), Cast::string($row->changed),
+            ]);
+        }
+
+        $cached = $names === [] ? [] : Cache::many(array_values($names));
+        $layouts = [];
+        $missing = [];
+
+        foreach ($names as $setId => $name) {
+            /** @var array<int, array{0: string, 1: list<string>}>|null $layout */
+            $layout = $cached[$name] ?? null;
+
+            if ($layout === null) {
+                $missing[] = $setId;
+            } else {
+                $layouts[$setId] = $layout;
+            }
+        }
+
+        if ($missing === []) {
+            return $layouts;
+        }
+
+        // Only the parts of the tcgdex payload that name a card's prints.
+        $cards = Card::query()
+            ->whereIn('set_id', $missing)
+            ->select(['id', 'set_id', 'local_id', 'variants', 'inferred_variants'])
+            ->selectRaw("jsonb_build_object('variants_detailed', raw->'variants_detailed', 'pricing', raw->'pricing') as raw")
+            ->get();
+
+        foreach ($cards as $card) {
+            $layouts[$card->set_id][$card->id] = [
+                (string) $card->local_id,
+                MasterPockets::keys($card->variants ?? [], $card->raw ?? [], $card->inferred_variants),
+            ];
+        }
+
+        foreach ($missing as $setId) {
+            Cache::put($names[$setId], $layouts[$setId], now()->addDay());
+        }
+
+        return $layouts;
     }
 
     /** @return Builder<MasterSet> */

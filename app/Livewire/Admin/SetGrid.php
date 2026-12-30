@@ -383,7 +383,8 @@ final class SetGrid extends Component
     public function render(): View
     {
         $collectionIds = Collection::query()->pluck('id');
-        $valuation = new Valuation(new CardPriceResolver);
+        $resolver = new CardPriceResolver;
+        $valuation = new Valuation($resolver);
 
         // Every card of the set, loaded once with the price rows that decide
         // its current price (see DecidingPriceRows), as the public set page
@@ -415,7 +416,7 @@ final class SetGrid extends Component
 
         // The stat band describes the whole set, not what the toolbar narrowed to.
         if ($master) {
-            $binder = MasterBinder::of($cards->sortBy('local_id', SORT_NATURAL | SORT_FLAG_CASE)->values(), $totalCount);
+            $binder = MasterBinder::of($cards->sortBy('local_id', SORT_NATURAL | SORT_FLAG_CASE)->values(), $totalCount, resolver: $resolver);
             $entries = $this->pocketEntries($binder, PocketImages::for($cards->modelKeys()))
                 ->filter(fn (array $entry): bool => $shown($entry['card']));
             $ownedCount = $binder->owned;

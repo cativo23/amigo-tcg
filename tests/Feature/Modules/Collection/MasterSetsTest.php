@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\MasterSet;
 use App\Modules\Collection\Services\MasterSets;
 use App\Support\AccountDeleter;
+use Illuminate\Support\Facades\DB;
 
 function masterSetFixture(string $id = 'sv08.5'): Set
 {
@@ -62,4 +63,27 @@ test('deleting the account removes the choices', function () {
     app(AccountDeleter::class)->delete($user);
 
     $this->assertDatabaseCount('master_sets', 0);
+});
+
+test('a set list works out each set\'s pockets once, until the catalogue changes a card', function () {
+    $card = budewCard();
+    $card->set->update(['card_count' => 1]);
+    $figures = fn (): array => app(MasterSets::class)->figures([$card->set_id => 1], fn ($items) => $items->whereRaw('1 = 0'));
+    $cardPayloadReads = function (Closure $call): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $call();
+
+        return count(array_filter(DB::getQueryLog(), fn (array $q): bool => str_contains($q['query'], 'variants_detailed')));
+    };
+
+    expect($cardPayloadReads($figures))->toBe(1)
+        ->and($cardPayloadReads($figures))->toBe(0)
+        ->and($figures()[$card->set_id]['total'])->toBe(4);
+
+    $this->travel(1)->minutes();
+    $card->update(['variants' => ['normal' => true, 'reverse' => false, 'holo' => false], 'raw' => []]);
+
+    expect($cardPayloadReads($figures))->toBe(1)
+        ->and($figures()[$card->set_id]['total'])->toBe(1);
 });

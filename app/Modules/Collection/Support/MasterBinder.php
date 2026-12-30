@@ -49,10 +49,12 @@ final readonly class MasterBinder
      *                                      collector's `collectionItems` and the deciding `priceSnapshots` loaded
      * @param  int  $setTotal  how many cards the set has
      * @param  bool  $priced  false for a page that shows counts only: no price row is needed or read
+     * @param  array<int, list<string>>  $keys  card id => MasterPockets::keys(), when already worked out
+     * @param  CardPriceResolver|null  $resolver  the page's own, so each card's history is indexed once
      */
-    public static function of(iterable $cards, int $setTotal, bool $priced = true): self
+    public static function of(iterable $cards, int $setTotal, bool $priced = true, array $keys = [], ?CardPriceResolver $resolver = null): self
     {
-        $resolver = new CardPriceResolver;
+        $resolver ??= new CardPriceResolver;
         $valuation = new Valuation($resolver);
 
         $pockets = [];
@@ -63,14 +65,14 @@ final readonly class MasterBinder
         $missingPriced = 0;
 
         foreach ($cards as $card) {
-            $keys = MasterPockets::keys($card->variants ?? [], $card->raw ?? [], $card->inferred_variants);
-            $single = count($keys) < 2;
+            $prints = $keys[$card->id] ?? MasterPockets::keys($card->variants ?? [], $card->raw ?? [], $card->inferred_variants);
+            $single = count($prints) < 2;
             $copies = array_values($card->collectionItems->all());
-            $filled = MasterPockets::filled($keys, array_map(fn (CollectionItem $item): ?string => $item->variant, $copies));
+            $filled = MasterPockets::filled($prints, array_map(fn (CollectionItem $item): ?string => $item->variant, $copies));
             $placed = 0;
 
             foreach ($filled as $position => $isFilled) {
-                $variant = $keys[$position] ?? null;
+                $variant = $prints[$position] ?? null;
                 $items = $single
                     ? $copies
                     : array_values(array_filter($copies, fn (CollectionItem $item): bool => $item->variant === $variant));
@@ -90,7 +92,7 @@ final readonly class MasterBinder
                 $pocket = [
                     'card' => $card,
                     'variant' => $variant,
-                    'label' => $variant === null || $single ? '' : self::versionName($variant),
+                    'label' => ! $priced || $variant === null || $single ? '' : self::versionName($variant),
                     'filled' => $isFilled,
                     'items' => $items,
                     'snapshot' => $snapshot,
