@@ -16,6 +16,7 @@ use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Services\CollectionService;
 use App\Modules\Collection\Services\Valuation;
 use App\Modules\Collection\Support\VariantChips;
+use App\Support\Cast;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection as SupportCollection;
@@ -167,11 +168,11 @@ final class SetGrid extends Component
                 'quantity' => 1,
             ]);
 
-            $ledger = Cache::get($this->ledgerKey($item->id));
+            $ledger = $this->undoLedger($item->id);
 
             Cache::put($this->ledgerKey($item->id), [
-                'pending' => (is_array($ledger) ? (int) $ledger['pending'] : 0) + 1,
-                'created' => $item->wasRecentlyCreated || (is_array($ledger) && $ledger['created'] === true),
+                'pending' => $ledger['pending'] + 1,
+                'created' => $item->wasRecentlyCreated || $ledger['created'],
             ], self::UNDO_WINDOW_SECONDS);
 
             RateLimiter::hit($key, 60);
@@ -189,6 +190,20 @@ final class SetGrid extends Component
             'created' => $item->wasRecentlyCreated,
             ...$this->countsFor($card, $variant),
         ];
+    }
+
+    /**
+     * What the undo window holds for a copy: how many adds can still be taken
+     * back, and whether one of them created the row.
+     *
+     * @return array{pending: int, created: bool}
+     */
+    private function undoLedger(int $itemId): array
+    {
+        $ledger = Cache::get($this->ledgerKey($itemId));
+        $ledger = is_array($ledger) ? $ledger : [];
+
+        return ['pending' => Cast::int($ledger['pending'] ?? null), 'created' => ($ledger['created'] ?? null) === true];
     }
 
     /**
@@ -309,9 +324,7 @@ final class SetGrid extends Component
                 return $refuse('That copy was edited since: use the panel.');
             }
 
-            $ledger = Cache::get($this->ledgerKey($item->id));
-            $pending = is_array($ledger) ? (int) $ledger['pending'] : 0;
-            $created = is_array($ledger) && $ledger['created'] === true;
+            ['pending' => $pending, 'created' => $created] = $this->undoLedger($item->id);
 
             if ($pending < 1) {
                 return $refuse('Nothing to undo.');

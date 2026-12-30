@@ -34,17 +34,17 @@ final class PhpRedisMemory implements RedisMemory
         }
 
         return [
-            'used' => (int) ($memory['used_memory'] ?? 0),
-            'max' => (int) ($memory['maxmemory'] ?? 0),
-            'policy' => (string) ($memory['maxmemory_policy'] ?? ''),
-            'evicted' => (int) ($stats['evicted_keys'] ?? 0),
+            'used' => Cast::int($memory['used_memory'] ?? null),
+            'max' => Cast::int($memory['maxmemory'] ?? null),
+            'policy' => Cast::string($memory['maxmemory_policy'] ?? null),
+            'evicted' => Cast::int($stats['evicted_keys'] ?? null),
         ];
     }
 
     public function countCacheKeys(string $pattern): int
     {
         $client = $this->client();
-        $match = (string) $client->getOption(Redis::OPT_PREFIX).$this->store()->getPrefix().$pattern;
+        $match = Cast::string($client->getOption(Redis::OPT_PREFIX)).$this->store()->getPrefix().$pattern;
 
         $cursor = '0';
         $count = 0;
@@ -53,7 +53,7 @@ final class PhpRedisMemory implements RedisMemory
             if (! is_array($reply) || count($reply) !== 2 || ! is_array($reply[1])) {
                 throw new LogicException('Redis SCAN returned an unexpected reply.');
             }
-            $cursor = (string) $reply[0];
+            $cursor = Cast::string($reply[0], '0');
             $count += count($reply[1]);
         } while ($cursor !== '0');
 

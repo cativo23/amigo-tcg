@@ -53,3 +53,9 @@ test('it leaves the nightly job\'s markers alone', function () {
     expect(Cache::has('tcgcsv:group:24451'))->toBeFalse()
         ->and(Cache::has(SyncTcgcsvPricesJob::BUILD_CACHE_KEY))->toBeFalse();
 });
+
+test('a cached value of another shape is a miss', function (mixed $stored) {
+    Cache::put('tcgcsv:link-lookup:5', $stored);
+
+    expect(app(TcgcsvGroupLookup::class)->get(5))->toBeNull();
+})->with(['text' => ['x'], 'no products' => [['build' => 'b', 'subTypes' => []]], 'a numeric build' => [['build' => 1, 'products' => [], 'subTypes' => []]]]);

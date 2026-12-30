@@ -43,6 +43,14 @@ final class TcgcsvGroupLookup
      */
     public function get(int $groupId): ?array
     {
-        return Cache::get(self::PREFIX.$groupId);
+        $lookup = Cache::get(self::PREFIX.$groupId);
+
+        if (! is_array($lookup) || ! is_string($lookup['build'] ?? null)
+            || ! is_array($lookup['products'] ?? null) || ! is_array($lookup['subTypes'] ?? null)) {
+            return null;
+        }
+
+        /** @var array{build: string, products: array<int, array{name: string, number: ?string}>, subTypes: array<int, array<string, array{market: ?int, low: ?int}>>} $lookup only put() writes this key */
+        return $lookup;
     }
 }

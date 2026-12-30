@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Services;
 
+use App\Support\Cast;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -38,7 +39,7 @@ final class PriceHistoryEpoch
             $epoch = Cache::get(self::KEY);
         }
 
-        return (int) $epoch;
+        return Cast::int($epoch);
     }
 
     /**

@@ -105,7 +105,7 @@ final class ReportPriceCoverage extends Command
         $previous = Cache::get(self::UNCONFIRMED_SEEN_KEY);
         Cache::forever(self::UNCONFIRMED_SEEN_KEY, $current);
 
-        return is_array($previous) ? array_values(array_diff($previous, $current)) : [];
+        return is_array($previous) ? array_values(array_diff(array_filter($previous, is_string(...)), $current)) : [];
     }
 
     /**
