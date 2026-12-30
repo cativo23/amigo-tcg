@@ -4,7 +4,7 @@
 
 <div class="col-page">
     <header class="wl-head">
-        <h1 class="wl-title">Wishlist</h1>
+        <h1 class="wl-title">{{ $heading }}</h1>
         @if ($count > 0)
             @php
                 $unpriced = $count - $priced;
@@ -16,6 +16,12 @@
             @if ($priced > 0)
                 <p class="col-note">Approx. TCGplayer market prices.</p>
             @endif
+        @endif
+        @if ($canShare)
+            <div class="wl-share">
+                <p role="status">{{ $published ? 'Anyone with the link can see this list. Your targets stay private.' : 'Only you can see this list.' }}</p>
+                <button type="button" class="wl-btn" wire:click="setPublic({{ $published ? 'false' : 'true' }})">{{ $published ? 'Make private' : 'Make public' }}</button>
+            </div>
         @endif
     </header>
 
@@ -33,18 +39,22 @@
                             <input id="wl-filter" type="search" wire:model.live.debounce.300ms="search" placeholder="Search your wishlist…" autocomplete="off" spellcheck="false">
                         </span>
                     @endif
-                    <button type="button" class="wl-btn" x-data x-on:click="document.getElementById('wl-add').showModal()">Add a card</button>
+                    @if ($owner)
+                        <button type="button" class="wl-btn" x-data x-on:click="document.getElementById('wl-add').showModal()">Add a card</button>
+                    @endif
                 </div>
             </div>
 
             @if ($count === 0)
                 <div class="col-empty">
                     <div class="col-pockets" aria-hidden="true"><i></i><i></i><i></i></div>
-                    @if ($hasHidden)
+                    @if (! $owner)
+                        <h2 class="col-empty-t">Nothing on this wishlist right now.</h2>
+                    @elseif ($hasHidden)
                         <h2 class="col-empty-t">You have every card on your list.</h2>
                     @else
                         <h2 class="col-empty-t">Nothing on your wishlist yet.</h2>
-                        <p>Add the cards you're looking for, from a set's missing pockets or by searching here. Only you can see this list.</p>
+                        <p>Add the cards you're looking for, from a set's missing pockets or by searching here.</p>
                     @endif
                 </div>
             @elseif ($entries->isEmpty())
@@ -64,9 +74,20 @@
                             :priority="$loop->index === 0"
                             :href="route('gallery.card', ['username' => $targetUser->username, 'setTcgdexId' => $entry['card']->set->tcgdex_id, 'localId' => $entry['card']->local_id])"
                         >
+                            @if ($owner)
+                                <span class="wl-mark-row">@if ($entry['atTarget'])<span class="wl-mark">At your target</span>@endif</span>
+                                <span class="wl-foot">
+                                    @if ($entry['target'] !== null)
+                                        <span>Target <b class="col-mono">{{ Money::format($entry['target']) }}</b></span>
+                                    @endif
+                                    <button type="button" class="wl-remove" x-data x-on:click="$wire.editTarget({{ $entry['id'] }}).then(() => $wire.targetWantId && document.getElementById('wl-target').showModal())" aria-label="{{ $entry['target'] === null ? 'Set target' : 'Edit target' }} for {{ $entry['card']->name }}">{{ $entry['target'] === null ? 'Set target' : 'Edit' }}</button>
+                                </span>
+                            @endif
                             <span class="wl-foot">
                                 <span>{{ $entry['print'] }}</span>
-                                <button type="button" class="wl-remove" wire:click="remove({{ $entry['id'] }})" aria-label="Remove {{ $entry['card']->name }} from wishlist">Remove</button>
+                                @if ($owner)
+                                    <button type="button" class="wl-remove" wire:click="remove({{ $entry['id'] }})" aria-label="Remove {{ $entry['card']->name }} from wishlist">Remove</button>
+                                @endif
                             </span>
                         </x-revamp.card-tile>
                     @endforeach
@@ -75,6 +96,7 @@
         </div>
     </section>
 
+    @if ($owner)
     {{-- x-ui.dialog's own close script is the deck pages'; here Alpine closes on its × and on the backdrop. --}}
     <x-ui.dialog id="wl-add" title="Add a card" x-data x-on:close="$wire.resetDialog()" x-on:click="if ($event.target === $el || $event.target.closest('[data-dialog-close]')) $el.close()" wire:ignore.self>
         <form wire:submit="runSearch" class="wl-search">
@@ -120,6 +142,23 @@
             <button type="button" class="wl-btn wl-btn--solid" wire:click="addWant">Add to wishlist</button>
         @endif
     </x-ui.dialog>
+
+    <x-ui.dialog id="wl-target" title="Target price" x-data x-on:target-saved.window="$el.close()" x-on:click="if ($event.target === $el || $event.target.closest('[data-dialog-close]')) $el.close()" wire:ignore.self>
+        <form wire:submit="saveTarget" class="wl-target">
+            <label class="ui-field">
+                <span class="ui-field__label">Price you'd pay (USD)</span>
+                <input type="text" inputmode="decimal" wire:model="targetInput" autofocus autocomplete="off">
+            </label>
+            @error('targetInput')
+                <p role="alert">{{ $message }}</p>
+            @enderror
+            <div class="wl-target-actions">
+                <button type="submit" class="wl-btn wl-btn--solid">Save</button>
+                <button type="button" class="wl-btn" wire:click="removeTarget">Remove target</button>
+            </div>
+        </form>
+    </x-ui.dialog>
+    @endif
 </div>
 
 @push('head')

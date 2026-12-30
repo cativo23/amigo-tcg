@@ -285,7 +285,7 @@ test('a full list renders every want', function () {
 
     $html = $this->actingAs($owner)->get('/carlos/wishlist')->assertOk()->getContent();
 
-    expect(substr_count($html, 'class="wl-remove"'))->toBe(500);
+    expect(substr_count($html, 'wire:click="remove('))->toBe(500);
 });
 
 /** A catalogue that lists one card it can sync, `me05-9`. */
@@ -378,3 +378,147 @@ test('closing the dialog forgets what it last said', function () {
         ->call('resetDialog')
         ->assertSet('notice', '')->assertSet('pickedCardId', null)->assertCount('results', 1);
 });
+
+function publish(User $user): User
+{
+    $user->forceFill(['wishlist_is_public' => true])->save();
+
+    return $user;
+}
+
+/** The page's own words, without markup. */
+function wishText(string $html): string
+{
+    return (string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES));
+}
+
+test('a target is saved in cents, shown on the tile, and can be removed', function () {
+    $owner = wishOwner();
+    $id = want($owner, wishCard('1', 5000))->id;
+
+    $page = Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->assertSee('Set target')
+        ->call('editTarget', $id)->set('targetInput', '40.5')->call('saveTarget')
+        ->assertHasNoErrors()->assertDispatched('target-saved');
+
+    expect(WishlistItem::query()->sole()->target_minor)->toBe(4050)
+        ->and(wishText($page->html()))->toContain('Target $40.50');
+
+    $page->call('editTarget', $id)->assertSet('targetInput', '40.50')->call('removeTarget')->assertSee('Set target');
+
+    expect(WishlistItem::query()->sole()->target_minor)->toBeNull();
+});
+
+test('a target that is not a positive dollar amount is refused', function (string $input) {
+    $owner = wishOwner();
+    $id = want($owner, wishCard('1', 5000))->id;
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->call('editTarget', $id)->set('targetInput', $input)->call('saveTarget')
+        ->assertHasErrors('targetInput')->assertNotDispatched('target-saved');
+
+    expect(WishlistItem::query()->sole()->target_minor)->toBeNull();
+})->with(['', '0', '-5', 'abc', '1.234', '1e3', '1000000.01']);
+
+test('a want is marked only when its price is at or below the target', function (?int $price, int $target, bool $marked) {
+    $owner = wishOwner();
+    want($owner, wishCard('1', $price))->update(['target_minor' => $target]);
+
+    $page = $this->actingAs($owner)->get('/carlos/wishlist')->assertOk();
+
+    $marked ? $page->assertSee('At your target') : $page->assertDontSee('At your target');
+})->with([
+    'below' => [3000, 4000, true],
+    'equal' => [4000, 4000, true],
+    'above' => [5000, 4000, false],
+    'no price' => [null, 4000, false],
+]);
+
+test('the owner publishes and unpublishes the list', function () {
+    $owner = wishOwner();
+
+    $page = Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->assertSee('Only you can see this list.')
+        ->call('setPublic', true)->assertSee('Anyone with the link can see this list. Your targets stay private.');
+
+    expect($owner->fresh()->wishlist_is_public)->toBeTrue();
+
+    $page->call('setPublic', false)->assertSee('Only you can see this list.');
+
+    expect($owner->fresh()->wishlist_is_public)->toBeFalse();
+});
+
+test('a visitor reads a published list without targets or controls', function () {
+    $owner = publish(wishOwner(['name' => 'Carlos']));
+    want($owner, wishCard('1', 3000))->update(['target_minor' => 4000]);
+
+    $html = $this->get('/carlos/wishlist')->assertOk()->getContent();
+
+    expect(wishText($html))->toContain('Carlos’s wishlist')->toContain('Card 1')->toContain('$30.00 for one of each.');
+    expect(wishText($html))->not->toContain('At your target')->not->toContain('Target')->not->toContain('$40.00')
+        ->not->toContain('Remove')->not->toContain('Add a card')->not->toContain('Make private')->not->toContain('Only you can see');
+    expect($html)->not->toContain('wl-target')->not->toContain('wl-add');
+});
+
+test('a visitor can filter a published list and can change nothing', function (string $action, array $arguments) {
+    $owner = publish(wishOwner());
+    $id = want($owner, wishCard('1', 3000, ['name' => 'Fomantis']))->id;
+    want($owner, wishCard('2', 1000, ['name' => 'Gastly']));
+
+    $page = Livewire::test(Wishlist::class, ['username' => 'carlos'])
+        ->set('search', 'fom')->assertSee('Fomantis')->assertDontSee('Gastly');
+
+    $page->call($action, ...($action === 'remove' || $action === 'editTarget' ? [$id] : $arguments))->assertNotFound();
+
+    expect(WishlistItem::withoutGlobalScopes()->count())->toBe(2)
+        ->and($owner->fresh()->wishlist_is_public)->toBeTrue();
+})->with([
+    ['runSearch', []], ['loadMore', []], ['pick', ['me05-1']], ['addWant', []], ['remove', []],
+    ['resetDialog', []], ['editTarget', []], ['saveTarget', []], ['removeTarget', []], ['setPublic', [false]],
+]);
+
+test('a published list is gone for visitors once it is made private', function () {
+    $owner = publish(wishOwner());
+    $this->get('/carlos/wishlist')->assertOk();
+
+    $owner->forceFill(['wishlist_is_public' => false])->save();
+
+    $this->get('/carlos/wishlist')->assertNotFound();
+});
+
+test('a published list with nothing left to find says so without saying why', function () {
+    $owner = publish(wishOwner());
+
+    $this->get('/carlos/wishlist')->assertOk()->assertSee('Nothing on this wishlist right now.')
+        ->assertDontSee('You have every card on your list.')->assertDontSee('Add the cards');
+});
+
+test('a visitor\'s page reads price rows through the deciding query only', function () {
+    $owner = publish(wishOwner());
+    want($owner, wishCard('1', 5000));
+    Cache::flush();
+
+    $read = PriceRowReads::during(fn () => Livewire::test(Wishlist::class, ['username' => 'carlos']));
+
+    expect($read->stray)->toBe([])->and($read->deciding)->toHaveCount(1);
+});
+
+test('an owner who can no longer keep a wishlist can still make a published one private', function () {
+    $owner = publish(wishOwner(['email_verified_at' => null]));
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->assertSee('Make private')->assertDontSee('Add a card')
+        ->call('setPublic', false)->assertRedirect(route('gallery.index', ['username' => 'carlos']));
+
+    expect($owner->fresh()->wishlist_is_public)->toBeFalse();
+});
+
+test('a target keeps every cent, up to both limits', function (string $input, int $minor) {
+    $owner = wishOwner();
+    $id = want($owner, wishCard('1'))->id;
+
+    Livewire::actingAs($owner)->test(Wishlist::class, ['username' => 'carlos'])
+        ->call('editTarget', $id)->set('targetInput', $input)->call('saveTarget')->assertHasNoErrors();
+
+    expect(WishlistItem::query()->sole()->target_minor)->toBe($minor);
+})->with([['0.29', 29], ['0.01', 1], ['1000000', 100000000]]);

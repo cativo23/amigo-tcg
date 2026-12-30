@@ -95,6 +95,13 @@ return [
             'me01-188',    // Mega Lucario ex (MHR), Mega Evolution
             'me05-116',    // Mega Darkrai ex (SIR), Pitch Black
         ],
+        // The demo's public wishlist: cards it holds no copy of.
+        'wants' => [
+            'sv03.5-205',  // Mew ex (HR), 151
+            'sv08.5-167',  // Eevee ex (SIR), Prismatic Evolutions
+            'me02-130',    // Mega Charizard X ex (MHR), Phantasmal Flames
+            'sv08.5-156',  // Sylveon ex (SIR), Prismatic Evolutions
+        ],
     ],
 
     /**

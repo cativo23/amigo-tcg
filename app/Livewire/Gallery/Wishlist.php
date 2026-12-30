@@ -14,6 +14,7 @@ use App\Modules\Catalog\Services\CatalogSyncService;
 use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Catalog\Support\CardVariants;
 use App\Modules\Collection\Models\WishlistItem;
+use App\Modules\Collection\Services\PublicWishlist;
 use App\Modules\Collection\Services\WishlistAddResult;
 use App\Modules\Collection\Services\WishlistService;
 use Illuminate\Contracts\View\View;
@@ -27,9 +28,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 /**
- * The owner's private list of cards to find, each at its current price, and
- * the search that adds any card of the catalogue to it. Anyone else gets the
- * same 404 as a page that does not exist.
+ * A collector's list of cards to find, each at its current price. The owner
+ * also adds, removes, sets target prices and publishes it. Anyone else reads a
+ * published list without targets or controls, and otherwise gets the same 404
+ * as a page that does not exist.
  */
 #[Layout('layouts.revamp')]
 final class Wishlist extends Component
@@ -99,10 +101,16 @@ final class Wishlist extends Component
 
     public string $notice = '';
 
+    #[Locked]
+    public ?int $targetWantId = null;
+
+    /** The target being typed, in dollars. */
+    public string $targetInput = '';
+
     public function mount(string $username): void
     {
         $this->resolveTargetUser($username);
-        $this->guard();
+        $this->guardView();
     }
 
     public function runSearch(CardCatalogProvider $provider): void
@@ -249,17 +257,74 @@ final class Wishlist extends Component
         $this->reset('pickedCardId', 'pickedTcgdexId', 'printOptions', 'variant', 'notice');
     }
 
+    public function editTarget(int $itemId): void
+    {
+        $this->guard();
+        $this->resetErrorBag();
+        $want = WishlistItem::query()->where('user_id', $this->targetUser->id)->find($itemId);
+        $this->targetWantId = $want?->id;
+        $this->targetInput = $want?->target_minor === null ? '' : number_format($want->target_minor / 100, 2, '.', '');
+    }
+
+    public function saveTarget(WishlistService $wishlist): void
+    {
+        $this->guard();
+
+        if ($this->targetWantId === null) {
+            return;
+        }
+
+        $this->validate(
+            ['targetInput' => 'required|numeric|decimal:0,2|min:0.01|max:1000000'],
+            ['targetInput.*' => 'Enter a price from $0.01 to $1,000,000, with at most two decimals.'],
+        );
+
+        $wishlist->setTarget($this->targetUser->id, $this->targetWantId, (int) round((float) $this->targetInput * 100));
+        $this->dispatch('target-saved');
+    }
+
+    public function removeTarget(WishlistService $wishlist): void
+    {
+        $this->guard();
+
+        if ($this->targetWantId === null) {
+            return;
+        }
+
+        $wishlist->setTarget($this->targetUser->id, $this->targetWantId, null);
+        $this->dispatch('target-saved');
+    }
+
+    /**
+     * Publishing needs a wishlist. Taking a list back needs only being its
+     * owner, so losing that right never leaves it published for good.
+     */
+    public function setPublic(bool $public): void
+    {
+        if ($public || ! $this->isOwnerViewing()) {
+            $this->guard();
+        }
+
+        $this->targetUser->forceFill(['wishlist_is_public' => $public])->save();
+
+        if (! $public && ! $this->canKeepWishlist()) {
+            $this->redirectRoute('gallery.index', ['username' => $this->targetUser->username]);
+        }
+    }
+
     public function render(WishlistService $wishlist): View
     {
         // A filter keystroke updates the page without calling any action.
-        $this->guard();
-        $wants = $wishlist->visible($this->targetUser->id);
+        $public = $this->guardView();
+        $owner = $this->canKeepWishlist();
+        $wants = $public === null || $owner ? $wishlist->visible($this->targetUser->id) : $public->wants();
+        $published = PublicWishlist::for($this->targetUser) !== null;
         $resolver = new CardPriceResolver;
 
         // One read for every wanted card, whatever the filter shows.
         app(DecidingPriceRows::class)->loadOnto(new EloquentCollection($wants->map->card->unique('id')->values()->all()));
 
-        $entries = $wants->map(function (WishlistItem $want) use ($resolver): array {
+        $entries = $wants->map(function (WishlistItem $want) use ($resolver, $owner): array {
             $snapshot = $resolver->resolveForVariant($want->card, $want->variant);
 
             return [
@@ -268,6 +333,9 @@ final class Wishlist extends Component
                 'print' => $want->variant === null ? 'Any print' : CardVariants::label($want->variant),
                 'snapshot' => $snapshot,
                 'weekDelta' => $resolver->weekDeltaFor($want->card, $snapshot),
+                'target' => $owner ? $want->target_minor : null,
+                'atTarget' => $owner && $want->target_minor !== null && $snapshot?->market_minor !== null
+                    && $snapshot->market_minor <= $want->target_minor,
             ];
         });
         $prices = $entries->map(fn (array $e) => $e['snapshot']?->market_minor)->filter(fn (?int $minor) => $minor !== null);
@@ -284,13 +352,30 @@ final class Wishlist extends Component
             'priced' => $prices->count(),
             'total' => (int) $prices->sum(),
             // Told apart so an all-found list does not read as one never started.
-            'hasHidden' => $entries->isEmpty() && WishlistItem::query()->where('user_id', $this->targetUser->id)->exists(),
+            'hasHidden' => $owner && $entries->isEmpty() && WishlistItem::query()->where('user_id', $this->targetUser->id)->exists(),
+            'owner' => $owner,
+            'published' => $published,
+            'canShare' => $owner || ($published && $this->isOwnerViewing()),
+            'heading' => $owner ? 'Wishlist' : $this->collectorName().'’s wishlist',
         ])->layoutData([
-            'title' => 'Wishlist',
-            'isOwner' => true,
+            'title' => $owner ? 'Wishlist' : $this->collectorName().'’s wishlist',
+            'isOwner' => $this->isOwnerViewing(),
         ]);
     }
 
+    /** The owner, or anyone while the list is published. Returns the public read model when there is one. */
+    private function guardView(): ?PublicWishlist
+    {
+        $public = PublicWishlist::for($this->targetUser);
+
+        if ($public === null) {
+            $this->guard();
+        }
+
+        return $public;
+    }
+
+    /** Owner only: every action asks, since a Livewire update does not rerun mount. */
     private function guard(): void
     {
         if (! $this->canKeepWishlist()) {

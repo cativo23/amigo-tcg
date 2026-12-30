@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 9 | Wishlist targets and sharing (F3) | M | med | heavy | Minor | F |
 | 10 | Larastan level 9 (E5) | M | low | medium | none | L |
 | 11 | Owner stats (H6) and the master set spec (F4) | S–M | low–med | light | Minor | L |
 | 12 | Master set mode, the build (F5) | L | med | heavy | Minor | F |
@@ -146,12 +145,6 @@ The code is in; production runs it in `log`. Check those two runs against
 nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
-
-## Session 9 — Wishlist targets and sharing (F3)
-
-`M · med` · spec `phase-09-wishlist.md`. A target price per want (with a non-colour "below
-target" marker) and an optional public wishlist page. Open: where the public
-flag lives (decide with H2 in session 14). 🚀 **Minor** (migration).
 
 ## Session 10 — Larastan level 9 (E5)
 
@@ -253,7 +246,12 @@ Each waits on a trigger; none is a session until it fires.
 - **Rename the product-id signals**: the
   Cardmarket product ids in `cards.raw` that tell prints apart — whenever;
   nothing depends on it.
-- **Wishlist alerts by email** — its own spec, after session 9.
+- **A limit on the Livewire update endpoint** — one anonymous request can
+  batch up to 200 components (Livewire's default), and the collection, set and
+  public wishlist pages all render on it, unthrottled. Lower
+  `livewire.payload.max_components` and throttle the route if production shows
+  it being abused.
+- **Wishlist alerts by email** — its own spec.
 - **Automatic links for stamped prints** (Prize Pack group 22880 by name
   and number) — postponed by the owner; `catalog:link-tcgplayer` covers it
   by hand.

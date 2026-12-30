@@ -49,6 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'suspended_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'wishlist_is_public' => 'boolean',
         ];
     }
 

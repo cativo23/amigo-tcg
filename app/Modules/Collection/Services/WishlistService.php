@@ -9,14 +9,15 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
 use App\Modules\Collection\Models\WishlistItem;
+use App\Modules\Collection\Scopes\TenantScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The signed-in member's own wishlist: every query goes through TenantScope, so
- * a call for anyone else finds nothing. A want for something the member already
+ * The signed-in member's own wishlist: every query of wants goes through
+ * TenantScope, so a call for anyone else finds nothing. A want for something the member already
  * owns is hidden when the list is read, never deleted, so no add path has to
  * know about wishlists.
  */
@@ -71,6 +72,12 @@ final class WishlistService
         return $this->query($userId)->whereKey($itemId)->delete() > 0;
     }
 
+    /** A null target clears it. */
+    public function setTarget(int $userId, int $itemId, ?int $targetMinor): void
+    {
+        $this->query($userId)->whereKey($itemId)->update(['target_minor' => $targetMinor]);
+    }
+
     /** Every print of the card. */
     public function removeCard(int $userId, int $cardId): void
     {
@@ -108,7 +115,7 @@ final class WishlistService
      * @param  EloquentCollection<int, WishlistItem>  $wants
      * @return EloquentCollection<int, WishlistItem> those not already owned
      */
-    private function stillWanted(int $userId, EloquentCollection $wants): EloquentCollection
+    public function stillWanted(int $userId, EloquentCollection $wants): EloquentCollection
     {
         $owned = $this->ownedPrints($userId, $wants->pluck('card_id')->all());
 
@@ -130,7 +137,8 @@ final class WishlistService
         $owned = [];
 
         CollectionItem::query()
-            ->whereIn('collection_id', Collection::query()->where('user_id', $userId)->select('id'))
+            // Every collection of the member, whoever is reading: a public wishlist hides owned wants from strangers too.
+            ->whereIn('collection_id', Collection::withoutGlobalScope(TenantScope::class)->where('user_id', $userId)->select('id'))
             ->whereIn('card_id', $cardIds)
             ->get(['card_id', 'variant'])
             ->each(function (CollectionItem $item) use (&$owned): void {

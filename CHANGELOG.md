@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Wishlist target prices: set what you would pay for a card, and the list marks
+  it "At your target" when the price gets there. Only you see your targets.
+- A wishlist can be made public. Visitors see each card you are still looking
+  for, its print, price and the total, and can open each card's page. It stays
+  private until you publish it.
+
 ### Fixed
 
 - A card tcgdex has no image for now takes its TCGplayer product's image as soon
@@ -14,6 +22,10 @@ All notable changes to this project are documented here. Format follows
 
 ### Operations
 
+- One migration (`users.wishlist_is_public`, `wishlist_items.target_minor`):
+  run it by hand before the new image starts.
+- `demo:seed-gallery` now publishes the demo account's wishlist and adds four
+  cards to it.
 - Run `php artisan catalog:backfill-images` once (`--dry-run` first) to fill in
   cards already stored without an image.
 

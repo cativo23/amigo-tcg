@@ -12,6 +12,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Models\WishlistItem;
 use App\Modules\Collection\Scopes\TenantScope;
 use Mockery\MockInterface;
 use Spatie\LaravelData\DataCollection;
@@ -21,6 +22,7 @@ beforeEach(function () {
         'amigotcg.demo.username' => 'demo',
         'amigotcg.demo.email' => 'demo@tcg-vault.invalid',
         'amigotcg.demo.cards' => ['me05-116', 'me05-120'],
+        'amigotcg.demo.wants' => [],
     ]);
 
     $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
@@ -128,4 +130,19 @@ test('changing the configured username renames the existing demo account', funct
 
     expect(User::where('email', 'demo@tcg-vault.invalid')->value('username'))->toBe('showcase')
         ->and(User::where('email', 'demo@tcg-vault.invalid')->count())->toBe(1);
+});
+
+test('it publishes the demo wishlist and adds each configured want once', function () {
+    config(['amigotcg.demo.wants' => ['me05-121']]);
+    $card = Card::create(['tcgdex_id' => 'me05-121', 'set_id' => Set::firstOrFail()->id, 'local_id' => '121', 'name' => 'Mega Zeraora ex']);
+    fakeProvider()->shouldNotReceive('findCard');
+
+    $this->artisan('demo:seed-gallery')->assertSuccessful();
+    $this->artisan('demo:seed-gallery')->assertSuccessful();
+
+    $demo = User::where('username', 'demo')->firstOrFail();
+
+    expect($demo->wishlist_is_public)->toBeTrue()
+        ->and(WishlistItem::withoutGlobalScope(TenantScope::class)->where('user_id', $demo->id)->get(['card_id', 'variant'])->toArray())
+        ->toBe([['card_id' => $card->id, 'variant' => null]]);
 });

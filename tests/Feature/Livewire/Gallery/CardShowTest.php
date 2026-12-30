@@ -1530,3 +1530,41 @@ test('the owner can open the card page of a wanted card their public collection 
         ->assertSee('Sprigatito')->assertSee('Scarlet Base')
         ->assertDontSee('href="'.url('/carlos/sv1').'"', false);
 });
+
+test('a visitor can open the card page of a card on a published wishlist, and nothing else of that set', function () {
+    test()->seed(PermissionSeeder::class);
+    $owner = User::factory()->create(['username' => 'carlos']);
+    $set = Set::create(['tcgdex_id' => 'sv1', 'name' => 'Scarlet Base']);
+    $wanted = Card::create(['tcgdex_id' => 'sv1-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Sprigatito']);
+    $owned = Card::create(['tcgdex_id' => 'sv1-3', 'set_id' => $set->id, 'local_id' => '3', 'name' => 'Meowscarada']);
+    Card::create(['tcgdex_id' => 'sv1-2', 'set_id' => $set->id, 'local_id' => '2', 'name' => 'Floragato']);
+    WishlistItem::create(['user_id' => $owner->id, 'card_id' => $wanted->id]);
+    WishlistItem::create(['user_id' => $owner->id, 'card_id' => $owned->id]);
+    $hidden = Collection::factory()->for($owner)->create(['is_public' => false]);
+    CollectionItem::create(['collection_id' => $hidden->id, 'card_id' => $owned->id, 'card_tcgdex_id' => $owned->tcgdex_id, 'condition' => 'NM', 'quantity' => 1]);
+
+    $this->get('/carlos/sv1/1')->assertNotFound();
+
+    $owner->forceFill(['wishlist_is_public' => true])->save();
+
+    $this->get('/carlos/sv1/1')->assertOk()->assertSee('Sprigatito')
+        ->assertDontSee('href="'.url('/carlos/sv1').'"', false);
+    $this->get('/carlos/sv1/2')->assertNotFound();
+    $this->get('/carlos/sv1/3')->assertNotFound();
+});
+
+test('an open card page stops answering once the wishlist that opened it is closed', function (Closure $close) {
+    $owner = User::factory()->create(['username' => 'carlos']);
+    $owner->forceFill(['wishlist_is_public' => true])->save();
+    $set = Set::create(['tcgdex_id' => 'sv1', 'name' => 'Scarlet Base']);
+    $card = Card::create(['tcgdex_id' => 'sv1-1', 'set_id' => $set->id, 'local_id' => '1', 'name' => 'Sprigatito']);
+    WishlistItem::create(['user_id' => $owner->id, 'card_id' => $card->id]);
+    $page = Livewire::test(CardShow::class, ['username' => 'carlos', 'setTcgdexId' => 'sv1', 'localId' => '1']);
+
+    $close($owner);
+
+    $page->call('selectRange', '1m')->assertNotFound();
+})->with([
+    'made private' => [fn (User $u) => $u->forceFill(['wishlist_is_public' => false])->save()],
+    'suspended' => [fn (User $u) => $u->forceFill(['suspended_at' => now()])->save()],
+]);

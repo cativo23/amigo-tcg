@@ -17,11 +17,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $user_id
  * @property int $card_id
  * @property ?string $variant null means any print
+ * @property ?int $target_minor the price the member would pay, in US cents
  * @property-read Card $card
  */
 final class WishlistItem extends Model
 {
-    protected $fillable = ['user_id', 'card_id', 'variant'];
+    protected $fillable = ['user_id', 'card_id', 'variant', 'target_minor'];
+
+    protected function casts(): array
+    {
+        return ['target_minor' => 'integer'];
+    }
 
     protected static function booted(): void
     {
