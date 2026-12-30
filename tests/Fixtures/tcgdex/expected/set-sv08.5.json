@@ -1,0 +1,15 @@
+{
+    "tcgdexId": "sv08.5",
+    "name": "Prismatic Evolutions",
+    "series": "Scarlet & Violet",
+    "releasedOn": "2025-01-17T00:00:00+00:00",
+    "cardCount": 180,
+    "logoUrl": "https://assets.tcgdex.net/en/sv/sv08.5/logo.png",
+    "abbreviation": "PRE",
+    "variantCounts": {
+        "normal": 81,
+        "holo": 127,
+        "reverse": 268,
+        "firstEd": 0
+    }
+}

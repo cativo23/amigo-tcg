@@ -1,0 +1,161 @@
+{
+    "tcgdexId": "sv01-001",
+    "setTcgdexId": "sv01",
+    "localId": "001",
+    "name": "Pineco",
+    "rarity": "Common",
+    "variants": {
+        "firstEdition": false,
+        "holo": false,
+        "normal": true,
+        "reverse": true,
+        "wPromo": false
+    },
+    "officialImageUrl": "https://assets.tcgdex.net/en/sv/sv01/001/high.webp",
+    "prices": [
+        {
+            "source": "tcgplayer",
+            "variant": "normal",
+            "marketMinor": 11,
+            "lowMinor": 1,
+            "sourceUpdatedAt": "2026-12-29T14:34:07+00:00",
+            "raw": {
+                "productId": 487828,
+                "lowPrice": 0.01,
+                "midPrice": 0.17,
+                "highPrice": 19.56,
+                "marketPrice": 0.11,
+                "directLowPrice": null
+            }
+        },
+        {
+            "source": "tcgplayer",
+            "variant": "reverse-holofoil",
+            "marketMinor": 25,
+            "lowMinor": 4,
+            "sourceUpdatedAt": "2026-12-29T14:34:07+00:00",
+            "raw": {
+                "productId": 487828,
+                "lowPrice": 0.04,
+                "midPrice": 0.26,
+                "highPrice": 19.56,
+                "marketPrice": 0.25,
+                "directLowPrice": null
+            }
+        }
+    ],
+    "raw": {
+        "category": "Pokemon",
+        "id": "sv01-001",
+        "illustrator": "Shigenori Negishi",
+        "image": "https://assets.tcgdex.net/en/sv/sv01/001",
+        "localId": "001",
+        "name": "Pineco",
+        "rarity": "Common",
+        "set": {
+            "cardCount": {
+                "official": 198,
+                "total": 258
+            },
+            "id": "sv01",
+            "logo": "https://assets.tcgdex.net/en/sv/sv01/logo",
+            "name": "Scarlet & Violet",
+            "symbol": "https://assets.tcgdex.net/univ/sv/sv01/symbol"
+        },
+        "variants": {
+            "firstEdition": false,
+            "holo": false,
+            "normal": true,
+            "reverse": true,
+            "wPromo": false
+        },
+        "variants_detailed": [
+            {
+                "type": "normal",
+                "size": "standard",
+                "variantId": "endfynwn4n10gzq"
+            },
+            {
+                "type": "reverse",
+                "size": "standard",
+                "variantId": "cm4kqul3x1bwlz1f"
+            }
+        ],
+        "dexId": [
+            204
+        ],
+        "hp": 60,
+        "types": [
+            "Grass"
+        ],
+        "description": "It spits out a fluid that it uses to glue tree bark to its body. The fluid hardens when it touches air.",
+        "stage": "Basic",
+        "attacks": [
+            {
+                "cost": [
+                    "Colorless",
+                    "Colorless"
+                ],
+                "name": "Guard Press",
+                "effect": "During your opponent's next turn, this Pokémon takes 30 less damage from attacks (after applying Weakness and Resistance).",
+                "damage": 10
+            }
+        ],
+        "weaknesses": [
+            {
+                "type": "Fire",
+                "value": "×2"
+            }
+        ],
+        "retreat": 2,
+        "regulationMark": "G",
+        "legal": {
+            "standard": false,
+            "expanded": true
+        },
+        "updated": "2026-08-20T01:44:01+01:00",
+        "thirdParty": {
+            "cardmarket": 702298,
+            "tcgplayer": 487828
+        },
+        "pricing": {
+            "cardmarket": {
+                "updated": "2026-12-29T14:33:53.412Z",
+                "unit": "EUR",
+                "idProduct": 702298,
+                "avg": 0.05,
+                "low": 0.02,
+                "trend": 0.03,
+                "avg1": 0.02,
+                "avg7": 0.04,
+                "avg30": 0.04,
+                "avg-holo": 0.12,
+                "low-holo": 0.02,
+                "trend-holo": 0.16,
+                "avg1-holo": 0.27,
+                "avg7-holo": 0.18,
+                "avg30-holo": 0.15
+            },
+            "tcgplayer": {
+                "unit": "USD",
+                "updated": "2026-12-29T14:34:07.013Z",
+                "normal": {
+                    "productId": 487828,
+                    "lowPrice": 0.01,
+                    "midPrice": 0.17,
+                    "highPrice": 19.56,
+                    "marketPrice": 0.11,
+                    "directLowPrice": null
+                },
+                "reverse-holofoil": {
+                    "productId": 487828,
+                    "lowPrice": 0.04,
+                    "midPrice": 0.26,
+                    "highPrice": 19.56,
+                    "marketPrice": 0.25,
+                    "directLowPrice": null
+                }
+            }
+        }
+    }
+}

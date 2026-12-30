@@ -1,0 +1,170 @@
+[
+    {
+        "tcgdexId": "basep-1",
+        "setTcgdexId": "basep",
+        "localId": "1",
+        "name": "Pikachu",
+        "imageUrl": "https://assets.tcgdex.net/en/base/basep/1/high.webp"
+    },
+    {
+        "tcgdexId": "fut2020-1",
+        "setTcgdexId": "fut2020",
+        "localId": "1",
+        "name": "Pikachu on the Ball",
+        "imageUrl": "https://assets.tcgdex.net/en/swsh/fut2020/1/high.webp"
+    },
+    {
+        "tcgdexId": "tk-hs-r-2",
+        "setTcgdexId": "tk",
+        "localId": "2",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "2024sv-2",
+        "setTcgdexId": "2024sv",
+        "localId": "2",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "basep-4",
+        "setTcgdexId": "basep",
+        "localId": "4",
+        "name": "Pikachu",
+        "imageUrl": "https://assets.tcgdex.net/en/base/basep/4/high.webp"
+    },
+    {
+        "tcgdexId": "2018sm-4",
+        "setTcgdexId": "2018sm",
+        "localId": "4",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "cel25-5",
+        "setTcgdexId": "cel25",
+        "localId": "5",
+        "name": "Pikachu",
+        "imageUrl": "https://assets.tcgdex.net/en/swsh/cel25/5/high.webp"
+    },
+    {
+        "tcgdexId": "2014xy-5",
+        "setTcgdexId": "2014xy",
+        "localId": "5",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "2017sm-5",
+        "setTcgdexId": "2017sm",
+        "localId": "5",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "ex5.5-5",
+        "setTcgdexId": "ex5.5",
+        "localId": "5",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "tk-ex-latio-6",
+        "setTcgdexId": "tk",
+        "localId": "6",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "cel25-6",
+        "setTcgdexId": "cel25",
+        "localId": "6",
+        "name": "Flying Pikachu V",
+        "imageUrl": "https://assets.tcgdex.net/en/swsh/cel25/6/high.webp"
+    },
+    {
+        "tcgdexId": "2019sm-6",
+        "setTcgdexId": "2019sm",
+        "localId": "6",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "2015xy-6",
+        "setTcgdexId": "2015xy",
+        "localId": "6",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "2016xy-6",
+        "setTcgdexId": "2016xy",
+        "localId": "6",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "2023sv-6",
+        "setTcgdexId": "2023sv",
+        "localId": "6",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "cel25-7",
+        "setTcgdexId": "cel25",
+        "localId": "7",
+        "name": "Flying Pikachu VMAX",
+        "imageUrl": "https://assets.tcgdex.net/en/swsh/cel25/7/high.webp"
+    },
+    {
+        "tcgdexId": "2022swsh-7",
+        "setTcgdexId": "2022swsh",
+        "localId": "7",
+        "name": "Pikachu",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "ru1-7",
+        "setTcgdexId": "ru1",
+        "localId": "7",
+        "name": "Pikachu",
+        "imageUrl": "https://assets.tcgdex.net/en/pl/ru1/7/high.webp"
+    },
+    {
+        "tcgdexId": "cel25-8",
+        "setTcgdexId": "cel25",
+        "localId": "8",
+        "name": "Surfing Pikachu V",
+        "imageUrl": "https://assets.tcgdex.net/en/swsh/cel25/8/high.webp"
+    },
+    {
+        "tcgdexId": "30th-c-008",
+        "setTcgdexId": "30th",
+        "localId": "008",
+        "name": "Pikachu & Zekrom GX",
+        "imageUrl": null
+    },
+    {
+        "tcgdexId": "P-A-009",
+        "setTcgdexId": "P",
+        "localId": "009",
+        "name": "Pikachu",
+        "imageUrl": "https://assets.tcgdex.net/en/tcgp/P-A/009/high.webp"
+    },
+    {
+        "tcgdexId": "cel25-9",
+        "setTcgdexId": "cel25",
+        "localId": "9",
+        "name": "Surfing Pikachu VMAX",
+        "imageUrl": "https://assets.tcgdex.net/en/swsh/cel25/9/high.webp"
+    },
+    {
+        "tcgdexId": "pop6-9",
+        "setTcgdexId": "pop6",
+        "localId": "9",
+        "name": "Pikachu",
+        "imageUrl": "https://assets.tcgdex.net/en/pop/pop6/9/high.webp"
+    }
+]

@@ -1,0 +1,173 @@
+{
+    "tcgdexId": "me05-116",
+    "setTcgdexId": "me05",
+    "localId": "116",
+    "name": "Mega Darkrai ex",
+    "rarity": "Special illustration rare",
+    "variants": {
+        "firstEdition": false,
+        "holo": true,
+        "normal": false,
+        "reverse": false,
+        "wPromo": false
+    },
+    "officialImageUrl": "https://assets.tcgdex.net/en/me/me05/116/high.webp",
+    "prices": [
+        {
+            "source": "tcgplayer",
+            "variant": "holofoil",
+            "marketMinor": 13437,
+            "lowMinor": 13261,
+            "sourceUpdatedAt": "2026-12-29T14:34:08+00:00",
+            "raw": {
+                "productId": 704873,
+                "lowPrice": 132.61,
+                "midPrice": 157.32,
+                "highPrice": 999.99,
+                "marketPrice": 134.37,
+                "directLowPrice": null
+            }
+        }
+    ],
+    "raw": {
+        "category": "Pokemon",
+        "id": "me05-116",
+        "illustrator": "AKIRA EGAWA",
+        "image": "https://assets.tcgdex.net/en/me/me05/116",
+        "localId": "116",
+        "name": "Mega Darkrai ex",
+        "rarity": "Special illustration rare",
+        "set": {
+            "cardCount": {
+                "official": 84,
+                "total": 120
+            },
+            "id": "me05",
+            "logo": "https://assets.tcgdex.net/en/me/me05/logo",
+            "name": "Pitch Black",
+            "symbol": "https://assets.tcgdex.net/univ/me/me05/symbol"
+        },
+        "variants": {
+            "firstEdition": false,
+            "holo": true,
+            "normal": false,
+            "reverse": false,
+            "wPromo": false
+        },
+        "variants_detailed": [
+            {
+                "type": "holo",
+                "size": "standard",
+                "thirdParty": {
+                    "cardmarket": 895901,
+                    "tcgplayer": 704873
+                },
+                "variantId": "jr7oetx1mqug9",
+                "pricing": {
+                    "cardmarket": {
+                        "updated": "2026-12-29T14:33:53.411Z",
+                        "unit": "EUR",
+                        "idProduct": 895901,
+                        "avg": 159.99,
+                        "low": 120,
+                        "trend": 182.14,
+                        "avg1": 151.98,
+                        "avg7": 163.55,
+                        "avg30": 162.07,
+                        "avg-holo": null,
+                        "low-holo": null,
+                        "trend-holo": 0,
+                        "avg1-holo": null,
+                        "avg7-holo": null,
+                        "avg30-holo": null
+                    },
+                    "tcgplayer": {
+                        "unit": "USD",
+                        "updated": "2026-12-29T14:34:08.946Z",
+                        "holofoil": {
+                            "productId": 704873,
+                            "lowPrice": 132.61,
+                            "midPrice": 157.32,
+                            "highPrice": 999.99,
+                            "marketPrice": 134.37,
+                            "directLowPrice": null
+                        }
+                    }
+                }
+            }
+        ],
+        "dexId": [
+            491
+        ],
+        "hp": 280,
+        "types": [
+            "Darkness"
+        ],
+        "stage": "Basic",
+        "suffix": "ex",
+        "attacks": [
+            {
+                "cost": [
+                    "Darkness",
+                    "Darkness"
+                ],
+                "name": "Dusk Raid",
+                "effect": "If your Benched Pokémon have any damage counters on them, this attack does 110 more damage.",
+                "damage": "110+"
+            },
+            {
+                "cost": [
+                    "Darkness",
+                    "Darkness",
+                    "Darkness"
+                ],
+                "name": "Abyss Eye",
+                "effect": "If your opponent's Active Pokémon is affected by a Special Condition, it is Knocked Out."
+            }
+        ],
+        "weaknesses": [
+            {
+                "type": "Grass",
+                "value": "×2"
+            }
+        ],
+        "retreat": 2,
+        "regulationMark": "J",
+        "legal": {
+            "standard": true,
+            "expanded": true
+        },
+        "updated": "2026-09-30T09:39:02+01:00",
+        "pricing": {
+            "cardmarket": {
+                "updated": "2026-12-29T14:33:53.411Z",
+                "unit": "EUR",
+                "idProduct": 895901,
+                "avg": 159.99,
+                "low": 120,
+                "trend": 182.14,
+                "avg1": 151.98,
+                "avg7": 163.55,
+                "avg30": 162.07,
+                "avg-holo": null,
+                "low-holo": null,
+                "trend-holo": 0,
+                "avg1-holo": null,
+                "avg7-holo": null,
+                "avg30-holo": null
+            },
+            "tcgplayer": {
+                "unit": "USD",
+                "updated": "2026-12-29T14:34:08.946Z",
+                "holofoil": {
+                    "productId": 704873,
+                    "lowPrice": 132.61,
+                    "midPrice": 157.32,
+                    "highPrice": 999.99,
+                    "marketPrice": 134.37,
+                    "directLowPrice": null
+                }
+            }
+        }
+    }
+}
