@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-30
+
 ### Added
 
 - Wishlist target prices: set what you would pay for a card, and the list marks
@@ -20,7 +22,7 @@ All notable changes to this project are documented here. Format follows
   as it is added, without waiting for a TCGplayer link.
 - 30th Celebration, 30th Classic Collection and Delta Reign show a set logo.
 
-### Operations
+### Deploy notes
 
 - One migration (`users.wishlist_is_public`, `wishlist_items.target_minor`):
   run it by hand before the new image starts.
