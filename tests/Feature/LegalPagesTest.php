@@ -215,3 +215,11 @@ test('the privacy policy names the master set choice and who sees it', function 
         ->assertSee('Your public set pages show it.')
         ->assertSee('pattern reverses in a master set');
 });
+
+test('the privacy policy covers the sales and trades log', function () {
+    $this->get('/privacy')
+        ->assertSeeText('Your sales and trades log:')
+        ->assertSeeText('Sales and trades records: until you delete them or your account.')
+        ->assertSeeText('“Export CSV” on Sales downloads your sales and trades records.')
+        ->assertSeeText('your sales and trades log, and the invite you signed up with');
+});

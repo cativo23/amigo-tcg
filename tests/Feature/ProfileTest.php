@@ -224,7 +224,7 @@ test('the delete account form says exactly what deletion removes', function () {
 
     Livewire::test('profile.delete-user-form')
         ->assertSee('your whole collection')
-        ->assertSee('notes and photos')
+        ->assertSee(['notes and photos', 'sales and trades log'])
         ->assertSee('/ash')
         ->assertSee('username becomes available')
         ->assertSee('can’t be undone');
