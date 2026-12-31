@@ -9,6 +9,7 @@ use App\Modules\Catalog\Services\CardPriceResolver;
 use App\Modules\Catalog\Services\DecidingPriceRows;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Support\Csv;
 
 /**
  * Writes the authenticated user's whole collection as CSV, one row per
@@ -67,7 +68,7 @@ final class CollectionCsvExporter
     {
         $snapshot = $this->resolver->resolveForVariant($item->card, $item->variant);
 
-        return array_map($this->neutraliseFormula(...), [
+        return array_map(Csv::neutraliseFormula(...), [
             $item->card->name,
             $item->card->set->name,
             $item->card->set->tcgdex_id,
@@ -83,20 +84,5 @@ final class CollectionCsvExporter
             (string) $snapshot?->captured_on?->toDateString(),
             $snapshot?->market_minor !== null ? (string) $snapshot->source : '',
         ]);
-    }
-
-    /**
-     * Spreadsheet apps run a cell starting with = + - @ (or a tab, CR or
-     * LF that precedes one) as a formula, so a note like =HYPERLINK(...)
-     * would execute on open; some locales treat the full-width forms the
-     * same way. A leading apostrophe makes it plain text.
-     */
-    private function neutraliseFormula(string $value): string
-    {
-        $first = mb_substr($value, 0, 1);
-
-        return $first !== '' && in_array($first, ['=', '+', '-', '@', "\t", "\r", "\n", '＝', '＋', '－', '＠'], true)
-            ? "'".$value
-            : $value;
     }
 }

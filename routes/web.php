@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\CollectionExportController;
+use App\Http\Controllers\SalesExportController;
+use App\Livewire\Admin\Sales;
 use App\Http\Controllers\DeckSyncController;
 use App\Http\Middleware\StartSessionForMembers;
 use App\Livewire\Admin\AddCollectionItem;
@@ -77,6 +79,12 @@ Route::middleware(['auth', 'verified', 'can:use-collection'])->group(function ()
 
     Route::get('/admin/export', CollectionExportController::class)
         ->name('admin.collection.export');
+
+    Route::get('/admin/sales', Sales::class)
+        ->name('admin.sales.index');
+
+    Route::get('/admin/sales/export', SalesExportController::class)
+        ->name('admin.sales.export');
 });
 
 // Platform-management, not "my collection" — deliberately a separate
