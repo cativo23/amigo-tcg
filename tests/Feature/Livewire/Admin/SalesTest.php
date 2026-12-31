@@ -116,3 +116,12 @@ test('the page is for signed-in collectors only', function () {
     auth()->logout();
     $this->get('/admin/sales')->assertRedirect('/login');
 });
+
+test('closing the edit panel says which row to return to', function (string $action) {
+    $sale = ($this->sale)('A');
+    $page = Livewire::test(Sales::class)->call('edit', $sale->id);
+
+    $action === 'delete' ? $page->call('confirmDelete')->call('delete') : $page->call($action);
+
+    $page->assertDispatched('sale-editor-closed', triggerId: "sale-row-{$sale->id}");
+})->with(['cancelEdit', 'save', 'delete']);

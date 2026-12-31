@@ -168,3 +168,18 @@ test('plain remove writes no record', function () {
 
     expect(CollectionSale::count())->toBe(0);
 });
+
+test('adding a variant that merges into copies added elsewhere keeps them whole', function () {
+    $editor = ($this->open)();
+    CollectionItem::create([
+        'collection_id' => $this->collection->id, 'card_id' => $this->card->id, 'card_tcgdex_id' => 'me05-116',
+        'condition' => 'NM', 'quantity' => 3, 'notes' => 'from a trade',
+    ]);
+
+    $editor->call('addVariantRow')
+        ->assertSet('editingRows.1.quantity', 4)
+        ->assertSet('editingRows.1.notes', 'from a trade')
+        ->call('updateRow', 1);
+
+    expect(CollectionItem::where('notes', 'from a trade')->sole()->quantity)->toBe(4);
+});

@@ -7,10 +7,10 @@
         .(CollectionSale::CONDITION_NAMES[$sale->condition] ?? $sale->condition)
         .($sale->grade_company || $sale->grade_value ? ', '.trim($sale->grade_company.' '.$sale->grade_value) : '');
 @endphp
-<div class="nw-wrap nw-sales py-10" x-data="{ opener: null }">
+<div class="nw-wrap nw-sales py-10" x-data x-on:sale-editor-closed.window="$nextTick(() => (document.getElementById($event.detail.triggerId) ?? $refs.title).focus())">
     <div class="flex flex-wrap items-end justify-between gap-3 mb-2">
         <div>
-            <h1 class="nw-display nw-h1 nw-h1--sm">Sales and trades</h1>
+            <h1 class="nw-display nw-h1 nw-h1--sm nw-focus-quiet" tabindex="-1" x-ref="title">Sales and trades</h1>
             @if ($sales->total() > 0)
                 <p class="nw-sales-summary">
                     <b class="mono">{{ Money::format($money) }}</b> from {{ $salesCount }} {{ Str::plural('sale', $salesCount) }}@if ($tradesCount > 0) · {{ $tradesCount }} {{ Str::plural('trade', $tradesCount) }}@endif
@@ -27,7 +27,7 @@
         <ul>
             @foreach ($rows as $sale)
                 <li wire:key="sale-{{ $sale->id }}">
-                    <button type="button" id="sale-row-{{ $sale->id }}" class="nw-sales-row" wire:click="edit({{ $sale->id }})" x-on:click="opener = $el.id">
+                    <button type="button" id="sale-row-{{ $sale->id }}" class="nw-sales-row" wire:click="edit({{ $sale->id }})">
                         <span class="nw-sales-day"><b class="mono">{{ $sale->occurred_on->format('j') }}</b><small>{{ $sale->occurred_on->format('M') }}</small></span>
                         <span class="nw-sales-art">
                             @if ($sale->card->official_image_url)
@@ -66,7 +66,7 @@
         <div class="nw-drawer-backdrop" data-exit wire:click.self="cancelEdit" wire:keydown.escape.window="cancelEdit">
             <form class="nw-card nw-drawer" wire:key="edit-{{ $editing->id }}" wire:submit="save" novalidate role="dialog" aria-modal="true" aria-labelledby="sale-edit-title"
                 x-data="focusTrap({ visibleOnly: true })"
-                x-init="$nextTick(() => firstFocusable()?.focus()); return () => $nextTick(() => document.getElementById(opener)?.focus())"
+                x-init="$nextTick(() => firstFocusable()?.focus())"
                 x-on:keydown.tab.window.prevent="$event.shiftKey || nextFocusable().focus()"
                 x-on:keydown.shift.tab.window.prevent="prevFocusable().focus()">
                 <div class="nw-sale-head">

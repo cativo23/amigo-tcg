@@ -54,6 +54,10 @@ final class Sales extends Component
 
     public function cancelEdit(): void
     {
+        if ($this->editingId !== null) {
+            $this->dispatch('sale-editor-closed', triggerId: "sale-row-{$this->editingId}");
+        }
+
         $this->reset(['editingId', 'confirmingDelete', 'editPrice', 'editDate', 'editWho', 'editNote']);
         $this->resetValidation();
     }

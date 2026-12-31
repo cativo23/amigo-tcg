@@ -191,19 +191,7 @@ final class CardEditor extends Component
 
         $this->editingCardId = $cardId;
         $this->editingCollectionId = $primary?->collection_id;
-        $this->editingRows = $items->map(fn (CollectionItem $i) => [
-            'id' => $i->id,
-            'variant' => $i->variant,
-            'condition' => $i->condition,
-            'quantity' => $i->quantity,
-            'grade_company' => $i->grade_company,
-            'grade_value' => $i->grade_value,
-            'notes' => $i->notes,
-            'photo' => null,
-            'photo_path' => $i->photo_path,
-            'showDetails' => false,
-            'manual_price' => $this->currentManualPrice($i),
-        ])->values()->all();
+        $this->editingRows = $items->map(fn (CollectionItem $i): array => $this->rowFor($i))->values()->all();
 
         $this->storedQuantities = $items->mapWithKeys(fn (CollectionItem $i): array => [$i->id => $i->quantity])->all();
         $this->editingCardName = $card->name;
@@ -251,6 +239,24 @@ final class CardEditor extends Component
                 }
             }
         }
+    }
+
+    /** @return array{id:int, variant:?string, condition:string, quantity:int, grade_company:?string, grade_value:?string, notes:?string, photo:mixed, photo_path:?string, showDetails:bool, manual_price:?string} */
+    private function rowFor(CollectionItem $item): array
+    {
+        return [
+            'id' => $item->id,
+            'variant' => $item->variant,
+            'condition' => $item->condition,
+            'quantity' => $item->quantity,
+            'grade_company' => $item->grade_company,
+            'grade_value' => $item->grade_value,
+            'notes' => $item->notes,
+            'photo' => null,
+            'photo_path' => $item->photo_path,
+            'showDetails' => false,
+            'manual_price' => $this->currentManualPrice($item),
+        ];
     }
 
     public function closeCardEditor(): void
@@ -325,19 +331,9 @@ final class CardEditor extends Component
             return;
         }
 
-        $this->editingRows[] = [
-            'id' => $item->id,
-            'variant' => null,
-            'condition' => 'NM',
-            'quantity' => 1,
-            'grade_company' => null,
-            'grade_value' => null,
-            'notes' => null,
-            'photo' => null,
-            'photo_path' => null,
-            'showDetails' => false,
-            'manual_price' => null,
-        ];
+        // The service may have merged into copies this editor never loaded, so
+        // the new row shows what is stored, not a fresh copy.
+        $this->editingRows[] = $this->rowFor($item);
     }
 
     public function useCustomVariant(int $index): void
