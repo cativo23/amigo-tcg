@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 13 | Sales and trades log (H5) | L | low | heavy | Minor | F |
 | 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor | F |
 | 15 | Page-view counters (H7) | L | low | heavy | Minor | F |
 | 16–22 | Owner and staff pages on the design system (G) | XL | med | heavy | Minor ×2 | E |
@@ -139,12 +138,6 @@ The code is in; production runs it in `log`. Check those two runs against
 nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
-
-## Session 13 — Sales and trades log (H5)
-
-`L · low-med` · spec `phase-15-trade-sale-tracking.md`. "Sold or traded" next
-to Remove, an append-only log, its page and CSV; privacy copy. Confirm the
-spec's provisional defaults first. 🚀 **Minor**.
 
 ## Session 14 — Multiple collections (H1, H2)
 

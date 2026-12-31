@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- Sold or traded: record a copy, or part of a stack, that left your collection,
+  with its price, date, who got it and a note. A new Sales page lists the
+  records by month, lets you edit or delete them, and exports them as CSV. Only
+  you see them. Removals made before this are not listed. Needs a migration.
+
+### Fixed
+
+- A card editor left open no longer writes an old quantity back over a copy
+  sold or removed elsewhere.
+- A copy added at the same moment its row is removed is no longer lost.
+
 ## [2.9.0] - 2026-12-31
 
 ### Added
