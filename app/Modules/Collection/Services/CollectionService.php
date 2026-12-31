@@ -142,7 +142,13 @@ final class CollectionService
         $existingItem = $findExisting();
 
         if ($existingItem !== null) {
-            return $this->mergeIntoExistingItem($existingItem, $itemData, $quantity);
+            $merged = $this->mergeIntoExistingItem($existingItem, $itemData, $quantity);
+
+            // Null when the row was removed (sold, say) since it was found:
+            // the copy then goes into a row of its own.
+            if ($merged !== null) {
+                return $merged;
+            }
         }
 
         try {
@@ -178,14 +184,26 @@ final class CollectionService
                 throw $exception;
             }
 
-            return $this->mergeIntoExistingItem($existingItem, $itemData, $quantity);
+            return $this->mergeIntoExistingItem($existingItem, $itemData, $quantity) ?? throw $exception;
         }
     }
 
     /**
      * @param  array{photo_path?: ?string}  $itemData
      */
-    private function mergeIntoExistingItem(CollectionItem $existingItem, array $itemData, int $quantity): CollectionItem
+    private function mergeIntoExistingItem(CollectionItem $found, array $itemData, int $quantity): ?CollectionItem
+    {
+        return DB::transaction(function () use ($found, $itemData, $quantity): ?CollectionItem {
+            $existingItem = CollectionItem::query()->lockForUpdate()->find($found->id);
+
+            return $existingItem === null ? null : $this->addCopies($existingItem, $itemData, $quantity);
+        });
+    }
+
+    /**
+     * @param  array{photo_path?: ?string}  $itemData
+     */
+    private function addCopies(CollectionItem $existingItem, array $itemData, int $quantity): CollectionItem
     {
         $newPhotoPath = $itemData['photo_path'] ?? null;
         $extra = [];
