@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-31
+
 ### Added
 
 - Master set mode. On your own page for a set, "Master set" counts each card
