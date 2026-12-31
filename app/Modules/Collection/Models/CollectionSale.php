@@ -23,7 +23,7 @@ final class CollectionSale extends Model
     public const KINDS = ['sold', 'traded'];
 
     protected $fillable = [
-        'user_id', 'collection_id', 'card_id', 'card_tcgdex_id', 'variant', 'condition',
+        'user_id', 'submission_id', 'collection_id', 'card_id', 'card_tcgdex_id', 'variant', 'condition',
         'grade_company', 'grade_value', 'quantity', 'kind', 'price_minor', 'occurred_on',
         'counterparty', 'notes',
     ];

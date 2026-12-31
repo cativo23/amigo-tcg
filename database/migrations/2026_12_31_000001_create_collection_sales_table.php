@@ -16,6 +16,8 @@ return new class extends Migration
         Schema::create('collection_sales', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // One per opened form, so a resent request records nothing twice.
+            $table->uuid('submission_id');
             $table->foreignId('collection_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('card_id')->constrained()->restrictOnDelete();
             $table->string('card_tcgdex_id');
@@ -33,6 +35,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['user_id', 'occurred_on', 'id']);
+            $table->unique(['user_id', 'submission_id']);
         });
 
         DB::statement("ALTER TABLE collection_sales ADD CONSTRAINT collection_sales_kind_check CHECK (kind IN ('sold', 'traded'))");
