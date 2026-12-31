@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-31
+
 ### Added
 
 - Sold or traded: record a copy, or part of a stack, that left your collection,
@@ -18,6 +20,11 @@ All notable changes to this project are documented here. Format follows
 - A card editor left open no longer writes an old quantity back over a copy
   sold or removed elsewhere.
 - A copy added at the same moment its row is removed is no longer lost.
+
+### Deploy notes
+
+- One migration, run by hand before the new image starts: it creates the empty
+  `collection_sales` table.
 
 ## [2.9.0] - 2026-12-31
 
