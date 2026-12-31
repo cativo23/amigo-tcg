@@ -1176,3 +1176,48 @@ body::before {
 .nw-pick-row .sub { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .nw-pick-row .tag { flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); border: 1px solid var(--hair); border-radius: 999px; padding: 2px 8px; }
 @media (pointer: coarse) { .nw-pick-row { min-height: 64px; } }
+
+/* ─── "Sold or traded": the card editor's sale step ─── */
+.nw-sale-open { width: 100%; min-height: 44px; }
+.nw-sale-head { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--hair); }
+.nw-sale-head img { width: 44px; border-radius: 4px; }
+.nw-sale-head p, .nw-sale-hint, .nw-sale-label small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.nw-sale-icon { flex: none; width: 44px; height: 44px; border: 1px solid var(--hair); border-radius: 999px; }
+.nw-sale-body { display: flex; flex-direction: column; gap: 18px; padding: 18px; }
+.nw-sale-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.nw-sale-error { font-size: 13px; color: var(--danger); margin-top: 4px; }
+.nw-sale-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bone-2); border-radius: 12px; }
+.nw-sale-seg button { min-height: 44px; border-radius: 9px; font-weight: 600; color: var(--muted); transition: background-color 160ms var(--ease), color 160ms var(--ease); }
+.nw-sale-seg button[aria-pressed='true'], .nw-sale-chips button[aria-pressed='true'] { background: var(--ink); color: var(--bone); border-color: var(--ink); }
+.nw-sale-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+.nw-sale-pair > div { min-width: 0; }
+.nw-sale-step { display: flex; align-items: center; min-height: 52px; background: var(--bone-2); border: 1px solid var(--hair); border-radius: 12px; }
+.nw-sale-step button { width: 46px; height: 50px; font-size: 22px; }
+.nw-sale-step button:disabled { opacity: .3; cursor: default; }
+.nw-sale-step output { min-width: 32px; text-align: center; font-size: 18px; font-weight: 700; }
+.nw-sale-money { display: flex; align-items: center; gap: 6px; min-height: 52px; border-radius: 12px; }
+.nw-sale-money:focus-within { border-color: var(--signal); }
+.nw-sale-money input { width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: right; font-size: 20px; color: inherit; }
+.nw-sale-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nw-sale-chips button { min-height: 44px; padding: 0 16px; border: 1px solid var(--hair); border-radius: 999px; font-size: 14px; font-weight: 600; }
+.nw-sale-more { align-self: flex-start; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.nw-sale-extra { display: flex; flex-direction: column; gap: 14px; }
+/* Stays in reach while the form scrolls under it. */
+.nw-sale-foot { position: sticky; bottom: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--hair); }
+.nw-sale-foot .nw-btn-primary { width: 100%; min-height: 52px; }
+.nw-sale-done { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 24px; text-align: center; }
+.nw-sale-card { position: relative; width: min(230px, 60vw); min-height: 90px; }
+.nw-sale-card img { display: block; width: 100%; border-radius: 12px; box-shadow: 0 20px 40px -16px rgba(0, 0, 0, .6); animation: nw-rise-in 420ms var(--ease) both; }
+.nw-sale-stamp {
+  position: absolute; left: 50%; top: 58%; translate: -50% -50%; rotate: -12deg;
+  padding: 4px 22px; border: 4px solid var(--signal-deep); border-radius: 10px;
+  background: color-mix(in oklab, var(--paper) 86%, transparent); color: var(--signal-deep);
+  font-size: 40px; font-weight: 900; font-stretch: 125%; letter-spacing: .08em;
+  animation: nw-stamp 320ms cubic-bezier(.3, 1.4, .5, 1) 320ms both;
+}
+.nw-sale-done .nw-btn-primary { width: min(280px, 100%); min-height: 48px; }
+@keyframes nw-stamp { from { opacity: 0; scale: 2.4; } }
+@media (max-width: 720px) {
+  .nw-editor-modal:has(.nw-sale, .nw-sale-done) { align-items: flex-end; padding: 0; }
+  .nw-editor-modal:has(.nw-sale, .nw-sale-done) .modal-in { max-height: 92vh !important; border-radius: 18px 18px 0 0; }
+}

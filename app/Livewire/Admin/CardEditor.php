@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Admin;
 
 use App\Livewire\Concerns\PicksCustomPrint;
+use App\Livewire\Concerns\RecordsSales;
 use App\Livewire\Concerns\StripsUploadedPhotos;
 use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\CardPriceSnapshot;
@@ -40,6 +41,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final class CardEditor extends Component
 {
     use PicksCustomPrint;
+    use RecordsSales;
     use StripsUploadedPhotos;
     use WithFileUploads;
 
@@ -98,6 +100,19 @@ final class CardEditor extends Component
     public ?int $editingCollectionId = null;
 
     public string $editingCardName = '';
+
+    #[Locked]
+    public ?string $editingCardImage = null;
+
+    /**
+     * Each row's quantity as last read from the database. A save writes a
+     * quantity only when the row differs from it, so an autosave from an
+     * editor left open never brings back copies sold or removed elsewhere.
+     *
+     * @var array<int, int>
+     */
+    #[Locked]
+    public array $storedQuantities = [];
 
     /**
      * @var array<int, array{id:int, variant:?string, condition:string, quantity:int, grade_company:?string, grade_value:?string, notes:?string, photo:mixed, photo_path:?string, showDetails:bool, manual_price:?string}>
@@ -160,6 +175,7 @@ final class CardEditor extends Component
         // "editingRows.0.condition" from the last card would misleadingly
         // reattach to row 0 of this one.
         $this->resetValidation();
+        $this->resetSale();
 
         // The catalog card is resolved first, so an unknown id is a 404
         // before anything else happens and opening never writes.
@@ -189,7 +205,9 @@ final class CardEditor extends Component
             'manual_price' => $this->currentManualPrice($i),
         ])->values()->all();
 
+        $this->storedQuantities = $items->mapWithKeys(fn (CollectionItem $i): array => [$i->id => $i->quantity])->all();
         $this->editingCardName = $card->name;
+        $this->editingCardImage = $card->official_image_url;
 
         // Variant-sourcing priority: the card's own tcgdex print flags
         // first, synced pricing coverage only as a fallback for
@@ -245,6 +263,9 @@ final class CardEditor extends Component
         $triggerId = $this->editingCardId !== null ? "card-editor-trigger-{$this->editingCardId}" : null;
 
         $this->resetValidation();
+        $this->resetSale();
+        $this->editingCardImage = null;
+        $this->storedQuantities = [];
         $this->editingCardId = null;
         $this->editingCollectionId = null;
         $this->editingCardName = '';
@@ -290,6 +311,8 @@ final class CardEditor extends Component
         $item = $service->addItemForCard($collection, $card, ['condition' => 'NM', 'quantity' => 1]);
 
         $this->dispatch('card-copies-changed', cardId: $this->editingCardId);
+
+        $this->storedQuantities[$item->id] = $item->quantity;
 
         $existingIndex = collect($this->editingRows)->search(fn ($row) => $row['id'] === $item->id);
 
@@ -443,10 +466,11 @@ final class CardEditor extends Component
         }
     }
 
-    public function updateRow(int $index): void
+    /** True when the row is stored as shown. */
+    public function updateRow(int $index): bool
     {
         if (! isset($this->editingRows[$index])) {
-            return;
+            return false;
         }
 
         $this->validateOnly("editingRows.$index.variant");
@@ -472,7 +496,6 @@ final class CardEditor extends Component
         $update = [
             'variant' => $variant,
             'condition' => $row['condition'],
-            'quantity' => $row['quantity'],
             'grade_company' => $gradeCompany,
             'grade_value' => $gradeValue,
             'notes' => $row['notes'],
@@ -496,7 +519,7 @@ final class CardEditor extends Component
                     $this->editingRows[$index]['photo'] = null;
                 },
             )) {
-                return;
+                return false;
             }
 
             if ($item->photo_path) {
@@ -508,6 +531,8 @@ final class CardEditor extends Component
             $this->editingRows[$index] = ['photo_path' => $newPath, 'photo' => null] + $row;
         }
 
+        $stale = false;
+
         try {
             // Wrapped explicitly so a violation only rolls back THIS
             // statement (via a savepoint when nested inside a wider
@@ -515,7 +540,21 @@ final class CardEditor extends Component
             // this, a failed UPDATE poisons every later query in an
             // enclosing transaction, same shape as
             // InviteManager::createInvite().
-            DB::transaction(fn () => $item->update($update));
+            DB::transaction(function () use ($item, $row, $update, &$stale): void {
+                $stored = CollectionItem::query()->whereKey($item->id)->lockForUpdate()->value('quantity');
+                $stored = is_numeric($stored) ? (int) $stored : $item->quantity;
+                $baseline = $this->storedQuantities[$item->id] ?? $stored;
+
+                if ((int) $row['quantity'] !== $baseline) {
+                    $stale = $stored !== $baseline;
+
+                    if (! $stale) {
+                        $update['quantity'] = (int) $row['quantity'];
+                    }
+                }
+
+                $item->update($update);
+            });
         } catch (QueryException $e) {
             // The edit didn't go through CollectionService, so it has no
             // merge-on-collision handling of its own — the identity index
@@ -527,7 +566,15 @@ final class CardEditor extends Component
 
             $this->addError("editingRows.$index.variant", 'This matches another row for this card — remove or adjust one of them instead.');
 
-            return;
+            return false;
+        }
+
+        $this->setRowQuantity($item->id, (int) CollectionItem::query()->whereKey($item->id)->value('quantity'));
+
+        if ($stale) {
+            $this->addError("editingRows.$index.quantity", 'This quantity changed elsewhere. Check it and try again.');
+
+            return false;
         }
 
         // The manual price shown belongs to the print stored; a new
@@ -540,6 +587,8 @@ final class CardEditor extends Component
 
         $this->dispatch('row-saved', index: $index);
         $this->dispatch('card-copies-changed', cardId: $this->editingCardId);
+
+        return true;
     }
 
     public ?int $confirmingRemoveRowIndex = null;

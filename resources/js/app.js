@@ -1,6 +1,7 @@
 import { themeAfterNavigation, themeFromSearch } from './theme-helpers.js';
 import { clearAccountCaches } from './decks/sync.js';
 import { leaveGhost } from './ui/exit.js';
+import { saleFormData } from './ui/sale-form.js';
 
 // A card image that fails to load (tcgdex outage, a deleted photo) falls
 // back to design.md's empty-image state instead of a blank frame; a
@@ -606,6 +607,7 @@ const modalData = (show) => ({ show, ...focusTrapData({ visibleOnly: true }) });
 const registerFocusTrap = () => {
     window.Alpine.data('focusTrap', focusTrapData);
     window.Alpine.data('modal', modalData);
+    window.Alpine.data('saleForm', saleFormData);
 };
 
 if (window.Alpine) {

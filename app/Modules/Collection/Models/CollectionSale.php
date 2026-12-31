@@ -22,6 +22,8 @@ final class CollectionSale extends Model
 {
     public const KINDS = ['sold', 'traded'];
 
+    public const CONDITION_NAMES = ['NM' => 'Near Mint', 'LP' => 'Lightly Played', 'MP' => 'Moderately Played', 'HP' => 'Heavily Played', 'DMG' => 'Damaged'];
+
     protected $fillable = [
         'user_id', 'submission_id', 'collection_id', 'card_id', 'card_tcgdex_id', 'variant', 'condition',
         'grade_company', 'grade_value', 'quantity', 'kind', 'price_minor', 'occurred_on',

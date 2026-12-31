@@ -54,6 +54,12 @@
         <button type="button" wire:click="{{ $onRemove }}" class="nw-row-btn nw-row-btn--danger" title="Remove this variant" aria-label="Remove {{ $rowDescription }}" style="height: 34px;">✕</button>
     @endif
 
+    @if ($onSell ?? null)
+        <div style="grid-column: 1 / -1;">
+            <button type="button" id="sale-open-{{ $row['id'] }}" wire:click="{{ $onSell }}" wire:loading.attr="disabled" class="nw-btn-secondary nw-sale-open" aria-label="Sold or traded, {{ $rowDescription }}">Sold or traded</button>
+        </div>
+    @endif
+
     <div style="grid-column: 1 / -1;">
         <button type="button" wire:click="toggleRowDetails({{ $rowIndex }})" class="text-xs" style="color: var(--muted); text-decoration: underline; text-decoration-style: dashed;">
             {{ $row['showDetails'] ? 'Hide' : 'Add' }} grading, notes, or a photo
