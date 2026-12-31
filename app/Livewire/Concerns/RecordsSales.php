@@ -11,6 +11,7 @@ use App\Modules\Collection\Services\CollectionService;
 use App\Modules\Collection\Services\SaleRecorder;
 use App\Modules\Collection\Services\SaleRefused;
 use App\Modules\Collection\Support\SaleRules;
+use App\Support\Cast;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -119,7 +120,7 @@ trait RecordsSales
                 $itemId,
                 $this->saleSubmission,
                 $this->saleKind,
-                (int) $this->saleQuantity,
+                Cast::int($this->saleQuantity),
                 SaleRules::cents($this->salePrice),
                 Carbon::createFromFormat('!Y-m-d', $this->saleDate) ?? today(),
                 CollectionService::nullIfEmpty($this->saleWho),
@@ -168,7 +169,11 @@ trait RecordsSales
         $this->reset(['saleItemId', 'saleSubmission', 'saleHeld', 'saleVariant', 'saleCondition', 'saleDone', 'saleKind', 'saleQuantity', 'salePrice', 'saleDate', 'saleWho', 'saleNote']);
     }
 
-    /** The copy, only if it is in one of the caller's own collections. */
+    /**
+     * The copy, only if it is in one of the caller's own collections.
+     *
+     * @phpstan-impure another request can remove it between two calls
+     */
     private function saleItem(int $itemId): ?CollectionItem
     {
         return CollectionItem::query()->whereIn('collection_id', Collection::query()->select('id'))->find($itemId);

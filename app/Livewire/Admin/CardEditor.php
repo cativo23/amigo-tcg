@@ -545,11 +545,11 @@ final class CardEditor extends Component
                 $stored = is_numeric($stored) ? (int) $stored : $item->quantity;
                 $baseline = $this->storedQuantities[$item->id] ?? $stored;
 
-                if ((int) $row['quantity'] !== $baseline) {
+                if (Cast::int($row['quantity']) !== $baseline) {
                     $stale = $stored !== $baseline;
 
                     if (! $stale) {
-                        $update['quantity'] = (int) $row['quantity'];
+                        $update['quantity'] = Cast::int($row['quantity']);
                     }
                 }
 
@@ -569,7 +569,7 @@ final class CardEditor extends Component
             return false;
         }
 
-        $this->setRowQuantity($item->id, (int) CollectionItem::query()->whereKey($item->id)->value('quantity'));
+        $this->setRowQuantity($item->id, Cast::int(CollectionItem::query()->whereKey($item->id)->value('quantity')));
 
         if ($stale) {
             $this->addError("editingRows.$index.quantity", 'This quantity changed elsewhere. Check it and try again.');

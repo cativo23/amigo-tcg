@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\CollectionExportController;
-use App\Http\Controllers\SalesExportController;
-use App\Livewire\Admin\Sales;
 use App\Http\Controllers\DeckSyncController;
+use App\Http\Controllers\SalesExportController;
 use App\Http\Middleware\StartSessionForMembers;
 use App\Livewire\Admin\AddCollectionItem;
 use App\Livewire\Admin\CollectionItems;
 use App\Livewire\Admin\Import;
+use App\Livewire\Admin\Sales;
 use App\Livewire\Admin\SetGrid;
 use App\Livewire\Admin\Sets as AdminSets;
 use App\Livewire\Decks\Index as DecksIndex;
