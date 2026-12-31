@@ -269,6 +269,9 @@ test('the market header shows no date and no origin when the selected variant ha
 });
 
 test('a manual price copied from a feed says so, is never shown as a move, and dates older entries with the year', function () {
+    // On 31 December, a year ago plus a day falls in the current year, which the label leaves out.
+    $this->travelTo('2026-06-15');
+
     ['collection' => $collection, 'card' => $card] = seedCardPage();
     CollectionItem::create(['collection_id' => $collection->id, 'card_id' => $card->id, 'card_tcgdex_id' => 'me05-116', 'condition' => 'NM', 'quantity' => 1, 'variant' => 'holofoil:cosmos']);
     CardPriceSnapshot::create(['card_id' => $card->id, 'source' => 'manual', 'origin' => 'hand', 'variant' => 'holofoil:cosmos', 'captured_on' => today()->subYear(), 'market_minor' => 400]);
