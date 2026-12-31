@@ -6,6 +6,11 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- `ws`, used by the local dev runner only, updated to 8.23.4 (GHSA-25qv-j4h4-x525,
+  GHSA-8862-65x6-997w).
+
 ### Added
 
 - Master set mode. On your own page for a set, "Master set" counts each card
