@@ -91,10 +91,10 @@
                     @error('editNote') <p class="nw-sale-error" role="alert">{{ $message }}</p> @enderror
 
                     @if ($confirmingDelete)
-                        <div class="nw-sales-confirm" role="alert">
+                        <div class="nw-sales-confirm" role="alert" x-data x-init="$nextTick(() => { $refs.keep.focus(); $el.scrollIntoView({ block: 'center' }) })">
                             <p>Delete this record? The copy is not added back to your collection.</p>
                             <button type="button" class="nw-btn-danger" wire:click="delete">Delete record</button>
-                            <button type="button" class="nw-btn-secondary" wire:click="keepRecord">Keep it</button>
+                            <button type="button" class="nw-btn-secondary" wire:click="keepRecord" x-ref="keep">Keep it</button>
                         </div>
                     @else
                         <button type="button" class="nw-sale-more nw-sales-delete" wire:click="confirmDelete">Delete</button>
