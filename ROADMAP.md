@@ -173,6 +173,12 @@ auth, legal and error pages still use `app.css` (`layouts.app`, `.guest` and
 build; parts merge on green as they finish. One session per part or two small
 ones; the whole phase is two releases.
 
+The goal is more than new colours: rethink the UX and layout of the signed-in
+side, so that it is friendlier, clearly distinct from the public pages at a
+glance, and no longer looks like the stock Laravel Breeze starter (the nav,
+dropdowns, profile and auth forms still do). Settle that direction in the
+first mockup round, before the parts below.
+
 1. A guard test, then the legal pages (the last users of `layouts.public`).
 2. Login, the guest shell, the `x-ui.*` primitives and tokens (proves the
    token bridge; if it fails, parts 7–10 become one PR).
