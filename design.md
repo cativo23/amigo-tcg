@@ -279,6 +279,11 @@ narrower `--gutter` (`clamp(16px, 4vw, 34px)`).
 - `.nw-footer` — tcgdex attribution and the non-affiliation notice: the legal pages only (`layouts/public`).
 - Form and layout: `.nw-card`, `.nw-input`, `.nw-label`, `.nw-btn-*`, `.nw-row-btn`, `.nw-empty`, `.nw-wrap`, across owner, staff, profile and auth screens.
 
+### Sales and trades
+- **Sale step** `.nw-sale` — inside the card editor, not a dialog of its own: Sold/Traded segmented control, stepper, money field, date chips and a submit button that stays in view. Targets are at least 44px; on a phone the editor becomes a bottom sheet while it shows.
+- **Stamp** `.nw-sale-stamp` — SOLD or TRADED dropped on the card art once a record is saved; still under reduced motion.
+- **History** `/admin/sales` — `.nw-sales-month` headings over `.nw-sales-row` buttons (day, art, print, price, `›`); editing uses `.nw-drawer`.
+
 ### Owner set grid (`/admin/sets/{set}`)
 Reuses `.nw-tile` (`.ghost` = missing) and `.nw-bar`, and adds:
 - **Variant chip** `.nw-chip-add` (in a `.nw-chips` row under each tile) — dashed outline = zero copies; `.owned` = filled ink with the count in `.mono` (`×2`). A save that did not go through shows `.failed` (`--danger`, failure only) and "Not saved — retry"; a slow save reads "Still saving…", then "Still saving — check your connection". The count never moves until the server confirms. A busy chip is `aria-busy` and ignores taps; on a coarse pointer it is at least 44px.

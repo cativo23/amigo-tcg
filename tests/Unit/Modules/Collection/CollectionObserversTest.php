@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Card;
 use App\Modules\Catalog\Models\Set;
 use App\Modules\Collection\Models\Collection;
 use App\Modules\Collection\Models\CollectionItem;
+use App\Modules\Collection\Services\SaleRecorder;
 use App\Modules\Collection\Services\ValueSeriesWarmup;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Cache\ArrayStore;
@@ -15,6 +16,7 @@ use Illuminate\Queue\Connectors\ConnectorInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Str;
 use Tests\Support\RecordingQueue;
 
 /*
@@ -309,3 +311,14 @@ test('moving a copy between collections warms its owner when either the old or t
     $item->update(['collection_id' => $this->collection->id]);
     expect(($this->queued)())->toHaveCount(1);
 });
+
+test('recording a sale queues one warm', function (int $held) {
+    $this->actingAs($this->user);
+    $item = ($this->item)();
+    $item->update(['quantity' => $held]);
+    ($this->settle)();
+
+    app(SaleRecorder::class)->record($item->id, (string) Str::uuid(), 'sold', 1, null, today(), null, null);
+
+    expect(($this->queued)())->toHaveCount(1);
+})->with([1, 2]);

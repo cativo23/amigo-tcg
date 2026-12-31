@@ -109,7 +109,6 @@ A release is cut only where a 🚀 appears, as the Releases section says.
 | # | Session | Effort | Value | Context | 🚀 | SDD |
 |---|---|---|---|---|---|---|
 | 7 | Switch the identity matcher on (C3) | S | med | light | none ✋ | L |
-| 13 | Sales and trades log (H5) | L | low | heavy | Minor | F |
 | 14 | Multiple collections (H1, then H2) | M + L | low–med | heavy | Patch, Minor | F |
 | 15 | Page-view counters (H7) | L | low | heavy | Minor | F |
 | 16–22 | Owner and staff pages on the design system (G) | XL | med | heavy | Minor ×2 | E |
@@ -140,12 +139,6 @@ nine `mep-055`..`063` holofoils), then ✋ set `TCGCSV_IDENTITY_LINKS=on`
 (`.env` + recreate), and the next morning check the links, their prices and
 that `lost` is empty.
 
-## Session 13 — Sales and trades log (H5)
-
-`L · low-med` · spec `phase-15-trade-sale-tracking.md`. "Sold or traded" next
-to Remove, an append-only log, its page and CSV; privacy copy. Confirm the
-spec's provisional defaults first. 🚀 **Minor**.
-
 ## Session 14 — Multiple collections (H1, H2)
 
 `L each · low-med` · spec `phase-13-multiple-collections.md`; confirm its
@@ -172,6 +165,12 @@ auth, legal and error pages still use `app.css` (`layouts.app`, `.guest` and
 `.public` are all still in use). Each part: copy round, local mockup, then the
 build; parts merge on green as they finish. One session per part or two small
 ones; the whole phase is two releases.
+
+The goal is more than new colours: rethink the UX and layout of the signed-in
+side, so that it is friendlier, clearly distinct from the public pages at a
+glance, and no longer looks like the stock Laravel Breeze starter (the nav,
+dropdowns, profile and auth forms still do). Settle that direction in the
+first mockup round, before the parts below.
 
 1. A guard test, then the legal pages (the last users of `layouts.public`).
 2. Login, the guest shell, the `x-ui.*` primitives and tokens (proves the

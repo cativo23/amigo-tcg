@@ -569,3 +569,25 @@ test('a genuine insert race for the same identity merges into the winning row in
     expect(CollectionItem::where('collection_id', $collection->id)->count())->toBe(1);
     expect($item->fresh()->quantity)->toBe(2);
 });
+
+test('a copy added while its row is being removed is kept in a new row', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    $collection = Collection::factory()->for($user)->create(['slug' => 'main']);
+    $set = Set::create(['tcgdex_id' => 'me05', 'name' => 'Pitch Black']);
+    $card = Card::create(['tcgdex_id' => 'me05-116', 'set_id' => $set->id, 'local_id' => '116', 'name' => 'Mega Darkrai ex']);
+    $first = app(CollectionService::class)->addItemForCard($collection, $card, ['condition' => 'NM', 'quantity' => 1]);
+    // Another request removes the row between the lookup and the merge.
+    $removed = false;
+    CollectionItem::retrieved(function (CollectionItem $found) use (&$removed): void {
+        if (! $removed) {
+            $removed = true;
+            DB::table('collection_items')->where('id', $found->id)->delete();
+        }
+    });
+
+    $added = app(CollectionService::class)->addItemForCard($collection, $card, ['condition' => 'NM', 'quantity' => 1]);
+
+    expect($added->id)->not->toBe($first->id)
+        ->and(CollectionItem::find($added->id)?->quantity)->toBe(1);
+});

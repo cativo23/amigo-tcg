@@ -11,6 +11,7 @@
         <li><strong>Your account:</strong> name, username, email address, and your password (stored only as a one-way hash, never readable). Name, email and password are needed to have an account.</li>
         <li><strong>Your collection:</strong> the cards you add and everything you enter about them — variant, condition, grade, quantity, notes and photos. Location and other details your phone embeds in a photo (such as the device and when it was taken) are removed before the photo is stored; only its rotation and colour profile are kept.</li>
         <li><strong>Your wishlist:</strong> the cards you mark as wanted, the print you chose and any target price you set.</li>
+        <li><strong>Your sales and trades log:</strong> for each copy you record as sold or traded, the card and its details, how many, the price if you give one, the date, and anything you type about who got it and any note. Only you can see it.</li>
         <li><strong>Master sets:</strong> which sets you count as master sets. Your public set pages show it.</li>
         <li><strong>Invites:</strong> the email address an invite was created for, and who created, accepted or revoked it. The invited address receives the invite by email, once when it is created and again only if staff resend it; nothing else is sent to it unless an account is created.</li>
         <li><strong>Terms acceptance:</strong> which version of the terms of use you accepted, when, and whether at signup or by notice (members who joined earlier accept a new version by its email notice).</li>
@@ -52,6 +53,7 @@
     <h2>How long I keep it</h2>
     <ul>
         <li>Your account and collection: until you delete them.</li>
+        <li>Sales and trades records: until you delete them or your account.</li>
         <li>A login session: up to a year unless you log out; the “Remember me” cookie up to about 400 days.</li>
         <li>Request limits: to slow down scripts, the app counts signup, password-reset, confirmation-email and photo-report requests per IP address for up to an hour, then forgets them. To ignore a repeated report of the same photo, it also keeps a one-way code made from your IP address and that photo for a day.</li>
         <li>Debug records: deleted within 3 days. Error reports: kept only as long as needed to fix the problem.</li>
@@ -68,9 +70,9 @@
     <h2>Your rights</h2>
     <p>You can, at any time:</p>
     <ul>
-        <li><strong>Get a copy</strong> of your collection — “Export CSV” on My Collection downloads every card with all its details (photos are not included).</li>
-        <li><strong>Correct</strong> your details on your Profile, and your cards on My Collection.</li>
-        <li><strong>Delete your account</strong> from your Profile. This immediately and permanently removes your account, your whole collection with its notes and photos, and the invite you signed up with. Copies in short-lived debug records and error reports expire on the schedule above, and your data is gone from the nightly backups within 5 days. If a backup ever has to be restored in that time, I delete your account again.</li>
+        <li><strong>Get a copy</strong> of your collection — “Export CSV” on My Collection downloads every card with all its details (photos are not included), and “Export CSV” on Sales downloads your sales and trades records.</li>
+        <li><strong>Correct</strong> your details on your Profile, your cards on My Collection, and your sales and trades records on Sales.</li>
+        <li><strong>Delete your account</strong> from your Profile. This immediately and permanently removes your account, your whole collection with its notes and photos, your sales and trades log, and the invite you signed up with. Copies in short-lived debug records and error reports expire on the schedule above, and your data is gone from the nightly backups within 5 days. If a backup ever has to be restored in that time, I delete your account again.</li>
         <li><strong>Ask</strong> for access to what I hold about you, or for restriction or portability of it; object to how it’s used; or withdraw a choice such as making your collection public.</li>
         <li><strong>Complain</strong> to your local data protection authority.</li>
     </ul>
